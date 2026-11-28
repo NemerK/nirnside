@@ -18,9 +18,11 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Three looks, one app.** *Party* (character first, under `/party`),
-  *Ledger* (calm and tabular, under `/ledger`) and *Atlas* (the original).
-  They share one database and one game model, and each links to the others.
+- **Four looks, one app.** *Party* (character first, under `/party`),
+  *Ledger* (calm and tabular, under `/ledger`), *Orrery* (the night sky,
+  time as its axis, under `/orrery`) and *Atlas* (the original). They share
+  one database and one game model, and each links to the others
+  (`src/lib/looks.ts`).
 - **Later: a web version** with profiles, friends and sharing chosen
   modules. The owner approved the direction; details come first. See §9.
 
@@ -230,6 +232,35 @@ a character's sub-pages) as Party does.
   shared with Party (`lib/party/shell.ts`), as are the character overview
   builders (`lib/party/character.ts`) and the board styles (`boards.css`).
 
+### The Orrery look
+
+Orrery (`src/app/(orrery)/orrery`, `src/components/orrery`, `src/app/orrery.css`)
+takes time as its axis: in the Elder Scrolls the sky is where the game keeps
+its clocks (the Mundus stones and Champion constellations are stars).
+
+- The home is a 24-hour **sky dial** (`sky-dial.tsx`): the daily reset at
+  the top, time clockwise, the day so far as a brighter arc, "now" as a
+  hand. Moments to come sit on the ring where they will happen; characters
+  sit on an inner ring where they last saved. Every dot is a link with a
+  title, so it works with no script.
+- What's in motion comes from one pure, tested model, `lib/orrery/events.ts`
+  (`readSky`): research finishing, riding lessons opening, buffs running
+  out, the reset, each counted from the character's last save (principle
+  6). A timer that passed while logged out is "ready", never negative.
+  `motionCharacters()` (lib/party/data.ts) loads only those fields.
+- Deep indigo night, not black: a fixed sky with a horizon glow and a still
+  star field, panes of frosted glass. Starlight is the accent (what you can
+  act on), aurora is ready or done, ember is danger, gold is only gold.
+  Bodoni Moda for names and figures (italic for pane titles), Figtree to
+  read. The one orchestrated motion is the dial drawing itself on load;
+  reduced motion turns it off.
+- Sections live in a floating dock at the foot of the window; a strip of
+  readouts (reset, last save, account) runs across the top. Character
+  pages show the roster as a constellation of crests (`[` and `]` step
+  along), their Champion Points as a ring by discipline.
+- Addresses mirror Party's under `/orrery`; `toOrreryHref` maps Atlas and
+  Party links. The deep tools are re-exported as in Ledger.
+
 ---
 
 ## 8. Building, testing and shipping
@@ -292,6 +323,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Database | `src/lib/db/index.ts` (schema), `import.ts`, `queries.ts`, `game-items.ts`, `game-knowledge.ts` |
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
 | Ledger pages | `src/app/(ledger)/ledger/`, `src/components/ledger/` |
+| Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
 | Launcher | `installer/` (Go) |
 | Release | `.github/workflows/pack-zip.yml`, `scripts/make-bundle.mjs` |

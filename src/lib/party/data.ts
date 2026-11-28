@@ -203,3 +203,31 @@ export function craftingCharacters(): Character[] {
     };
   });
 }
+
+/** Characters with only what runs on a timer filled in: research, riding and buffs (the Orrery sky). */
+export function motionCharacters(): Character[] {
+  const rows = safe(
+    () =>
+      getDb()
+        .prepare(
+          `SELECT id,
+                  json_extract(json, '$.research') AS research,
+                  json_extract(json, '$.riding') AS riding,
+                  json_extract(json, '$.buffs') AS buffs
+           FROM characters`,
+        )
+        .all() as { id: string; research: string | null; riding: string | null; buffs: string | null }[],
+    [],
+  );
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const parse = <T,>(text: string | null, fallback: T): T => (text ? safe(() => JSON.parse(text) as T, fallback) : fallback);
+  return roster().map((c) => {
+    const row = byId.get(c.id);
+    return {
+      ...c,
+      research: parse(row?.research ?? null, { crafts: [] } as Character["research"]),
+      riding: parse(row?.riding ?? null, null as Character["riding"]),
+      buffs: parse(row?.buffs ?? null, undefined as Character["buffs"]),
+    };
+  });
+}

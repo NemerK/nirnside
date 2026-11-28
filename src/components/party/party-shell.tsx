@@ -169,6 +169,10 @@ export function PartyShell({
           ) : null}
           <p className="hidden px-1 text-[12px] text-fg-subtle lg:block">
             Look:{" "}
+            <Link href="/orrery" data-look="orrery" className="hover:text-fg" title="Switch to the Orrery look">
+              Orrery
+            </Link>
+            {" · "}
             <Link href="/ledger" data-look="ledger" className="hover:text-fg" title="Switch to the Ledger look">
               Ledger
             </Link>
