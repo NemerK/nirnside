@@ -1,0 +1,332 @@
+@import "tailwindcss";
+@import "./quality.css";
+@import "./boards.css";
+
+/*
+ * Orrery — the night sky: your account in motion.
+ *
+ * In the Elder Scrolls the sky is where the game keeps its clocks: the
+ * Mundus stones and the Champion constellations are stars. This look takes
+ * time as its axis. The home is a 24-hour dial with the daily reset at the
+ * top; research, riding lessons and buffs are moments on it, characters are
+ * bodies placed where they last saved.
+ *
+ * Deep indigo night, not black: a horizon glow at the foot of the page,
+ * a sparse still star field, panels of frosted glass with a hairline of
+ * starlight. Two tints carry meaning: starlight (the accent, what you can
+ * act on) and aurora (done, ready). Ember is danger. Gold is only gold.
+ * Type: Bodoni Moda, an engraved instrument-plate serif, for names and
+ * figures (italic for titles); Figtree to read, with tabular figures.
+ *
+ * Token names match the rest of the app, so every shared board renders in
+ * this look unchanged.
+ */
+
+html.orrery {
+  color-scheme: dark;
+  --bg: #070a16;
+  --bg-elev: #0b1020;
+  --surface: #0f1529;
+  --surface-2: #171e36;
+  --border: #212a47;
+  --border-strong: #34406a;
+  --fg: #e9edf8;
+  --fg-muted: #a9b2cc;
+  --fg-subtle: #6f7a9b;
+  --accent: #a9d6ff;
+  --accent-fg: #071120;
+  --accent-soft: rgb(169 214 255 / 0.12);
+  --danger: #ff8b7b;
+  --ok: #74e0b4;
+  --info: #8fb4ff;
+  --meter: #5c6a92;
+  --meter-track: #182038;
+  --rank-mandatory: #a9d6ff;
+  --rank-extra: #8fb4ff;
+  --rank-completionist: #7a86a8;
+  --gold: #f0c86a;
+  --cp-craft: #6fdc8f;
+  --cp-warfare: #6fb0ff;
+  --cp-fitness: #ff7d7d;
+  --craft-blacksmithing: #9fb1c4;
+  --craft-clothing: #c9a27e;
+  --craft-woodworking: #8fbf6e;
+  --craft-enchanting: #7f9cff;
+  --craft-alchemy: #e486ad;
+  --craft-provisioning: #ea9461;
+  --craft-jewelry: #62c9c3;
+  --shadow-pop: 0 24px 64px rgb(2 4 12 / 0.7);
+  /* The sky's own tints. */
+  --star: #d9ecff;
+  --aurora: #74e0b4;
+  --horizon: #2a2f6e;
+  --glass: rgb(15 21 41 / 0.66);
+  --glass-edge: rgb(169 214 255 / 0.14);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-meter: var(--meter);
+  --color-meter-track: var(--meter-track);
+  --color-gold: var(--gold);
+  --color-tier-mandatory: var(--rank-mandatory);
+  --color-tier-extra: var(--rank-extra);
+  --color-tier-completionist: var(--rank-completionist);
+  --color-cp-craft: var(--cp-craft);
+  --color-cp-warfare: var(--cp-warfare);
+  --color-cp-fitness: var(--cp-fitness);
+  --font-sans: var(--font-orrery-body);
+  --font-display: var(--font-orrery-display);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --color-q-trash: var(--q-trash);
+  --color-q-normal: var(--q-normal);
+  --color-q-fine: var(--q-fine);
+  --color-q-superior: var(--q-superior);
+  --color-q-epic: var(--q-epic);
+  --color-q-legendary: var(--q-legendary);
+  --color-q-mythic: var(--q-mythic);
+}
+
+html.orrery body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-orrery-body), system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sky: a horizon glow at the foot, a still, sparse field of stars. Fixed, so the page scrolls under it. */
+.orrery-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 520px at 50% 118%, color-mix(in srgb, var(--horizon) 85%, transparent), transparent 70%),
+    radial-gradient(700px 420px at 85% -10%, rgb(116 224 180 / 0.07), transparent 65%),
+    radial-gradient(900px 500px at 12% 8%, rgb(169 214 255 / 0.06), transparent 65%),
+    linear-gradient(180deg, #05070f 0%, var(--bg) 45%, #0a0e22 100%);
+}
+.orrery-sky::before,
+.orrery-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+}
+/* Two layers of stars at different spacings read as depth without a single image file. */
+.orrery-sky::before {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgb(217 236 255 / 0.75), transparent 60%),
+    radial-gradient(1px 1px at 44% 7%, rgb(217 236 255 / 0.5), transparent 60%),
+    radial-gradient(1.5px 1.5px at 71% 31%, rgb(217 236 255 / 0.85), transparent 60%),
+    radial-gradient(1px 1px at 89% 12%, rgb(217 236 255 / 0.45), transparent 60%),
+    radial-gradient(1px 1px at 28% 52%, rgb(217 236 255 / 0.55), transparent 60%),
+    radial-gradient(1.5px 1.5px at 58% 64%, rgb(217 236 255 / 0.7), transparent 60%),
+    radial-gradient(1px 1px at 6% 78%, rgb(217 236 255 / 0.4), transparent 60%),
+    radial-gradient(1px 1px at 93% 58%, rgb(217 236 255 / 0.6), transparent 60%);
+  background-size: 620px 520px;
+}
+.orrery-sky::after {
+  background-image:
+    radial-gradient(1px 1px at 20% 40%, rgb(217 236 255 / 0.35), transparent 60%),
+    radial-gradient(1px 1px at 65% 20%, rgb(217 236 255 / 0.3), transparent 60%),
+    radial-gradient(1px 1px at 80% 80%, rgb(217 236 255 / 0.4), transparent 60%),
+    radial-gradient(1px 1px at 38% 88%, rgb(217 236 255 / 0.3), transparent 60%);
+  background-size: 310px 290px;
+  opacity: 0.8;
+}
+
+/* Titles and figures: Bodoni at its display size; titles in italic. */
+html.orrery .font-display {
+  font-family: var(--font-orrery-display), "Bodoni MT", Didot, Georgia, serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+.orrery-title {
+  font-family: var(--font-orrery-display), Didot, Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-optical-sizing: auto;
+  letter-spacing: 0.01em;
+}
+.orrery-figure {
+  font-family: var(--font-orrery-display), Didot, Georgia, serif;
+  font-weight: 600;
+  font-optical-sizing: auto;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A pane of frosted glass with a hairline of starlight along the top edge. */
+.orrery-glass {
+  position: relative;
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgb(217 236 255 / 0.1), 0 20px 50px rgb(2 4 12 / 0.45);
+}
+a.orrery-glass:hover {
+  border-color: rgb(169 214 255 / 0.32);
+}
+
+/* Shared Party boards use .party-module; here it is glass. */
+html.orrery .party-module {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+}
+html.orrery a.party-module:hover {
+  border-color: rgb(169 214 255 / 0.32);
+}
+
+/* The dock: a floating glass bar at the foot of the window. */
+.orrery-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 40;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 2rem);
+  background: rgb(11 16 32 / 0.78);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: inset 0 1px 0 rgb(217 236 255 / 0.12), 0 24px 60px rgb(2 4 12 / 0.65);
+}
+.orrery-dock a[aria-current="page"] .orrery-dock-glyph {
+  color: var(--accent);
+  filter: drop-shadow(0 0 8px rgb(169 214 255 / 0.55));
+}
+
+/* The strip across the top. */
+.orrery-strip {
+  background: linear-gradient(180deg, rgb(5 7 15 / 0.85), rgb(5 7 15 / 0.55) 70%, transparent);
+}
+
+/* Floating skill and set cards. */
+html.orrery .nirn-tip {
+  background: rgb(15 21 41 / 0.94);
+  border: 1px solid rgb(169 214 255 / 0.3);
+  box-shadow: var(--shadow-pop);
+  backdrop-filter: blur(18px);
+}
+
+/* Shared Atlas components in this look: sentence-case headers, calm marks. */
+html.orrery .sort-header {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html.orrery .trait-cell {
+  border-color: transparent;
+  background: transparent;
+}
+html.orrery .trait-known {
+  color: var(--ok);
+}
+html.orrery .trait-researching,
+html.orrery .research-timer {
+  color: var(--info);
+  border-color: rgb(143 180 255 / 0.45);
+  background: rgb(143 180 255 / 0.1);
+}
+/* Craft station pins are white silhouettes: white on the night. */
+html.orrery .craft-station-icon {
+  filter: none;
+}
+
+/* The one orchestrated moment: the dial draws itself once when the sky opens. */
+@keyframes orrery-draw {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes orrery-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.orrery-dial-ring {
+  stroke-dasharray: var(--len);
+  animation: orrery-draw 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.orrery-dial-body {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orrery-appear 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--delay, 900ms);
+}
+/* The "now" hand breathes, slowly: the one thing on the page that moves. */
+@keyframes orrery-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.orrery-dial-now {
+  animation: orrery-breathe 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orrery-dial-ring,
+  .orrery-dial-body,
+  .orrery-dial-now {
+    animation: none;
+  }
+}
+
+/* Loading placeholders: a still tint of glass. */
+.orrery-placeholder {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

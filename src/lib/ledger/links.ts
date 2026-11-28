@@ -18,11 +18,3 @@ export function toLedgerHref(href: string): string {
   }
   return href;
 }
-
-/** The three looks, and where each one starts. */
-export const LOOKS = [
-  { id: "ledger", label: "Ledger", href: "/ledger", blurb: "Calm and tabular; follows Windows light and dark" },
-  { id: "party", label: "Party", href: "/party", blurb: "Character first, night plum" },
-  { id: "atlas", label: "Atlas", href: "/", blurb: "The original look" },
-] as const;
-export type LookId = (typeof LOOKS)[number]["id"];
