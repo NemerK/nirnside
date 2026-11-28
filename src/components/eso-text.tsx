@@ -42,7 +42,7 @@ export function EsoText({ text, className = "" }: { text: string; className?: st
         if (run.icon) return <TooltipIcon key={i} icon={run.icon} />;
         if (run.color) {
           return (
-            <span key={i} style={{ color: run.color }}>
+            <span key={i} className="eso-run" style={{ ["--eso" as string]: run.color }}>
               {run.text}
             </span>
           );

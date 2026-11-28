@@ -41,11 +41,14 @@ export function CommandPalette({
   onClose,
   pages,
   characters,
+  toHref = toPartyHref,
 }: {
   open: boolean;
   onClose: () => void;
   pages: PartyLink[];
   characters: PartyMember[];
+  /** Where a hit opens, in the look showing the palette (Party by default). */
+  toHref?: (href: string) => string;
 }) {
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -108,9 +111,9 @@ export function CommandPalette({
       if (!hit) return;
       onClose();
       setQ("");
-      router.push(toPartyHref(hit.href));
+      router.push(toHref(hit.href));
     },
-    [onClose, router],
+    [onClose, router, toHref],
   );
 
   useEffect(() => {

@@ -18,8 +18,9 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Two looks, one app.** *Party* (the current design, under `/party`) and
-  *Atlas* (the original). They share one database and one game model.
+- **Three looks, one app.** *Party* (character first, under `/party`),
+  *Ledger* (calm and tabular, under `/ledger`) and *Atlas* (the original).
+  They share one database and one game model, and each links to the others.
 - **Later: a web version** with profiles, friends and sharing chosen
   modules. The owner approved the direction; details come first. See §9.
 
@@ -200,12 +201,34 @@ including a server. Database access lives in `src/lib/db/`.
     blacksmithing, leather clothing, green woodworking, blue enchanting,
     pink alchemy, orange provisioning, teal jewelry;
   - item quality uses the game's colors (`--q-*` in `src/app/quality.css`,
-    shared by both looks).
+    shared by every look).
 - Follow Atlas's structure for what goes where: account-wide vs
   per-character. Give it character, not just modernization.
 - **Easy to read:** little scrolling, one click to what you need, no walls
   of repeated text. Prefer grids and visual tiles.
 - Atlas links are mapped to Party pages by the shell (`toPartyHref`).
+
+### The Ledger look
+
+Ledger (`src/app/(ledger)/ledger`, `src/components/ledger`, `src/app/ledger.css`)
+is the professional, low-strain look. It has its own frame and pages, and
+reuses the deep tools (inventory, Library, Planner, Setup, craft knowledge,
+a character's sub-pages) as Party does.
+
+- Light by day, graphite by night, following Windows (`prefers-color-scheme`);
+  never pure white on pure black. Every token has a value in both.
+- Fonts: Atkinson Hyperlegible Next for reading, Literata for page titles;
+  figures in tabular numerals.
+- Layout: sections across the top with a second row for their pages;
+  character pages keep the roster beside them (`[` and `]` step through it).
+  One container (`Panel`), tables before tiles (`.ledger-table`).
+- Color keeps the same meanings as Party: one teal accent, grey meters,
+  gold only for gold and legendary. On paper the game's item colors and text
+  colors are deepened toward the ink (`--q-*`, `.eso-run`), keeping each hue.
+- Addresses mirror Party's under `/ledger`; `toLedgerHref` maps Atlas and
+  Party links, so a click never switches look. The frame's roster read is
+  shared with Party (`lib/party/shell.ts`), as are the character overview
+  builders (`lib/party/character.ts`) and the board styles (`boards.css`).
 
 ---
 
@@ -268,6 +291,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Snapshot shape | `src/lib/snapshot/schema.ts` |
 | Database | `src/lib/db/index.ts` (schema), `import.ts`, `queries.ts`, `game-items.ts`, `game-knowledge.ts` |
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
+| Ledger pages | `src/app/(ledger)/ledger/`, `src/components/ledger/` |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
 | Launcher | `installer/` (Go) |
 | Release | `.github/workflows/pack-zip.yml`, `scripts/make-bundle.mjs` |

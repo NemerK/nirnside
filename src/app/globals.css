@@ -18,6 +18,11 @@ html[data-look="classic"] [data-rendered-look="atlas"] {
   visibility: hidden;
 }
 
+/* The game's text colors were made for dark tooltips: on a light page, keep the hue but take on ink. */
+.theme-light .eso-run {
+  color: color-mix(in oklab, var(--eso) 38%, var(--fg));
+}
+
 /* Craft station pins are white silhouettes. Black on a light page, white on a dark one. */
 .craft-station-icon {
   filter: brightness(0);

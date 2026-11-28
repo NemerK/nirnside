@@ -1,0 +1,267 @@
+@import "tailwindcss";
+@import "./quality.css";
+@import "./boards.css";
+
+/*
+ * Ledger — the calm, professional look.
+ *
+ * An account book: sage-grey paper, ink text, one deep teal accent, figures
+ * in tabular numerals. Light by day and soft graphite by night, following
+ * Windows (prefers-color-scheme); never pure white on pure black.
+ * Type: Atkinson Hyperlegible Next to read (built for legibility), Literata
+ * for page titles (drawn for long reading on screens).
+ *
+ * Token names match the rest of the app, so every shared board renders in
+ * this look unchanged. Color still means one thing each (docs/NIRNSIDE.md §7).
+ */
+
+html.ledger {
+  color-scheme: light;
+  --bg: #eef1ef;
+  --bg-elev: #f7f8f7;
+  --surface: #fcfdfc;
+  --surface-2: #e6ebe8;
+  --border: #d6ddd9;
+  --border-strong: #b9c3be;
+  --fg: #1d2422;
+  --fg-muted: #4a5551;
+  --fg-subtle: #69756f;
+  --accent: #1c6a63;
+  --accent-fg: #f3faf8;
+  --accent-soft: rgb(28 106 99 / 0.1);
+  --danger: #a5403a;
+  --ok: #2b744b;
+  --info: #2c5f93;
+  --meter: #6f7c76;
+  --meter-track: #dbe2de;
+  --rank-mandatory: #1c6a63;
+  --rank-extra: #2c5f93;
+  --rank-completionist: #6f7c76;
+  /* Gold only for gold and legendary items; deep enough to read on paper. */
+  --gold: #8c6a12;
+  --cp-craft: #2f7d4f;
+  --cp-warfare: #2b64a3;
+  --cp-fitness: #b04640;
+  --craft-blacksmithing: #5b6b7c;
+  --craft-clothing: #8a6640;
+  --craft-woodworking: #4d7a33;
+  --craft-enchanting: #3d5fc0;
+  --craft-alchemy: #b04a7a;
+  --craft-provisioning: #b25a22;
+  --craft-jewelry: #23827c;
+  /* The game's item colors, deepened for paper (same hues). */
+  --q-trash: #7c7c7c;
+  --q-normal: #5f5d56;
+  --q-fine: #2f8a18;
+  --q-superior: #1f6fd6;
+  --q-epic: #8a35d6;
+  --q-legendary: #a9831a;
+  --q-mythic: #c2651a;
+  --shadow-pop: 0 12px 32px rgb(29 36 34 / 0.14);
+  --rule: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  html.ledger {
+    color-scheme: dark;
+    --bg: #161a19;
+    --bg-elev: #1b201f;
+    --surface: #1f2524;
+    --surface-2: #272e2c;
+    --border: #2f3735;
+    --border-strong: #424c49;
+    --fg: #d6ddda;
+    --fg-muted: #a6b0ac;
+    --fg-subtle: #7f8a86;
+    --accent: #7db9b0;
+    --accent-fg: #0f1a18;
+    --accent-soft: rgb(125 185 176 / 0.13);
+    --danger: #e08a84;
+    --ok: #79c39a;
+    --info: #86b3e3;
+    --meter: #7f8a86;
+    --meter-track: #2c3432;
+    --rank-mandatory: #7db9b0;
+    --rank-extra: #86b3e3;
+    --rank-completionist: #8b9692;
+    --gold: #d9bb6c;
+    --cp-craft: #74c792;
+    --cp-warfare: #7aaee8;
+    --cp-fitness: #e88a84;
+    --craft-blacksmithing: #9fb1c4;
+    --craft-clothing: #c9a27e;
+    --craft-woodworking: #8fbf6e;
+    --craft-enchanting: #8ea7f0;
+    --craft-alchemy: #e08cb1;
+    --craft-provisioning: #e3976a;
+    --craft-jewelry: #6cc5bf;
+    /* The game's own item colors on graphite. */
+    --q-trash: #9d9d9d;
+    --q-normal: #c8c6bf;
+    --q-fine: #5fcf42;
+    --q-superior: #4a98ff;
+    --q-epic: #b06af5;
+    --q-legendary: #d8b13a;
+    --q-mythic: #e6832b;
+    --shadow-pop: 0 14px 36px rgb(0 0 0 / 0.45);
+  }
+  /* Craft station pins are white silhouettes: white on graphite. */
+  html.ledger .craft-station-icon {
+    filter: none;
+  }
+}
+
+/* The game's text colors were made for dark tooltips: on paper, keep the hue but take on ink. */
+@media (prefers-color-scheme: light) {
+  html.ledger .eso-run {
+    color: color-mix(in oklab, var(--eso) 38%, var(--fg));
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-meter: var(--meter);
+  --color-meter-track: var(--meter-track);
+  --color-gold: var(--gold);
+  --color-tier-mandatory: var(--rank-mandatory);
+  --color-tier-extra: var(--rank-extra);
+  --color-tier-completionist: var(--rank-completionist);
+  --color-cp-craft: var(--cp-craft);
+  --color-cp-warfare: var(--cp-warfare);
+  --color-cp-fitness: var(--cp-fitness);
+  --font-sans: var(--font-ledger-body);
+  --font-display: var(--font-ledger-display);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --color-q-trash: var(--q-trash);
+  --color-q-normal: var(--q-normal);
+  --color-q-fine: var(--q-fine);
+  --color-q-superior: var(--q-superior);
+  --color-q-epic: var(--q-epic);
+  --color-q-legendary: var(--q-legendary);
+  --color-q-mythic: var(--q-mythic);
+}
+
+html.ledger body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ledger-body), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page titles: Literata at its display optical size. */
+html.ledger .font-display {
+  font-family: var(--font-ledger-display), Georgia, serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A panel: the one container. Quiet edge, no shadow, small radius. */
+.ledger-panel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+}
+
+/* Shared Party boards use .party-module; in this look it is a panel. */
+html.ledger .party-module {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+}
+html.ledger a.party-module:hover {
+  border-color: var(--border-strong);
+}
+
+/* Ledger tables: right-aligned figures, hairline rows, a quiet header. */
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ledger-table th {
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.ledger-table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: baseline;
+}
+.ledger-table tr:last-child td {
+  border-bottom: 0;
+}
+.ledger-table th:first-child,
+.ledger-table td:first-child {
+  padding-left: 1rem;
+}
+.ledger-table th:last-child,
+.ledger-table td:last-child {
+  padding-right: 1rem;
+}
+.ledger-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ledger-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+}
+
+/* Floating cards: lighter on paper than on Party's night. */
+html.ledger .nirn-tip {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pop);
+}
+
+/* Shared Atlas components, in this look: sentence-case headers, calm marks. */
+html.ledger .sort-header {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html.ledger .trait-cell {
+  border-color: transparent;
+  background: transparent;
+}
+html.ledger .trait-known {
+  color: var(--ok);
+}
+html.ledger .trait-researching,
+html.ledger .research-timer {
+  color: var(--info);
+  border-color: color-mix(in srgb, var(--info) 45%, transparent);
+  background: color-mix(in srgb, var(--info) 10%, transparent);
+}
+
+/* Loading placeholders: a still tint, no shimmer to watch. */
+.ledger-placeholder {
+  background: var(--surface-2);
+  border-radius: 10px;
+}
