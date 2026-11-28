@@ -13,3 +13,12 @@
   --q-legendary: #d8b13a;
   --q-mythic: #e6832b;
 }
+
+/*
+ * Colored runs in the game's own text (|c codes: white and gold numbers,
+ * set names). The game draws them on dark tooltips; a light page blends them
+ * toward its ink (ledger.css, globals.css) so the same hue stays readable.
+ */
+.eso-run {
+  color: var(--eso);
+}

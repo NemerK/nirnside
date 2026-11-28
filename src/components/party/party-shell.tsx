@@ -167,14 +167,16 @@ export function PartyShell({
               updated {timeAgo(account.lastSnapshot)}
             </p>
           ) : null}
-          <Link
-            href="/"
-            data-look="atlas"
-            className="hidden px-1 text-[12px] text-fg-subtle hover:text-fg lg:block"
-            title="Switch back to the Atlas look"
-          >
-            Atlas look
-          </Link>
+          <p className="hidden px-1 text-[12px] text-fg-subtle lg:block">
+            Look:{" "}
+            <Link href="/ledger" data-look="ledger" className="hover:text-fg" title="Switch to the Ledger look">
+              Ledger
+            </Link>
+            {" · "}
+            <Link href="/" data-look="atlas" className="hover:text-fg" title="Switch back to the Atlas look">
+              Atlas
+            </Link>
+          </p>
         </div>
       </aside>
 
