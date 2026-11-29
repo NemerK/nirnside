@@ -58,7 +58,7 @@ export const PARTY_NAV: PartyNavGroup[] = [
     label: "Characters",
     items: [
       { id: "characters", label: "Roster", href: "/party/characters", icon: "users", match: ["/party/characters", "/party/c/"] },
-      { id: "knowledge", label: "Craft knowledge", href: "/party/knowledge", icon: "book", match: ["/party/knowledge"] },
+      { id: "knowledge", label: "Craft", href: "/party/knowledge", icon: "book", match: ["/party/knowledge"] },
     ],
   },
   {

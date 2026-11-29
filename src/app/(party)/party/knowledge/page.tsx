@@ -28,7 +28,7 @@ function safe<T>(fn: () => T, fallback: T): T {
 }
 
 /**
- * Characters: Craft knowledge. What each character has learned (as Atlas
+ * Characters: Craft. What each character has learned (as Atlas
  * shows it), plus the cross-character "who can craft this set" check.
  */
 export default async function Page({ searchParams }: PageProps<"/party/knowledge">) {
@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: PageProps<"/party/knowledge
 
   const tabs = (
     <SubTabs
-      label="Craft knowledge views"
+      label="Craft views"
       tabs={[
         { href: "/party/knowledge", label: "By character", on: view === "characters" },
         { href: "/party/knowledge?view=craft", label: "Who can craft a set", on: view === "craft" },
@@ -49,7 +49,7 @@ export default async function Page({ searchParams }: PageProps<"/party/knowledge
   if (view === "craft") {
     return (
       <div className="mx-auto w-full max-w-[1400px]">
-        <PageHead title="Craft knowledge" lead="Which characters can make each piece of a crafted set, and with which trait." />
+        <PageHead title="Craft" lead="Which characters can make each piece of a crafted set, and with which trait." />
         {tabs}
         <CraftingSection sp={sp} />
       </div>
@@ -71,7 +71,7 @@ export default async function Page({ searchParams }: PageProps<"/party/knowledge
 
   return (
     <div className="mx-auto w-full max-w-[1400px]">
-      <PageHead title="Craft knowledge" lead={SECTION_TITLES.crafting.lead} />
+      <PageHead title="Craft" lead={SECTION_TITLES.crafting.lead} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         {tabs}
         <dl className="mb-4 flex flex-wrap gap-x-6 gap-y-2" aria-label="Account totals">
@@ -86,7 +86,7 @@ export default async function Page({ searchParams }: PageProps<"/party/knowledge
         </dl>
       </div>
       {characters.length === 0 ? (
-        <Empty>Craft knowledge fills in after a logout with the addon on.</Empty>
+        <Empty>This fills in after a logout with the addon on.</Empty>
       ) : (
         <PartyKnowledge
           characters={characters.map((c) => ({

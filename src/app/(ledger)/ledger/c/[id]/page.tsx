@@ -213,7 +213,7 @@ export default async function LedgerCharacter({ params }: PageProps<"/ledger/c/[
             )}
           </Panel>
 
-          <Panel title="Craft knowledge" action={{ href: `${base}/crafting`, label: "Motifs, recipes, plans" }}>
+          <Panel title="Craft" action={{ href: `${base}/crafting`, label: "Motifs, recipes, plans" }}>
             <dl>
               <Row label="Motif chapters" value={`${formatNumber(sheet.motifs.known)} / ${formatNumber(sheet.motifs.total)}`} />
               <Row label="Recipes" value={`${formatNumber(sheet.recipes.known)} / ${formatNumber(sheet.recipes.total)}`} />
