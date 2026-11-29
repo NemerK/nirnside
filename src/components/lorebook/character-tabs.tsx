@@ -22,7 +22,7 @@ export function CharacterTabs({ id }: { id: string }) {
   const next = step(1);
   const stepLink = "inline-flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-surface-2 hover:text-fg";
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 border-b border-border">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 border-b border-border-strong">
       <nav aria-label="Character pages" className="flex gap-5 overflow-x-auto">
         {CHARACTER_SECTIONS.map((s) => {
           const on = section === s.id;
@@ -31,7 +31,7 @@ export function CharacterTabs({ id }: { id: string }) {
               key={s.id || "overview"}
               href={s.id ? `${base}/${s.id}` : base}
               aria-current={on ? "page" : undefined}
-              className={`-mb-px shrink-0 border-b-2 pb-1.5 text-[15.5px] ${on ? "border-accent text-fg" : "border-transparent text-fg-muted hover:text-fg"}`}
+              className={`-mb-px shrink-0 border-b-2 pb-1.5 text-[16px] ${on ? "border-bronze-bright text-fg" : "border-transparent text-fg-muted hover:text-fg"}`}
             >
               {s.label}
             </Link>

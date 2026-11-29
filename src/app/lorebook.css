@@ -3,49 +3,108 @@
 @import "./boards.css";
 
 /*
- * Lorebook — your account as a bound, illuminated book.
+ * Lorebook — the account in Tamriel's own materials.
  *
- * Tamriel keeps its knowledge in books, so this look is one: a leather
- * binding down the left holds the chapters and the company; the page is
- * vellum by day and the same page by candlelight at night (it follows
- * Windows). Page titles open with an illuminated initial; every character
- * carries a heater shield in their alliance's color with their class crest.
+ * Dark high fantasy, as the game looks: a hall of dark stone by torchlight,
+ * an iron frame edged in aged bronze, titles in carved Roman capitals,
+ * every character under their alliance's hanging war banner. Parchment is
+ * kept for what you read as a book (the Library, `.lore-parchment`).
+ * Dark only: it is a torchlit look.
  *
- * Pigments, each with one meaning (docs/NIRNSIDE.md §7):
- *   lapis      the accent: what you can act on, mandatory targets
- *   verdigris  done, ready
- *   vermilion  danger only
- *   gold leaf  gold amounts and legendary items only
- * Meters are sepia. The binding's tooling is bone, never gold.
+ * Metals and pigments, each with one meaning (docs/NIRNSIDE.md §7):
+ *   bronze     the frame's metal: trim, rules, corner brackets, and the
+ *              accent (what is selected, what you can act on). Muted and
+ *              brown, so it is never mistaken for coin.
+ *   coin gold  gold amounts and legendary items only (`--gold`, bright).
+ *   green      done, ready
+ *   red        danger only
+ *   steel      information, timers running
+ * Meters are bone grey.
  *
- * Type: IM Fell English (a 17th-century printer's face, cut by hand) for
- * titles; Vollkorn to read, with lining tabular figures for every number.
+ * Type: Cinzel, drawn from Roman inscriptions, for titles in capitals;
+ * Sofia Sans Semi Condensed to read, with tabular figures.
+ *
+ * Ornament here is drawn for Nirnside (the lozenge rule, the corner
+ * brackets, the banner). The class crests and item icons are the game's
+ * own, read from the player's install like everywhere else.
  *
  * Token names match the rest of the app, so every shared board renders in
  * this look unchanged.
  */
 
 html.lorebook {
+  color-scheme: dark;
+  --bg: #0c0b0a;
+  --bg-elev: #12110f;
+  --surface: #171512;
+  --surface-2: #221f1a;
+  --border: #332d24;
+  --border-strong: #4f4433;
+  --fg: #e4dcc6;
+  --fg-muted: #aba28a;
+  --fg-subtle: #7d7562;
+  --bronze: #a17e4b;
+  --bronze-dim: #5f4d30;
+  --bronze-bright: #d2ad72;
+  --accent: var(--bronze-bright);
+  --accent-fg: #17120a;
+  --accent-soft: rgb(210 173 114 / 0.12);
+  --danger: #e0604a;
+  --ok: #86bd6f;
+  --info: #86aed0;
+  --meter: #8b8371;
+  --meter-track: #26221c;
+  --rank-mandatory: var(--bronze-bright);
+  --rank-extra: #86aed0;
+  --rank-completionist: #8b8371;
+  /* Coin: bright and yellow, so it never reads as the bronze trim. */
+  --gold: #ffd24d;
+  --cp-craft: #7ccf8a;
+  --cp-warfare: #77aef0;
+  --cp-fitness: #ee7d72;
+  --craft-blacksmithing: #a3b3c4;
+  --craft-clothing: #c79c72;
+  --craft-woodworking: #93c074;
+  --craft-enchanting: #8ea7f5;
+  --craft-alchemy: #e58fb6;
+  --craft-provisioning: #ea9a68;
+  --craft-jewelry: #6ecbc4;
+  --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.7);
+  --rule: color-mix(in srgb, var(--border) 70%, transparent);
+  /* Cut stone and plate, not rounded glass: every shared board squares up here. */
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 3px;
+  --radius-3xl: 3px;
+}
+
+/*
+ * Parchment: a page you read as a book. Re-scopes the tokens, so everything
+ * inside is ink on vellum without knowing it.
+ */
+html.lorebook .lore-parchment {
   color-scheme: light;
-  --bg: #efe5cf;
-  --bg-elev: #f4ebd7;
-  --surface: #f8f1e0;
-  --surface-2: #e8dcc0;
-  --border: #d2c29d;
-  --border-strong: #ad9868;
+  --bg: #e9dfc6;
+  --bg-elev: #efe6cf;
+  --surface: #f4ecd8;
+  --surface-2: #e3d7b9;
+  --border: #cdbc95;
+  --border-strong: #a48f60;
   --fg: #2a2016;
   --fg-muted: #574736;
   --fg-subtle: #766550;
-  --accent: #24438a;
-  --accent-fg: #f8f1e0;
-  --accent-soft: rgb(36 67 138 / 0.1);
+  --accent: #6d4a16;
+  --accent-fg: #f4ecd8;
+  --accent-soft: rgb(109 74 22 / 0.12);
   --danger: #a32d1a;
-  --ok: #296b55;
-  --info: #2f6488;
+  --ok: #2d6b2b;
+  --info: #2f5f88;
   --meter: #8a7658;
-  --meter-track: #ddd0b1;
-  --rank-mandatory: #24438a;
-  --rank-extra: #2f6488;
+  --meter-track: #d9cba8;
+  --rank-mandatory: #6d4a16;
+  --rank-extra: #2f5f88;
   --rank-completionist: #8a7658;
   --gold: #86630c;
   --cp-craft: #2f7445;
@@ -66,78 +125,27 @@ html.lorebook {
   --q-epic: #7d30c4;
   --q-legendary: #9c7610;
   --q-mythic: #b55a14;
-  --shadow-pop: 0 14px 34px rgb(42 32 22 / 0.22);
   --rule: color-mix(in srgb, var(--border) 65%, transparent);
-  /* The binding: dark leather in both modes, tooled in bone. */
-  --bind: #2b1b15;
-  --bind-2: #3a261d;
-  --bind-fg: #eadfc6;
-  --bind-muted: #b3a283;
-  --bind-line: rgb(234 223 198 / 0.16);
-  --ribbon: #2f55a8;
-  /* How strongly the vellum's grain shows. */
-  --grain: 0.5;
+  color: var(--fg);
+  background:
+    radial-gradient(1200px 500px at 50% -10%, rgb(255 255 255 / 0.25), transparent 70%),
+    repeating-linear-gradient(93deg, transparent 0 5px, rgb(164 143 96 / 0.07) 5px 6px, transparent 6px 13px),
+    var(--bg);
+  border: 1px solid #0a0907;
+  outline: 1px solid var(--bronze-dim);
+  box-shadow: 0 0 0 4px #0a0907, 0 18px 50px rgb(0 0 0 / 0.6), inset 0 0 60px rgb(120 90 40 / 0.18);
+  border-radius: 2px;
 }
-
-@media (prefers-color-scheme: dark) {
-  html.lorebook {
-    color-scheme: dark;
-    --bg: #1a1510;
-    --bg-elev: #1f1913;
-    --surface: #241d16;
-    --surface-2: #30271d;
-    --border: #3f3426;
-    --border-strong: #5b4c36;
-    --fg: #eadfc8;
-    --fg-muted: #b9aa8d;
-    --fg-subtle: #8d7f67;
-    --accent: #93b2ee;
-    --accent-fg: #141a2a;
-    --accent-soft: rgb(147 178 238 / 0.13);
-    --danger: #e8866c;
-    --ok: #82c7a8;
-    --info: #8dbbd9;
-    --meter: #8d7f67;
-    --meter-track: #352b20;
-    --rank-mandatory: #93b2ee;
-    --rank-extra: #8dbbd9;
-    --rank-completionist: #9a8c74;
-    --gold: #dcb95e;
-    --cp-craft: #7cc995;
-    --cp-warfare: #80b0ea;
-    --cp-fitness: #e98c82;
-    --craft-blacksmithing: #a3b3c4;
-    --craft-clothing: #cba57f;
-    --craft-woodworking: #93c074;
-    --craft-enchanting: #93aaf0;
-    --craft-alchemy: #e190b3;
-    --craft-provisioning: #e49a6e;
-    --craft-jewelry: #70c7c1;
-    --q-trash: #9d9d9d;
-    --q-normal: #cfc8b6;
-    --q-fine: #5fcf42;
-    --q-superior: #4a98ff;
-    --q-epic: #b06af5;
-    --q-legendary: #d8b13a;
-    --q-mythic: #e6832b;
-    --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.55);
-    --bind: #120d0a;
-    --bind-2: #1d1510;
-    --bind-line: rgb(234 223 198 / 0.12);
-    --ribbon: #4b6fc0;
-    --grain: 0.28;
-  }
-  /* Craft station pins are white silhouettes: white by candlelight. */
-  html.lorebook .craft-station-icon {
-    filter: none;
-  }
-}
-
 /* The game's text colors were made for dark tooltips: on vellum, keep the hue but take on ink. */
-@media (prefers-color-scheme: light) {
-  html.lorebook .eso-run {
-    color: color-mix(in oklab, var(--eso) 38%, var(--fg));
-  }
+html.lorebook .lore-parchment .eso-run {
+  color: color-mix(in oklab, var(--eso) 38%, var(--fg));
+}
+/* Craft station pins are white silhouettes: dark on vellum, white on stone. */
+html.lorebook .craft-station-icon {
+  filter: none;
+}
+html.lorebook .lore-parchment .craft-station-icon {
+  filter: brightness(0);
 }
 
 @theme inline {
@@ -159,16 +167,15 @@ html.lorebook {
   --color-meter: var(--meter);
   --color-meter-track: var(--meter-track);
   --color-gold: var(--gold);
+  --color-bronze: var(--bronze);
+  --color-bronze-dim: var(--bronze-dim);
+  --color-bronze-bright: var(--bronze-bright);
   --color-tier-mandatory: var(--rank-mandatory);
   --color-tier-extra: var(--rank-extra);
   --color-tier-completionist: var(--rank-completionist);
   --color-cp-craft: var(--cp-craft);
   --color-cp-warfare: var(--cp-warfare);
   --color-cp-fitness: var(--cp-fitness);
-  --color-bind: var(--bind);
-  --color-bind-2: var(--bind-2);
-  --color-bind-fg: var(--bind-fg);
-  --color-bind-muted: var(--bind-muted);
   --font-sans: var(--font-lore-body);
   --font-display: var(--font-lore-display);
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
@@ -183,130 +190,140 @@ html.lorebook {
 }
 
 html.lorebook body {
-  background: var(--bind);
+  background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-lore-body), Georgia, serif;
+  font-family: var(--font-lore-body), "Segoe UI", system-ui, sans-serif;
   font-size: 15.5px;
-  line-height: 1.5;
-  /* Vollkorn's default figures are old-style; numbers here are data. Set as
-     features so a child's own font-variant-numeric can't undo it. */
-  font-feature-settings: "lnum" 1, "tnum" 1;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }
 
-/* The page: vellum with a faint grain and a shadow where it meets the binding. */
-.lore-page {
+/*
+ * The hall: dressed stone in the dark. Faint courses of block, torchlight
+ * warming the upper corners, the rest falling off into shadow.
+ */
+.lore-hall {
   background:
-    linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 22px),
-    radial-gradient(900px 500px at 78% -8%, color-mix(in srgb, var(--surface) 80%, transparent), transparent 70%),
-    repeating-linear-gradient(
-      93deg,
-      transparent 0 5px,
-      color-mix(in srgb, var(--border) calc(var(--grain) * 26%), transparent) 5px 6px,
-      transparent 6px 13px
-    ),
+    radial-gradient(700px 420px at 4% -6%, rgb(214 132 54 / 0.1), transparent 70%),
+    radial-gradient(760px 460px at 100% -10%, rgb(214 132 54 / 0.07), transparent 70%),
+    radial-gradient(1400px 900px at 50% 30%, transparent 40%, rgb(0 0 0 / 0.55) 100%),
+    repeating-linear-gradient(0deg, transparent 0 95px, rgb(0 0 0 / 0.35) 95px 96px, rgb(255 255 255 / 0.018) 96px 97px),
+    repeating-linear-gradient(90deg, transparent 0 191px, rgb(0 0 0 / 0.22) 191px 192px),
     var(--bg);
+  background-attachment: fixed;
 }
 
-/* Titles: IM Fell English. One weight, so size and italics do the work. */
+/* Titles: carved capitals. Cinzel's lowercase is small capitals, so wide tracking does the carving. */
 html.lorebook .font-display,
 .lore-title {
-  font-family: var(--font-lore-display), "Hoefler Text", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0.005em;
+  font-family: var(--font-lore-display), "Trajan Pro", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-variant-numeric: lining-nums;
 }
 .lore-title {
-  font-style: italic;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--bronze-bright);
+}
+.lore-parchment .lore-title {
+  color: var(--accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--bronze-bright);
   outline-offset: 2px;
 }
-.lore-binding :focus-visible {
-  outline-color: var(--bind-fg);
+
+/* A rule in bronze that fades out, as the game's dividers do. */
+.lore-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--bronze) 12%, var(--bronze) 88%, transparent);
+  opacity: 0.7;
+}
+.lore-rule-left {
+  height: 1px;
+  background: linear-gradient(90deg, var(--bronze), var(--bronze-dim) 40%, transparent);
 }
 
-/* The illuminated initial that opens a page title: a lapis ground, diapered, in a ruled frame. */
-.lore-initial {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 2.9rem;
-  height: 2.9rem;
-  font-family: var(--font-lore-display), Georgia, serif;
-  font-size: 2.15rem;
-  line-height: 1;
-  color: #f8f1e0;
-  background:
-    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.09) 0 1px, transparent 1px 7px),
-    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.09) 0 1px, transparent 1px 7px),
-    var(--ribbon);
-  border: 1px solid var(--bg);
-  outline: 1px solid var(--border-strong);
-  box-shadow: inset 0 0 0 2px rgb(248 241 224 / 0.35);
-  border-radius: 2px;
-}
-
-/* A leaf: the one container. A ruled frame, square-shouldered like a manuscript column. */
-.lore-leaf,
+/*
+ * A panel: a plate of dark iron set in the wall, a bronze bracket at each
+ * corner. The frame is one small SVG used as a border image (a background
+ * would be hidden under the border), so its two colors are written out:
+ * --border and --bronze, or --bronze-bright on hover.
+ */
+.lore-panel,
 html.lorebook .party-module {
   border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 4px;
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--border-strong) 30%, transparent);
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect x='.5' y='.5' width='35' height='35' fill='none' stroke='%23332d24'/%3E%3Cpath d='M.5 11V.5H11M25 .5H35.5V11M35.5 25V35.5H25M11 35.5H.5V25' fill='none' stroke='%23a17e4b'/%3E%3C/svg%3E") 12 / 12px stretch;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 60px),
+    color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
 }
-html.lorebook a.party-module:hover,
-a.lore-leaf:hover {
-  border-color: var(--border-strong);
+a.lore-panel:hover,
+html.lorebook a.party-module:hover {
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect x='.5' y='.5' width='35' height='35' fill='none' stroke='%23332d24'/%3E%3Cpath d='M.5 11V.5H11M25 .5H35.5V11M35.5 25V35.5H25M11 35.5H.5V25' fill='none' stroke='%23d2ad72'/%3E%3C/svg%3E");
+  background-color: var(--surface-2);
+}
+/* On parchment a panel is a ruled box, no brackets. */
+html.lorebook .lore-parchment .party-module,
+.lore-parchment .lore-panel {
+  border-image: none;
+  background: var(--surface);
+  box-shadow: none;
 }
 
-/* The binding (sidebar): leather, with a stitched line down its page edge. */
-.lore-binding {
+/* The frame (sidebar): black iron, a double bronze line down its inner edge. */
+.lore-frame {
   background:
-    linear-gradient(90deg, transparent calc(100% - 9px), var(--bind-line) calc(100% - 9px) calc(100% - 8px), transparent calc(100% - 8px)),
-    radial-gradient(420px 300px at 20% 0%, var(--bind-2), transparent 70%),
-    var(--bind);
-  color: var(--bind-fg);
+    linear-gradient(90deg, transparent calc(100% - 4px), var(--bronze-dim) calc(100% - 4px) calc(100% - 3px), transparent calc(100% - 3px)),
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--bronze) calc(100% - 1px)),
+    radial-gradient(380px 300px at 30% 0%, rgb(214 132 54 / 0.09), transparent 70%),
+    linear-gradient(180deg, #131110, #0a0908);
 }
-.lore-binding::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 4px;
-  border-right: 1px dashed var(--bind-line);
-  pointer-events: none;
-}
-/* The ribbon bookmark on the chapter you're reading. */
-.lore-ribbon {
+/* The chapter you're in: a lozenge of bronze and a low glow behind the words, like the game's menus. */
+.lore-mark {
   position: relative;
 }
-.lore-ribbon[aria-current]::before {
+.lore-mark[aria-current] {
+  color: #fff8e6;
+  background: linear-gradient(90deg, rgb(210 173 114 / 0.16), transparent 85%);
+}
+.lore-mark[aria-current]::before {
   content: "";
   position: absolute;
-  left: -14px;
+  left: -11px;
   top: 50%;
-  width: 16px;
-  height: 14px;
-  transform: translateY(-50%);
-  background: var(--ribbon);
-  clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%);
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%) rotate(45deg);
+  background: var(--bronze-bright);
+  box-shadow: 0 0 8px rgb(210 173 114 / 0.7);
 }
 
-/* A heater shield: the alliance's color, the class crest on it. */
-.lore-shield {
-  display: inline-grid;
-  place-items: center;
+/*
+ * An alliance's war banner: its color as cloth hanging from a bronze rod,
+ * swallow-tailed, the class crest on it.
+ */
+.lore-banner {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
   flex: none;
-  background: var(--tincture, var(--meter));
-  clip-path: polygon(0 0, 100% 0, 100% 52%, 50% 100%, 0 52%);
-  padding-bottom: 12%;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.38), transparent 22%, rgb(255 255 255 / 0.1) 50%, transparent 78%, rgb(0 0 0 / 0.38)),
+    linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.3)),
+    var(--cloth, var(--meter));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  box-shadow: inset 0 3px 0 var(--bronze), inset 0 4px 0 rgb(0 0 0 / 0.45);
 }
-.lore-shield > * {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5));
+.lore-banner > * {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.65));
 }
-.lore-shield[data-unknown="true"] {
-  opacity: 0.55;
+.lore-banner[data-unknown="true"] {
+  filter: saturate(0.35) brightness(0.75);
 }
 
 /* The line of a day: reset to reset, with what's on it. */
@@ -327,7 +344,23 @@ a.lore-leaf:hover {
   left: 0;
   top: 16px;
   height: 2px;
-  background: var(--meter);
+  background: linear-gradient(90deg, var(--bronze-dim), var(--bronze-bright));
+}
+
+/* Tables on stone. Rows carry a banner beside the name: center the cells on it. */
+html.lorebook .data-table th {
+  border-bottom-color: var(--border-strong);
+}
+html.lorebook .data-table td {
+  vertical-align: middle;
+}
+
+/* Tooltips: dark plates edged in bronze, as the game's are. */
+html.lorebook .nirn-tip {
+  background: #100f0d;
+  border: 1px solid var(--bronze);
+  border-radius: 1px;
+  box-shadow: 0 0 0 3px #060505, var(--shadow-pop);
 }
 
 /* Shared Atlas components in this look: sentence-case headers, calm marks. */
@@ -348,27 +381,20 @@ html.lorebook .research-timer {
   border-color: color-mix(in srgb, var(--info) 45%, transparent);
   background: color-mix(in srgb, var(--info) 10%, transparent);
 }
-html.lorebook .nirn-tip {
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-pop);
-}
 
-/* Loading placeholders: a still tint. */
+/* Loading placeholders: a still plate. */
 .lore-placeholder {
-  background: var(--surface-2);
-  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 
-.lore-binding ::-webkit-scrollbar {
-  width: 8px;
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
-.lore-binding ::-webkit-scrollbar-thumb {
-  background: var(--bind-line);
-  border-radius: 999px;
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
 }
-
-/* Rows carry a shield beside the name: center the cells on it. */
-html.lorebook .data-table td {
-  vertical-align: middle;
+::-webkit-scrollbar-track {
+  background: transparent;
 }

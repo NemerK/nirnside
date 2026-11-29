@@ -14,32 +14,20 @@ import { readSky } from "@/lib/orrery/events";
 const body = localFont({
   variable: "--font-lore-body",
   display: "swap",
-  src: [
-    { path: "../../fonts/vollkorn-latin-wght-normal.woff2", weight: "400 900", style: "normal" },
-    { path: "../../fonts/vollkorn-latin-wght-italic.woff2", weight: "400 900", style: "italic" },
-  ],
+  src: [{ path: "../../fonts/sofia-sans-semi-condensed-latin-wght-normal.woff2", weight: "300 800", style: "normal" }],
 });
 const display = localFont({
   variable: "--font-lore-display",
   display: "swap",
-  src: [
-    { path: "../../fonts/im-fell-english-latin-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "../../fonts/im-fell-english-latin-400-italic.woff2", weight: "400", style: "italic" },
-  ],
+  src: [{ path: "../../fonts/cinzel-latin-wght-normal.woff2", weight: "400 900", style: "normal" }],
 });
 
 export const metadata: Metadata = {
   title: "Nirnside — Lorebook",
-  description: "Your Elder Scrolls Online account as a bound book, out of game and on your own machine.",
+  description: "Your Elder Scrolls Online account in stone, iron and bronze, out of game and on your own machine.",
 };
 
-// The window's chrome matches the binding.
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#2b1b15" },
-    { media: "(prefers-color-scheme: dark)", color: "#120d0a" },
-  ],
-};
+export const viewport: Viewport = { themeColor: "#0c0b0a" };
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {
@@ -51,7 +39,7 @@ function safe<T>(fn: () => T, fallback: T): T {
 
 /**
  * The Lorebook look's root layout: the frame's roster read
- * (lib/party/shell.ts), the reset clock, and the two counts the binding
+ * (lib/party/shell.ts), the reset clock, and the two counts the frame
  * shows on every page (timers that ran out, research slots idle).
  */
 export default function LorebookLayout({ children }: { children: React.ReactNode }) {

@@ -8,13 +8,13 @@ export function momentTone(e: OrreryEvent, ready: boolean): string {
   if (ready) return "var(--ok)";
   if (e.kind === "research") return tradeskillColor(e.craft ?? "") ?? "var(--accent)";
   if (e.kind === "riding") return "var(--info)";
-  if (e.kind === "reset") return "var(--fg)";
+  if (e.kind === "reset") return "var(--bronze-bright)";
   return "var(--fg-subtle)";
 }
 
 /**
  * One day ruled as a line, from the reset that opened it to the one that
- * ends it. The part already past is inked; a tick marks now; each moment
+ * ends it. The part already past is lit in bronze; a tick marks now; each moment
  * still to come today is a lozenge where it will happen, and a link.
  * The same model as Orrery's dial (lib/orrery/events.ts), laid flat.
  */
