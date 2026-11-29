@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Droplet, Moon } from "lucide-react";
-import { LoreHead, Leaf, Quiet, Shield, Views } from "@/components/lorebook/ui";
+import { LoreHead, Panel, Quiet, Banner, Views } from "@/components/lorebook/ui";
 import { RosterFilters } from "@/components/party/roster-filters";
 import { ProgressGrid } from "@/components/progress/progress-grid";
 import { classColor } from "@/lib/classes";
@@ -11,8 +11,6 @@ import { listGoals } from "@/lib/db/goals";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
 import { buildLineGrid } from "@/lib/progress/grid";
-
-const ink = (color?: string) => (color ? `color-mix(in oklab, ${color} 62%, var(--fg))` : undefined);
 
 export const dynamic = "force-dynamic";
 
@@ -102,7 +100,7 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
           />
         </div>
       ) : (
-        <Leaf flush>
+        <Panel flush>
           <div className="overflow-x-auto">
             <table className="data-table">
               <thead>
@@ -133,13 +131,13 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
                     <tr key={r.id}>
                       <td>
                         <Link href={page} className={`inline-flex items-center gap-2 ${r.lastSeen == null ? "text-fg-muted" : "text-fg"} hover:text-accent`}>
-                          <Shield alliance={r.alliance} className={r.className} size={16} unknown={r.lastSeen == null} />
+                          <Banner alliance={r.alliance} className={r.className} size={14} unknown={r.lastSeen == null} />
                           {r.name}
                         </Link>
                         {ch?.vampire?.isVampire ? <Droplet className="ml-1.5 inline h-3 w-3 text-danger" aria-label="Vampire" /> : null}
                         {ch?.werewolf?.isWerewolf ? <Moon className="ml-1.5 inline h-3 w-3 text-info" aria-label="Werewolf" /> : null}
                       </td>
-                      <td style={{ color: ink(classColor(r.className)) }}>{r.className}</td>
+                      <td style={{ color: classColor(r.className) }}>{r.className}</td>
                       <td className="num">{r.level >= 50 ? formatNumber(r.championPoints) : `Lv ${r.level}`}</td>
                       <td className="num text-fg-muted">{r.gold == null ? "—" : formatNumber(r.gold)}</td>
                       <td className="text-fg-muted">
@@ -147,7 +145,7 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
                         {ch ? (
                           <>
                             {" · "}
-                            <span style={{ color: ink(ALLIANCE_ACCENT[ch.alliance]) }}>{ch.alliance}</span>
+                            <span style={{ color: ALLIANCE_ACCENT[ch.alliance] }}>{ch.alliance}</span>
                           </>
                         ) : null}
                       </td>
@@ -182,7 +180,7 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
               </tbody>
             </table>
           </div>
-        </Leaf>
+        </Panel>
       )}
     </div>
   );

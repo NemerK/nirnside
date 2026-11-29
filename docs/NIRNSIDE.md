@@ -20,7 +20,7 @@ game works, so every page reads the same answers.
   account data leaves the device.
 - **Five looks, one app.** *Party* (character first, under `/party`),
   *Ledger* (calm and tabular, `/ledger`), *Orrery* (the night sky, time as
-  its axis, `/orrery`), *Lorebook* (a bound, illuminated book, `/lorebook`)
+  its axis, `/orrery`), *Lorebook* (stone, iron and bronze, `/lorebook`)
   and *Atlas* (the original). They share one database and one game model,
   and each links to the others (`src/lib/looks.ts`).
 - **Later: a web version** with profiles, friends and sharing chosen
@@ -264,27 +264,38 @@ its clocks (the Mundus stones and Champion constellations are stars).
 ### The Lorebook look
 
 Lorebook (`src/app/(lorebook)/lorebook`, `src/components/lorebook`,
-`src/app/lorebook.css`) is the medieval look: Tamriel keeps its knowledge in
-books, so the account is one. It gathers what the other looks introduced.
+`src/app/lorebook.css`) is the look in the game's own register: dark high
+fantasy, not a historical manuscript. It gathers what the other looks
+introduced. Dark only (torchlit).
 
-- **The binding** (sidebar) is dark leather in both modes: search, the
-  chapters (Party's navigation, a ribbon bookmark on the current one), the
-  whole company one click away with a filter, and two counts that show on
-  every page (timers that ran out, research slots idle). **The page** is
-  vellum by day and candlelit at night, following Windows.
-- A trail across the top says where you are (Overview › Roster › name ›
-  page) with the reset countdown and last save. Character pages have tabs,
+- **Materials.** A hall of dark stone (`.lore-hall`), an iron frame, panels
+  as iron plates with a bronze bracket at each corner (`.lore-panel`, one
+  SVG border image), dividers that fade out. Radii are squared for every
+  shared board. **Parchment** is kept for what you read as a book: the
+  Library sits on `.lore-parchment`, which re-scopes the tokens so anything
+  inside is ink on vellum without knowing it.
+- **Bronze and gold are different things** (owner, November 2026: bronze
+  trim allowed in this look). Bronze (`--bronze*`, muted and brown) is the
+  frame's metal and the accent: trim, rules, what is selected. Coin gold
+  (`--gold`, bright yellow) is still only gold amounts and legendary items.
+  Green is ready, red is danger only, steel is information.
+- **Type.** Cinzel (Roman inscriptional capitals) for titles, set in
+  capitals with wide tracking; Sofia Sans Semi Condensed to read.
+- **Banners.** Every character hangs under their alliance's war banner: the
+  alliance color (`ALLIANCE_ACCENT`) as swallow-tailed cloth on a bronze
+  rod, their class crest on it (`Banner`).
+- **Ornament is drawn for Nirnside** (the lozenge rule, the brackets, the
+  banner). Never copy ZeniMax's logo or artwork; the crests and item icons
+  are the game's own, read from the player's install as everywhere else.
+- **The frame** (sidebar): search, the chapters (a bronze lozenge and a low
+  glow on the current one, like the game's menus), the whole company one
+  click away with a filter, and two counts on every page (timers that ran
+  out, research slots idle). A trail across the top says where you are,
+  with the reset countdown and last save. Character pages have tabs,
   previous and next character links, and `[` / `]`.
 - The first page leads with **Needs your hand** (what's ready, idle
   research, dailies left, most urgent first) and **The day ahead**, Orrery's
   model (`readSky`) ruled flat as a line from reset to reset (`day-line.tsx`).
-- Heraldry: every character carries a heater shield in their alliance's
-  color (`ALLIANCE_ACCENT`) with their class crest (`Shield`). Page titles
-  open with an illuminated initial.
-- Pigments keep the meanings: lapis is the accent, verdigris is done or
-  ready, vermilion is danger only, gold leaf is only gold. Fonts: IM Fell
-  English for titles, Vollkorn to read with lining tabular figures (set as
-  font features on `body`).
 
 ### What the looks share
 

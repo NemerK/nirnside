@@ -1,6 +1,6 @@
 import { Droplet, Moon } from "lucide-react";
 import { CharacterTabs } from "@/components/lorebook/character-tabs";
-import { Shield } from "@/components/lorebook/ui";
+import { Banner } from "@/components/lorebook/ui";
 import { getCharacter } from "@/lib/db/queries";
 import { classColor } from "@/lib/classes";
 import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
@@ -18,8 +18,6 @@ export default async function LorebookCharacterLayout({ children, params }: Layo
   const { id: raw } = await params;
   const id = decodeURIComponent(raw);
   const c = safe(() => getCharacter(id), null);
-  // Pigments made for dark grounds, pulled toward the ink so they read on vellum too.
-  const ink = (color?: string) => (color ? `color-mix(in oklab, ${color} 62%, var(--fg))` : undefined);
   const figure = (label: string, value: string, tone = "text-fg") => (
     <div className="text-right">
       <dd className={`font-display text-[26px] leading-none ${tone}`}>{value}</dd>
@@ -29,16 +27,16 @@ export default async function LorebookCharacterLayout({ children, params }: Layo
   return (
     <div>
       {c ? (
-        <header className="mb-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <header className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <div className="flex min-w-0 items-center gap-4">
-            <Shield alliance={c.alliance} className={c.class} size={52} unknown={c.lastSeen == null} />
+            <Banner alliance={c.alliance} className={c.class} size={50} unknown={c.lastSeen == null} />
             <div className="min-w-0">
-              <h1 className="font-display text-[38px] leading-[1.05] text-fg">{c.name}</h1>
+              <h1 className="font-display text-[34px] uppercase leading-[1.1] text-fg">{c.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[15px] text-fg-muted">
                 <span>
-                  {c.race} <span style={{ color: ink(classColor(c.class)) }}>{c.class}</span>
+                  {c.race} <span style={{ color: classColor(c.class) }}>{c.class}</span>
                   {" of the "}
-                  <span style={{ color: ink(ALLIANCE_ACCENT[c.alliance]) }}>{c.alliance}</span>
+                  <span style={{ color: ALLIANCE_ACCENT[c.alliance] }}>{c.alliance}</span>
                 </span>
                 {c.vampire.isVampire ? (
                   <span className="inline-flex items-center gap-1 text-[14px]">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Countdown } from "@/components/countdown";
 import { DayLine, momentTone } from "@/components/lorebook/day-line";
-import { Leaf, LoreHead, MomentDot, Progress, Quiet, Row, Shield, inWords } from "@/components/lorebook/ui";
+import { Panel, LoreHead, MomentDot, Progress, Quiet, Row, Banner, inWords } from "@/components/lorebook/ui";
 import { classColor } from "@/lib/classes";
 import { formatNumber, timeAgo } from "@/lib/format";
 import { gameRules, resetClock } from "@/lib/db/game-knowledge";
@@ -41,7 +41,7 @@ function Moment({ e, now, ready }: { e: OrreryEvent; now: number; ready: boolean
     </>
   );
   return e.href ? (
-    <Link href={e.href} className="-mx-1.5 flex items-start gap-2.5 rounded px-1.5 py-1 hover:bg-surface-2/70">
+    <Link href={e.href} className="-mx-1.5 flex items-start gap-2.5 px-1.5 py-1 hover:bg-surface-2/70">
       {body}
     </Link>
   ) : (
@@ -57,14 +57,14 @@ export default function LorebookOverview() {
     return (
       <div className="mx-auto max-w-xl py-16">
         <LoreHead
-          title="An empty book"
+          title="An empty hall"
           lead={
             a
-              ? "Log a character out in game with the Nirnside Snapshot addon on, and their pages are written here."
+              ? "Log a character out in game with the Nirnside Snapshot addon on, and their banner is raised here."
               : "Nirnside hasn't read your account yet. Setup finds your ESO folder and installs the addons."
           }
         />
-        <Link href="/lorebook/setup" className="inline-block rounded bg-accent px-4 py-2 text-[15px] text-accent-fg">
+        <Link href="/lorebook/setup" className="inline-block bg-accent px-4 py-2 text-[15px] text-accent-fg">
           Open Setup
         </Link>
       </div>
@@ -94,7 +94,7 @@ export default function LorebookOverview() {
   return (
     <div className="space-y-6">
       <LoreHead
-        title={a.displayName ? `${a.displayName.replace(/^@/, "")}\u2019s lorebook` : "Your lorebook"}
+        title={a.displayName || "Your account"}
         lead={
           <>
             {characters.length} characters · {formatNumber(topCp)} Champion Points · {a.region}
@@ -104,7 +104,7 @@ export default function LorebookOverview() {
       />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <Leaf
+        <Panel
           id="hand"
           title="Needs your hand"
           meta={[sky.ready.length > 0 ? `${sky.ready.length} ready` : null, idleTotal > 0 ? `${idleTotal} research ${idleTotal === 1 ? "slot" : "slots"} idle` : null].filter(Boolean).join(" · ") || undefined}
@@ -140,7 +140,7 @@ export default function LorebookOverview() {
                       <tr key={r.id}>
                         <td>
                           <Link href={page(r.id)} className="inline-flex items-center gap-2 text-fg hover:text-accent">
-                            <Shield alliance={r.alliance} className={r.className} size={16} />
+                            <Banner alliance={r.alliance} className={r.className} size={14} />
                             {r.name}
                           </Link>
                         </td>
@@ -187,9 +187,9 @@ export default function LorebookOverview() {
               ) : null}
             </>
           )}
-        </Leaf>
+        </Panel>
 
-        <Leaf title="The day ahead" meta="counted from each last save" action={{ href: "/lorebook/dailies", label: "Dailies" }} className="xl:col-span-5">
+        <Panel title="The day ahead" meta="counted from each last save" action={{ href: "/lorebook/dailies", label: "Dailies" }} className="xl:col-span-5">
           <p className="mb-3 flex items-baseline gap-2">
             <Countdown to={sky.resetAt} className="font-display text-[34px] leading-none text-fg" />
             <span className="text-[14px] text-fg-subtle">until the daily reset</span>
@@ -213,12 +213,12 @@ export default function LorebookOverview() {
               ) : null}
             </div>
           ) : null}
-        </Leaf>
+        </Panel>
       </div>
 
       <section aria-labelledby="company">
         <div className="mb-2.5 flex items-baseline justify-between">
-          <h2 id="company" className="lore-title text-[22px] text-fg">
+          <h2 id="company" className="font-display text-[19px] uppercase text-fg">
             The company
           </h2>
           <Link href="/lorebook/characters" className="text-[14px] text-accent hover:underline">
@@ -240,12 +240,12 @@ export default function LorebookOverview() {
                   .join(" · ") || `saved ${timeAgo(r.lastSeen)}`;
             return (
               <li key={r.id}>
-                <Link href={page(r.id)} className="lore-leaf flex items-center gap-3 px-3 py-2">
-                  <Shield alliance={r.alliance} className={r.className} size={30} unknown={!known} />
+                <Link href={page(r.id)} className="lore-panel flex items-center gap-3 px-3 py-2">
+                  <Banner alliance={r.alliance} className={r.className} size={26} unknown={!known} />
                   <span className="min-w-0 flex-1">
-                    <span className={`font-display block truncate text-[19px] leading-tight ${known ? "text-fg" : "text-fg-muted"}`}>{r.name}</span>
+                    <span className={`font-display block truncate text-[15.5px] leading-snug ${known ? "text-fg" : "text-fg-muted"}`}>{r.name}</span>
                     <span className="block truncate text-[13px] text-fg-muted">
-                      <span style={{ color: `color-mix(in oklab, ${classColor(r.className) ?? "var(--fg-muted)"} 62%, var(--fg))` }}>{r.className}</span> · {notes}
+                      <span style={{ color: `${classColor(r.className) ?? "var(--fg-muted)"}` }}>{r.className}</span> · {notes}
                     </span>
                   </span>
                   <span className="shrink-0 text-right text-[15px] text-fg">
@@ -260,7 +260,7 @@ export default function LorebookOverview() {
       </section>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-        <Leaf title="Treasury" action={{ href: "/lorebook/inventory?view=currency", label: "Per character" }}>
+        <Panel title="Treasury" action={{ href: "/lorebook/inventory?view=currency", label: "Per character" }}>
           <dl>
             <Row label="Gold" value={formatNumber(money.gold)} tone="text-gold" note={`${formatNumber(money.bankGold)} in the bank`} />
             {money.currencies.map((cur) => (
@@ -276,10 +276,10 @@ export default function LorebookOverview() {
               />
             ))}
           </dl>
-        </Leaf>
+        </Panel>
 
         {col ? (
-          <Leaf title="Collections" action={{ href: "/lorebook/collections", label: "Open" }}>
+          <Panel title="Collections" action={{ href: "/lorebook/collections", label: "Open" }}>
             <div className="space-y-1">
               <Progress label="Set pieces" done={col.pieces.collected} total={col.pieces.total} href="/lorebook/collections" />
               <Progress label="Outfit styles" done={col.styles.unlocked} total={col.styles.total} href="/lorebook/collections?tab=styles" />
@@ -295,31 +295,31 @@ export default function LorebookOverview() {
                 </dl>
               </div>
             ) : null}
-          </Leaf>
+          </Panel>
         ) : null}
 
         <div className="space-y-5">
           {ach.length > 0 ? (
-            <Leaf title="Achievements" action={{ href: "/lorebook/achievements", label: "Open" }}>
+            <Panel title="Achievements" action={{ href: "/lorebook/achievements", label: "Open" }}>
               <div className="space-y-1">
                 {ach.map((t) => (
                   <Progress key={t.label} label={t.label} done={t.done} total={t.total} />
                 ))}
               </div>
-            </Leaf>
+            </Panel>
           ) : null}
           {companions.length > 0 ? (
-            <Leaf title="Companions" meta={`level cap ${companionMax}`}>
+            <Panel title="Companions" meta={`level cap ${companionMax}`}>
               <dl>
                 {companions.map((m) => (
                   <Row key={m.name} label={m.name} note={m.rapport ?? undefined} value={m.level == null ? "not out yet" : m.maxed ? "max" : `level ${m.level}`} tone={m.maxed ? "text-ok" : "text-fg-muted"} />
                 ))}
               </dl>
-            </Leaf>
+            </Panel>
           ) : null}
         </div>
 
-        <Leaf title="Targets" meta={plans.length > 0 ? "met / set" : undefined} action={{ href: "/lorebook/planner", label: "Planner" }}>
+        <Panel title="Targets" meta={plans.length > 0 ? "met / set" : undefined} action={{ href: "/lorebook/planner", label: "Planner" }}>
           {plans.length === 0 ? (
             <Quiet>No targets yet. Set some in the Planner and each character&apos;s progress shows here.</Quiet>
           ) : (
@@ -330,7 +330,7 @@ export default function LorebookOverview() {
               {plans.length > 8 ? <p className="pt-1 text-[13px] text-fg-subtle">and {plans.length - 8} more in the Planner</p> : null}
             </div>
           )}
-        </Leaf>
+        </Panel>
       </div>
     </div>
   );

@@ -8,35 +8,38 @@ import { allianceAccent } from "@/lib/format";
 export { Meter, Ring, inWords } from "@/components/gauges";
 
 /**
- * Lorebook's building blocks: a page title that opens with an illuminated
- * initial, leaves (the one container), statement rows, and the heater
- * shield every character carries.
+ * Lorebook's building blocks: titles in carved capitals over a bronze rule,
+ * iron panels with bronze corner brackets, statement rows, and the war
+ * banner every character hangs under.
  */
 
-/** The page title. Its first letter is set as an illuminated initial when the title is plain text. */
-export function LoreHead({ title, lead, aside }: { title: string; lead?: ReactNode; aside?: ReactNode }) {
-  // Only a title that opens with a letter gets an initial; anything else is set plain.
-  const first = /^\p{L}/u.test(title) ? title[0] : "";
+/** A lozenge between two fading lines: the mark under a page title. Drawn for Nirnside. */
+export function Lozenge({ className = "" }: { className?: string }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-      <div className="min-w-0">
-        <h1 className="font-display flex items-center gap-1.5 text-[34px] leading-[1.1] text-fg" aria-label={title}>
-          {first ? (
-            <span className="lore-initial" aria-hidden>
-              {first.toUpperCase()}
-            </span>
-          ) : null}
-          <span aria-hidden>{first ? title.slice(1) : title}</span>
-        </h1>
-        {lead ? <p className="mt-2 max-w-[72ch] text-[15px] text-fg-muted">{lead}</p> : null}
+    <span className={`flex items-center gap-2 ${className}`} aria-hidden>
+      <span className="h-[7px] w-[7px] rotate-45 border border-bronze-bright" />
+      <span className="h-[5px] w-[5px] rotate-45 bg-bronze" />
+      <span className="lore-rule-left flex-1" />
+    </span>
+  );
+}
+
+/** The page title, in carved capitals, with its lead under the rule and an aside on the right. */
+export function LoreHead({ title, lead, aside }: { title: ReactNode; lead?: ReactNode; aside?: ReactNode }) {
+  return (
+    <header className="mb-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <h1 className="font-display text-[30px] uppercase leading-[1.15] text-fg">{title}</h1>
+        {aside ? <div className="shrink-0">{aside}</div> : null}
       </div>
-      {aside ? <div className="shrink-0">{aside}</div> : null}
+      <Lozenge className="mt-2.5" />
+      {lead ? <p className="mt-2.5 max-w-[80ch] text-[15px] text-fg-muted">{lead}</p> : null}
     </header>
   );
 }
 
-/** A leaf: a titled, ruled frame. `action` links to the full page for what it sums up. */
-export function Leaf({
+/** A panel: a titled iron plate. `action` links to the full page for what it sums up. */
+export function Panel({
   title,
   meta,
   action,
@@ -55,21 +58,24 @@ export function Leaf({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={`lore-leaf min-w-0 ${className}`}>
+    <section id={id} className={`lore-panel min-w-0 ${className}`}>
       {title || meta || action ? (
-        <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-2">
-          <h2 className="lore-title text-[20px] leading-tight text-fg">{title}</h2>
-          <div className="flex items-baseline gap-4 text-[13px] text-fg-subtle">
-            {meta ? <span>{meta}</span> : null}
-            {action ? (
-              <Link href={action.href} className="text-accent underline-offset-2 hover:underline">
-                {action.label}
-              </Link>
-            ) : null}
+        <header className="px-4 pt-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="lore-title uppercase">{title}</h2>
+            <div className="flex items-baseline gap-4 text-[13.5px] text-fg-subtle">
+              {meta ? <span>{meta}</span> : null}
+              {action ? (
+                <Link href={action.href} className="text-accent underline-offset-2 hover:underline">
+                  {action.label}
+                </Link>
+              ) : null}
+            </div>
           </div>
+          <div className="lore-rule-left mt-2" />
         </header>
       ) : null}
-      <div className={flush ? "" : "px-4 py-3.5"}>{children}</div>
+      <div className={flush ? "pt-1" : "px-4 py-3.5"}>{children}</div>
     </section>
   );
 }
@@ -104,11 +110,11 @@ export function Progress({ label, done, total, color, href }: { label: ReactNode
           )}
         </span>
       </span>
-      <Meter value={done} max={total} color={color} />
+      <Meter value={done} max={total} color={color} className="h-1" />
     </>
   );
   return href ? (
-    <Link href={href} className="-mx-1.5 block rounded px-1.5 py-1 hover:bg-surface-2/70">
+    <Link href={href} className="-mx-1.5 block px-1.5 py-1 hover:bg-surface-2/70">
       {body}
     </Link>
   ) : (
@@ -116,16 +122,18 @@ export function Progress({ label, done, total, color, href }: { label: ReactNode
   );
 }
 
-/** Views of one page, as a segmented control. Links, so every view has an address. */
+/** Views of one page. Links, so every view has an address; the current one is edged in bronze. */
 export function Views({ label, views }: { label: string; views: { href: string; label: string; on: boolean }[] }) {
   return (
-    <nav aria-label={label} className="inline-flex rounded border border-border bg-surface p-0.5">
+    <nav aria-label={label} className="inline-flex gap-1">
       {views.map((v) => (
         <Link
           key={v.href}
           href={v.href}
           aria-current={v.on ? "page" : undefined}
-          className={`rounded-sm px-3 py-1 text-[14px] ${v.on ? "bg-accent text-accent-fg" : "text-fg-muted hover:text-fg"}`}
+          className={`border px-3.5 py-1 text-[14.5px] ${
+            v.on ? "border-bronze bg-accent-soft text-fg" : "border-border text-fg-muted hover:border-border-strong hover:text-fg"
+          }`}
         >
           {v.label}
         </Link>
@@ -140,23 +148,25 @@ export function Quiet({ children }: { children: ReactNode }) {
 }
 
 /**
- * A character's arms: a heater shield in their alliance's color with their
- * class crest on it. The color is the game's alliance color (lib/format.ts).
+ * A character's banner: their alliance's color as hanging cloth, their
+ * class crest on it. The color is the game's alliance color (lib/format.ts);
+ * the crest is the game's own icon.
  */
-export function Shield({ alliance, className, size = 28, unknown = false }: { alliance?: string | null; className: string; size?: number; unknown?: boolean }) {
+export function Banner({ alliance, className, size = 28, unknown = false }: { alliance?: string | null; className: string; size?: number; unknown?: boolean }) {
   return (
     <span
-      className="lore-shield"
+      className="lore-banner"
       data-unknown={unknown || undefined}
-      style={{ width: size, height: size * 1.16, ["--tincture" as string]: allianceAccent(alliance ?? "") }}
+      // The crest sits a little below the rod; padding in pixels, since a percentage would measure the parent.
+      style={{ width: size, height: Math.round(size * 1.5), paddingTop: Math.round(size * 0.24), ["--cloth" as string]: allianceAccent(alliance ?? "") }}
       title={alliance ? `${className}, ${alliance}` : className}
     >
-      <GameIcon name={className} icon={classIcon(className)} size={Math.round(size * 0.66)} bare />
+      <GameIcon name={className} icon={classIcon(className)} size={Math.round(size * 0.7)} bare />
     </span>
   );
 }
 
-/** A dot for a moment on a timer, in the color of what it is. */
+/** A lozenge for a moment on a timer, in the color of what it is. */
 export function MomentDot({ tone }: { tone: string }) {
-  return <span className="mt-[9px] h-[7px] w-[7px] shrink-0 rotate-45" style={{ background: tone }} aria-hidden />;
+  return <span className="mt-[8px] h-[7px] w-[7px] shrink-0 rotate-45" style={{ background: tone }} aria-hidden />;
 }

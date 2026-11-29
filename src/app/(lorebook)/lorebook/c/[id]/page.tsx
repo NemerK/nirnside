@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { momentTone } from "@/components/lorebook/day-line";
-import { Leaf, Meter, MomentDot, Quiet, Ring, Row, inWords } from "@/components/lorebook/ui";
+import { Panel, Meter, MomentDot, Quiet, Ring, Row, inWords } from "@/components/lorebook/ui";
 import { EquippedPanel } from "@/components/party/equipped-panel";
 import { TodayPanel } from "@/components/party/today-panel";
 import { CharacterStatus } from "@/components/party/character-status";
@@ -38,12 +38,12 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
 
   if (c.lastSeen == null) {
     return (
-      <Leaf>
+      <Panel>
         <p className="py-6 text-center text-fg-muted">
-          {c.name}&apos;s pages are written once they log out (or <code className="rounded-sm bg-surface-2 px-1">/reloadui</code>) with the
+          {c.name}&apos;s banner is raised once they log out (or <code className="rounded-sm bg-surface-2 px-1">/reloadui</code>) with the
           Nirnside Snapshot addon on. Their skills, gear, research and dailies fill in then.
         </p>
-      </Leaf>
+      </Panel>
     );
   }
 
@@ -90,15 +90,15 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <Leaf title="Equipped" meta="hover a piece for its set" action={{ href: `${base}/gear`, label: "Gear and setups" }} className="xl:col-span-8">
+        <Panel title="Equipped" meta="hover a piece for its set" action={{ href: `${base}/gear`, label: "Gear and setups" }} className="xl:col-span-8">
           {equipped.any ? (
             <EquippedPanel armor={equipped.armor} jewelry={equipped.jewelry} front={equipped.front} back={equipped.back} sets={equipped.sets} />
           ) : (
             <Quiet>No gear captured on the last save.</Quiet>
           )}
-        </Leaf>
+        </Panel>
 
-        <Leaf
+        <Panel
           title="On a timer"
           meta={o.idleSlots > 0 ? `${o.idleSlots} research ${o.idleSlots === 1 ? "slot" : "slots"} idle` : undefined}
           action={{ href: `${base}/crafting`, label: "Research" }}
@@ -112,7 +112,7 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
                 const ready = e.at <= now;
                 return (
                   <li key={i}>
-                    <Link href={e.href || base} className="-mx-1.5 flex items-start gap-2.5 rounded px-1.5 py-1 hover:bg-surface-2/70">
+                    <Link href={e.href || base} className="-mx-1.5 flex items-start gap-2.5 px-1.5 py-1 hover:bg-surface-2/70">
                       <MomentDot tone={momentTone(e, ready)} />
                       <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{e.label}</span>
                       <span className={`shrink-0 text-[14px] ${ready ? "text-ok" : "text-fg-subtle"}`}>
@@ -124,9 +124,9 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
               })}
             </ul>
           )}
-        </Leaf>
+        </Panel>
 
-        <Leaf
+        <Panel
           title="Skill lines"
           meta={capped > 0 ? `${maxed} of ${capped} at their cap` : undefined}
           action={{ href: `${base}/skills`, label: "All skills" }}
@@ -175,18 +175,18 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
               </table>
             </div>
           )}
-        </Leaf>
+        </Panel>
 
-        <Leaf
+        <Panel
           title="Today"
           meta={<ResetCountdown compact resetAt={o.resetAt} resetHourUtc={o.resetHourUtc} />}
           action={{ href: "/lorebook/dailies", label: "Everyone" }}
           className="xl:col-span-5"
         >
           <TodayPanel characterId={c.id} characterName={c.name} rows={o.today} scanned={dailies.scanned} trackables={DAILY_TRACKABLES} tracked={tracking.keys} own={tracking.own} />
-        </Leaf>
+        </Panel>
 
-        <Leaf title="Research" meta="keeps running after logout" action={{ href: `${base}/crafting`, label: "Crafting" }} className="xl:col-span-7" flush>
+        <Panel title="Research" meta="keeps running after logout" action={{ href: `${base}/crafting`, label: "Crafting" }} className="xl:col-span-7" flush>
           {research.crafts.length === 0 ? (
             <div className="px-4 py-3.5">
               <Quiet>No research captured yet.</Quiet>
@@ -233,10 +233,10 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
               </tbody>
             </table>
           )}
-        </Leaf>
+        </Panel>
 
         <div className="space-y-5 xl:col-span-5">
-          <Leaf title="Champion Points" action={{ href: `${base}/champion`, label: "Constellations" }}>
+          <Panel title="Champion Points" action={{ href: `${base}/champion`, label: "Constellations" }}>
             {sheet.champion.length === 0 ? (
               <Quiet>No Champion Points captured.</Quiet>
             ) : (
@@ -262,26 +262,26 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
                 </div>
               </div>
             )}
-          </Leaf>
-          <Leaf title="Craft knowledge" action={{ href: `${base}/crafting`, label: "Motifs, recipes, plans" }}>
+          </Panel>
+          <Panel title="Craft knowledge" action={{ href: `${base}/crafting`, label: "Motifs, recipes, plans" }}>
             <dl>
               <Row label="Motif chapters" value={`${formatNumber(sheet.motifs.known)} / ${formatNumber(sheet.motifs.total)}`} />
               <Row label="Recipes" value={`${formatNumber(sheet.recipes.known)} / ${formatNumber(sheet.recipes.total)}`} />
               <Row label="Furnishing plans" value={`${formatNumber(sheet.plans.known)} / ${formatNumber(sheet.plans.total)}`} />
             </dl>
-          </Leaf>
+          </Panel>
         </div>
 
-        <Leaf title="On the character" meta="as of the last save" className="xl:col-span-12">
+        <Panel title="On the character" meta="as of the last save" className="xl:col-span-12">
           <CharacterStatus reading={reading} skyshardsPerPoint={rules.skyshardsPerPoint} />
-        </Leaf>
+        </Panel>
 
-        <Leaf title="Character sheet" meta={reading.stats ? "as the game's Stats window showed it" : undefined} className="xl:col-span-12">
+        <Panel title="Character sheet" meta={reading.stats ? "as the game's Stats window showed it" : undefined} className="xl:col-span-12">
           <SheetPanel stats={reading.stats} bars={reading.skillBars} />
-        </Leaf>
+        </Panel>
 
         {sheet.setups.length > 0 ? (
-          <Leaf title="Wizard's Wardrobe setups" meta="plans, not what's worn" action={{ href: `${base}/gear#setups`, label: "Gear and setups" }} className="xl:col-span-12" flush>
+          <Panel title="Wizard's Wardrobe setups" meta="plans, not what's worn" action={{ href: `${base}/gear#setups`, label: "Gear and setups" }} className="xl:col-span-12" flush>
             <table className="data-table">
               <thead>
                 <tr>
@@ -300,7 +300,7 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
                 ))}
               </tbody>
             </table>
-          </Leaf>
+          </Panel>
         ) : null}
       </div>
     </div>
