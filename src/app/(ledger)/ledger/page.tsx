@@ -99,7 +99,7 @@ export default function LedgerOverview() {
                 <Quiet>Every research slot is busy and today&apos;s tracked dailies are done.</Quiet>
               </div>
             ) : (
-              <table className="ledger-table">
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th>Character</th>
@@ -155,7 +155,7 @@ export default function LedgerOverview() {
 
           <Panel title="Characters" meta={`${characters.length} on the account`} action={{ href: "/ledger/characters", label: "Roster" }} flush>
             <div className="max-h-[34rem] overflow-auto">
-              <table className="ledger-table">
+              <table className="data-table">
                 <thead className="sticky top-0 bg-surface">
                   <tr>
                     <th>Name</th>

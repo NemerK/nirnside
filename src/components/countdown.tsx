@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { inWords } from "./ui";
+import { inWords } from "@/components/gauges";
 
 /** Seconds until `to`, kept current, in words ("5h 31m", "now"). */
 export function Countdown({ to, className = "" }: { to: number; className?: string }) {

@@ -10,27 +10,11 @@ import { EsoText } from "@/components/eso-text";
 import { ResetCountdown } from "@/components/reset-countdown";
 import { RolePicker } from "@/components/role-picker";
 import { idleSlots } from "@/lib/game/research";
-import { readCharacter } from "@/lib/game/understand";
-import { abilityLines, classLines, gameRules, mundusTexts, resetClock } from "@/lib/db/game-knowledge";
-import { getAccount, getCharacter, getDataSource } from "@/lib/db/queries";
-import { listGoals } from "@/lib/db/goals";
-import { listAssignments, listRoles } from "@/lib/db/roles";
-import { getDailyTracking } from "@/lib/db/daily-tracking";
-import { rolesForCharacter } from "@/lib/roles/filter";
+import { getCharacter } from "@/lib/db/queries";
 import { formatNumber, timeAgo } from "@/lib/format";
-import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily-reset";
-import { communityPledgesForUnix } from "@/lib/game/pledges";
-import { presentCharacterDailies } from "@/lib/dailies/present";
-import { toGoalSubject } from "@/lib/goals/progress";
-import { governs } from "@/lib/goals/effective";
-import { buildGoalIndexes, characterGoalRows } from "@/lib/planner/data";
-import { presentSheet } from "@/lib/party/sheet";
-import { presentEquipped, todayRows } from "@/lib/party/character";
-import { DAILY_TRACKABLES, trackedFor } from "@/lib/party/daily-tracking";
-import { toOrreryHref } from "@/lib/orrery/links";
-import { readSky } from "@/lib/orrery/events";
-import { presentResearch } from "@/lib/knowledge/present";
-import { TIER_COLOR, TIER_LABEL, type GoalTier } from "@/lib/goals/types";
+import { characterOverview } from "@/lib/party/character";
+import { DAILY_TRACKABLES } from "@/lib/party/daily-tracking";
+import { TIER_COLOR, TIER_LABEL } from "@/lib/goals/types";
 import { constellationColor, tradeskillColor } from "@/lib/ui/game-colors";
 
 export const dynamic = "force-dynamic";
@@ -61,47 +45,10 @@ export default async function OrreryCharacter({ params }: PageProps<"/orrery/c/[
     );
   }
 
-  const now = currentUnix();
-  const account = safe(() => getAccount(), null);
-  const region = resetClock(account?.region === "NA" ? "NA" : "EU");
-  const isSample = safe(() => getDataSource(), null)?.kind === "sample";
-  const sheet = presentSheet(c, now);
-  const roles = safe(() => listRoles(), []);
-  const assigned = safe(() => rolesForCharacter(c.id, roles, listAssignments()), []);
-  const rules = gameRules();
-  const reading = readCharacter(
-    c,
-    safe(classLines, new Map()),
-    safe(abilityLines, new Map()),
-    { rules, mundus: safe(mundusTexts, []), companions: account?.companions ?? [] },
-    now,
-  );
-  const equipped = presentEquipped(c, reading, toOrreryHref);
-  const dailies = presentCharacterDailies(c, now, { treatAsFresh: isSample, todayPledges: communityPledgesForUnix(now, region), region });
-  const tracking = trackedFor(safe(() => getDailyTracking(), { account: null, characters: {} }), c.id);
-  const sky = readSky([c], now, region, (cid, rest) => `/orrery/c/${encodeURIComponent(cid)}${rest}`);
-  const motion = [...sky.ready, ...sky.upcoming.filter((e) => e.kind !== "reset")];
-
-  const goals = safe(() => listGoals(), []);
-  const subject = toGoalSubject(c, assigned.map((r) => r.id), true);
-  const tierOf = new Map<string, GoalTier>();
-  if (goals.length > 0) {
-    for (const r of safe(() => characterGoalRows(goals, subject, buildGoalIndexes()), [])) {
-      if (r.goal.domain === "skillline" && governs(r.goal, goals, subject)) tierOf.set(r.goal.target.toLowerCase(), r.goal.tier);
-    }
-  }
-  const capped = sheet.lines.filter((l) => l.cap != null);
-  const maxed = capped.filter((l) => l.rank >= (l.cap ?? 0)).length;
-  const tierRank: Record<GoalTier, number> = { essential: 0, optional: 1, completionist: 2 };
-  const leveling = capped
-    .filter((l) => l.rank < (l.cap ?? 0))
-    .sort((x, y) => {
-      const tx = tierOf.get(x.name.toLowerCase());
-      const ty = tierOf.get(y.name.toLowerCase());
-      return (tx ? tierRank[tx] : 3) - (ty ? tierRank[ty] : 3) || x.rank / (x.cap ?? 1) - y.rank / (y.cap ?? 1);
-    });
-  const research = presentResearch(c.research);
-  const idle = research.crafts.reduce((n, cr) => n + idleSlots(cr), 0);
+  const o = characterOverview(c, "/orrery");
+  const { now, sheet, roles, assigned, rules, reading, equipped, dailies, tracking, research, motion } = o;
+  const { capped, maxed, leveling } = o.lines;
+  const idle = o.idleSlots;
 
   return (
     <div className="space-y-5">
@@ -201,16 +148,16 @@ export default async function OrreryCharacter({ params }: PageProps<"/orrery/c/[
 
         <Pane
           title="Skill lines"
-          meta={capped.length > 0 ? `${maxed} of ${capped.length} at their cap` : undefined}
+          meta={capped > 0 ? `${maxed} of ${capped} at their cap` : undefined}
           action={{ href: `${base}/skills`, label: "All skills" }}
           className="xl:col-span-5"
         >
           {leveling.length === 0 ? (
-            <Quiet>{capped.length > 0 ? "Every skill line is at its cap." : "No skill lines captured yet."}</Quiet>
+            <Quiet>{capped > 0 ? "Every skill line is at its cap." : "No skill lines captured yet."}</Quiet>
           ) : (
             <ul className="max-h-[24rem] space-y-2.5 overflow-y-auto pr-1">
               {leveling.map((l) => {
-                const tier = tierOf.get(l.name.toLowerCase());
+                const tier = l.tier ?? undefined;
                 return (
                   <li key={l.name}>
                     <Link href={`${base}/skills?line=${encodeURIComponent(l.name)}`} className="group block">
@@ -239,11 +186,11 @@ export default async function OrreryCharacter({ params }: PageProps<"/orrery/c/[
 
         <Pane
           title="Today"
-          meta={<ResetCountdown compact resetAt={nextEsoResetAt(now, region)} resetHourUtc={dailyResetHourUtc(region)} />}
+          meta={<ResetCountdown compact resetAt={o.resetAt} resetHourUtc={o.resetHourUtc} />}
           action={{ href: "/orrery/dailies", label: "Everyone" }}
           className="xl:col-span-4"
         >
-          <TodayPanel characterId={c.id} characterName={c.name} rows={todayRows(dailies)} scanned={dailies.scanned} trackables={DAILY_TRACKABLES} tracked={tracking.keys} own={tracking.own} />
+          <TodayPanel characterId={c.id} characterName={c.name} rows={o.today} scanned={dailies.scanned} trackables={DAILY_TRACKABLES} tracked={tracking.keys} own={tracking.own} />
         </Pane>
 
         <Pane title="Champion Points" action={{ href: `${base}/champion`, label: "Constellations" }} className="xl:col-span-3">

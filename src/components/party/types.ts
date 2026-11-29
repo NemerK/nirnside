@@ -12,6 +12,8 @@ export interface PartyMember {
   name: string;
   className: string;
   race: string;
+  /** The character's alliance, for heraldry. */
+  alliance?: string;
   level: number;
   championPoints: number;
   /** Null until this character has logged out with the addon installed. */

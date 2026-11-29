@@ -145,6 +145,12 @@ export function AtlasShell({
           >
             Try the Orrery look
           </a>
+          <a
+            href="/lorebook"
+            className="block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
+          >
+            Try the Lorebook look
+          </a>
           <div className="flex items-center justify-between gap-2">
             <ThemeToggle />
             <NirnsideSettings modules={modules ?? []} hiddenModules={hiddenModules ?? []} compact />

@@ -114,7 +114,31 @@ export function effectText(e: StatEffect): string {
   return `${sign}${percent ? formatPercent(e.value) : whole(e.value)} ${label}`.trim();
 }
 
+/**
+ * An effect list as one short line. The game reports one amount once per
+ * stat it touches (The Warrior's 389 as Weapon and Spell Damage, Weapon
+ * Damage, Spell Damage and Attack Power) and again through the Advanced
+ * Stats window, where the format describes how the *stat* is shown, not the
+ * unit of this amount (The Thief's 1,982 rating arrives marked "percent").
+ * So: an advanced entry that repeats a plain entry's amount is left out, and
+ * entries sharing an amount are said once, under the game's first name for
+ * it (two names when there are only two).
+ */
 export function effectsText(effects: readonly StatEffect[] | null | undefined): string | null {
-  const parts = (effects ?? []).map(effectText).filter(Boolean);
+  const list = effects ?? [];
+  const plain = new Set(list.filter((e) => !e.advanced).map((e) => e.value));
+  const groups = new Map<string, { first: StatEffect; labels: string[] }>();
+  for (const e of list) {
+    if (e.advanced && plain.has(e.value)) continue;
+    const percent = e.format === "percent" || e.format === "flatOrPercent";
+    const id = `${e.value}|${percent}`;
+    const g = groups.get(id) ?? { first: e, labels: [] };
+    if (e.label && !g.labels.includes(e.label)) g.labels.push(e.label);
+    groups.set(id, g);
+  }
+  const parts = [...groups.values()].map(({ first, labels }) => {
+    const label = labels.length === 2 ? labels.join(" and ") : (labels[0] ?? null);
+    return effectText({ ...first, label: label ?? first.label });
+  });
   return parts.length ? parts.join(", ") : null;
 }

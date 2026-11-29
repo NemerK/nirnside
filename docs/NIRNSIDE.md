@@ -18,11 +18,11 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Four looks, one app.** *Party* (character first, under `/party`),
-  *Ledger* (calm and tabular, under `/ledger`), *Orrery* (the night sky,
-  time as its axis, under `/orrery`) and *Atlas* (the original). They share
-  one database and one game model, and each links to the others
-  (`src/lib/looks.ts`).
+- **Five looks, one app.** *Party* (character first, under `/party`),
+  *Ledger* (calm and tabular, `/ledger`), *Orrery* (the night sky, time as
+  its axis, `/orrery`), *Lorebook* (a bound, illuminated book, `/lorebook`)
+  and *Atlas* (the original). They share one database and one game model,
+  and each links to the others (`src/lib/looks.ts`).
 - **Later: a web version** with profiles, friends and sharing chosen
   modules. The owner approved the direction; details come first. See §9.
 
@@ -223,7 +223,7 @@ a character's sub-pages) as Party does.
   figures in tabular numerals.
 - Layout: sections across the top with a second row for their pages;
   character pages keep the roster beside them (`[` and `]` step through it).
-  One container (`Panel`), tables before tiles (`.ledger-table`).
+  One container (`Panel`), tables before tiles (`.data-table`).
 - Color keeps the same meanings as Party: one teal accent, grey meters,
   gold only for gold and legendary. On paper the game's item colors and text
   colors are deepened toward the ink (`--q-*`, `.eso-run`), keeping each hue.
@@ -260,6 +260,46 @@ its clocks (the Mundus stones and Champion constellations are stars).
   along), their Champion Points as a ring by discipline.
 - Addresses mirror Party's under `/orrery`; `toOrreryHref` maps Atlas and
   Party links. The deep tools are re-exported as in Ledger.
+
+### The Lorebook look
+
+Lorebook (`src/app/(lorebook)/lorebook`, `src/components/lorebook`,
+`src/app/lorebook.css`) is the medieval look: Tamriel keeps its knowledge in
+books, so the account is one. It gathers what the other looks introduced.
+
+- **The binding** (sidebar) is dark leather in both modes: search, the
+  chapters (Party's navigation, a ribbon bookmark on the current one), the
+  whole company one click away with a filter, and two counts that show on
+  every page (timers that ran out, research slots idle). **The page** is
+  vellum by day and candlelit at night, following Windows.
+- A trail across the top says where you are (Overview › Roster › name ›
+  page) with the reset countdown and last save. Character pages have tabs,
+  previous and next character links, and `[` / `]`.
+- The first page leads with **Needs your hand** (what's ready, idle
+  research, dailies left, most urgent first) and **The day ahead**, Orrery's
+  model (`readSky`) ruled flat as a line from reset to reset (`day-line.tsx`).
+- Heraldry: every character carries a heater shield in their alliance's
+  color (`ALLIANCE_ACCENT`) with their class crest (`Shield`). Page titles
+  open with an illuminated initial.
+- Pigments keep the meanings: lapis is the accent, verdigris is done or
+  ready, vermilion is danger only, gold leaf is only gold. Fonts: IM Fell
+  English for titles, Vollkorn to read with lining tabular figures (set as
+  font features on `body`).
+
+### What the looks share
+
+Write these once; a new look lays them out.
+
+| Piece | Where |
+| --- | --- |
+| The list of looks, and `lookHref(root)` (the link rule) | `src/lib/looks.ts` |
+| Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
+| The frame's account and roster read | `src/lib/party/shell.ts` |
+| A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
+| Roster rows and their sort orders | `src/lib/party/overview.ts` |
+| What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
+| Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
+| Board and data-table styles | `src/app/boards.css` |
 
 ---
 
@@ -324,6 +364,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
 | Ledger pages | `src/app/(ledger)/ledger/`, `src/components/ledger/` |
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
+| Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
 | Launcher | `installer/` (Go) |
 | Release | `.github/workflows/pack-zip.yml`, `scripts/make-bundle.mjs` |

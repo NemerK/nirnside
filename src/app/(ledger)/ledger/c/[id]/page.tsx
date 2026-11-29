@@ -11,26 +11,11 @@ import { HoverTip } from "@/components/party/hover-tip";
 import { EsoText } from "@/components/eso-text";
 import { countDown } from "@/lib/game/addons";
 import { idleSlots } from "@/lib/game/research";
-import { readCharacter } from "@/lib/game/understand";
-import { abilityLines, classLines, gameRules, mundusTexts, resetClock } from "@/lib/db/game-knowledge";
-import { getAccount, getCharacter, getDataSource } from "@/lib/db/queries";
-import { listGoals } from "@/lib/db/goals";
-import { listAssignments, listRoles } from "@/lib/db/roles";
-import { getDailyTracking } from "@/lib/db/daily-tracking";
-import { rolesForCharacter } from "@/lib/roles/filter";
+import { getCharacter } from "@/lib/db/queries";
 import { formatNumber } from "@/lib/format";
-import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily-reset";
-import { communityPledgesForUnix } from "@/lib/game/pledges";
-import { presentCharacterDailies } from "@/lib/dailies/present";
-import { toGoalSubject } from "@/lib/goals/progress";
-import { governs } from "@/lib/goals/effective";
-import { buildGoalIndexes, characterGoalRows } from "@/lib/planner/data";
-import { presentSheet } from "@/lib/party/sheet";
-import { presentEquipped, todayRows } from "@/lib/party/character";
-import { DAILY_TRACKABLES, trackedFor } from "@/lib/party/daily-tracking";
-import { toLedgerHref } from "@/lib/ledger/links";
-import { presentResearch } from "@/lib/knowledge/present";
-import { TIER_COLOR, TIER_LABEL, type GoalTier } from "@/lib/goals/types";
+import { characterOverview } from "@/lib/party/character";
+import { DAILY_TRACKABLES } from "@/lib/party/daily-tracking";
+import { TIER_COLOR, TIER_LABEL } from "@/lib/goals/types";
 import { constellationColor } from "@/lib/ui/game-colors";
 import { formatTimeLeft } from "@/lib/today/present";
 
@@ -62,46 +47,9 @@ export default async function LedgerCharacter({ params }: PageProps<"/ledger/c/[
     );
   }
 
-  const now = currentUnix();
-  const account = safe(() => getAccount(), null);
-  const region = resetClock(account?.region === "NA" ? "NA" : "EU");
-  const isSample = safe(() => getDataSource(), null)?.kind === "sample";
-  const sheet = presentSheet(c, now);
-  const roles = safe(() => listRoles(), []);
-  const assigned = safe(() => rolesForCharacter(c.id, roles, listAssignments()), []);
-  const rules = gameRules();
-  const reading = readCharacter(
-    c,
-    safe(classLines, new Map()),
-    safe(abilityLines, new Map()),
-    { rules, mundus: safe(mundusTexts, []), companions: account?.companions ?? [] },
-    now,
-  );
-  const equipped = presentEquipped(c, reading, toLedgerHref);
-  const dailies = presentCharacterDailies(c, now, { treatAsFresh: isSample, todayPledges: communityPledgesForUnix(now, region), region });
-  const tracking = trackedFor(safe(() => getDailyTracking(), { account: null, characters: {} }), c.id);
-
-  // The target governing each skill line for this character, if any.
-  const goals = safe(() => listGoals(), []);
-  const subject = toGoalSubject(c, assigned.map((r) => r.id), true);
-  const tierOf = new Map<string, GoalTier>();
-  if (goals.length > 0) {
-    for (const r of safe(() => characterGoalRows(goals, subject, buildGoalIndexes()), [])) {
-      if (r.goal.domain === "skillline" && governs(r.goal, goals, subject)) tierOf.set(r.goal.target.toLowerCase(), r.goal.tier);
-    }
-  }
-  const capped = sheet.lines.filter((l) => l.cap != null);
-  const maxed = capped.filter((l) => l.rank >= (l.cap ?? 0)).length;
-  const tierRank: Record<GoalTier, number> = { essential: 0, optional: 1, completionist: 2 };
-  const leveling = capped
-    .filter((l) => l.rank < (l.cap ?? 0))
-    .sort((x, y) => {
-      const tx = tierOf.get(x.name.toLowerCase());
-      const ty = tierOf.get(y.name.toLowerCase());
-      return (tx ? tierRank[tx] : 3) - (ty ? tierRank[ty] : 3) || x.rank / (x.cap ?? 1) - y.rank / (y.cap ?? 1);
-    });
-
-  const research = presentResearch(c.research);
+  const o = characterOverview(c, "/ledger");
+  const { now, sheet, roles, assigned, rules, reading, equipped, dailies, tracking, research } = o;
+  const { capped, maxed, leveling } = o.lines;
   const elapsed = Math.max(0, now - c.lastSeen);
   const running = research.inProgress.map((r) => ({ ...r, left: countDown(r.remainingSeconds, elapsed) }));
 
@@ -151,17 +99,17 @@ export default async function LedgerCharacter({ params }: PageProps<"/ledger/c/[
 
           <Panel
             title="Skill lines"
-            meta={capped.length > 0 ? `${maxed} of ${capped.length} at their cap` : undefined}
+            meta={capped > 0 ? `${maxed} of ${capped} at their cap` : undefined}
             action={{ href: `${base}/skills`, label: "All skills" }}
             flush
           >
             {leveling.length === 0 ? (
               <div className="px-4 py-3.5">
-                <Quiet>{capped.length > 0 ? "Every skill line is at its cap." : "No skill lines captured yet."}</Quiet>
+                <Quiet>{capped > 0 ? "Every skill line is at its cap." : "No skill lines captured yet."}</Quiet>
               </div>
             ) : (
               <div className="max-h-[26rem] overflow-y-auto">
-                <table className="ledger-table">
+                <table className="data-table">
                   <thead className="sticky top-0 bg-surface">
                     <tr>
                       <th>Line</th>
@@ -174,7 +122,7 @@ export default async function LedgerCharacter({ params }: PageProps<"/ledger/c/[
                   </thead>
                   <tbody>
                     {leveling.map((l) => {
-                      const tier = tierOf.get(l.name.toLowerCase());
+                      const tier = l.tier ?? undefined;
                       return (
                         <tr key={l.name}>
                           <td>
@@ -206,13 +154,13 @@ export default async function LedgerCharacter({ params }: PageProps<"/ledger/c/[
         <div className="space-y-5 xl:col-span-5">
           <Panel
             title="Today"
-            meta={<ResetCountdown compact resetAt={nextEsoResetAt(now, region)} resetHourUtc={dailyResetHourUtc(region)} />}
+            meta={<ResetCountdown compact resetAt={o.resetAt} resetHourUtc={o.resetHourUtc} />}
             action={{ href: "/ledger/dailies", label: "Everyone" }}
           >
             <TodayPanel
               characterId={c.id}
               characterName={c.name}
-              rows={todayRows(dailies)}
+              rows={o.today}
               scanned={dailies.scanned}
               trackables={DAILY_TRACKABLES}
               tracked={tracking.keys}
@@ -226,7 +174,7 @@ export default async function LedgerCharacter({ params }: PageProps<"/ledger/c/[
                 <Quiet>No research captured yet.</Quiet>
               </div>
             ) : (
-              <table className="ledger-table">
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th>Craft</th>
@@ -317,7 +265,7 @@ export default async function LedgerCharacter({ params }: PageProps<"/ledger/c/[
 
         {sheet.setups.length > 0 ? (
           <Panel title="Wizard's Wardrobe setups" meta="plans, not what's worn" action={{ href: `${base}/gear#setups`, label: "Gear and setups" }} className="xl:col-span-12" flush>
-            <table className="ledger-table">
+            <table className="data-table">
               <thead>
                 <tr>
                   <th>Zone</th>
