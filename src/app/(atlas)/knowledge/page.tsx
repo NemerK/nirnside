@@ -108,7 +108,7 @@ export default async function KnowledgePage({
 
   return (
     <AtlasSection
-          title="Craft knowledge"
+          title="Craft"
           compact
           fill
           action={<SourceBadge source={populated && !isSample ? "ingame" : "reference"} />}

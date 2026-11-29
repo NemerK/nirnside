@@ -93,7 +93,7 @@ export const ATLAS_NAV: IaGroup[] = [
       },
       {
         id: "knowledge",
-        label: "Craft knowledge",
+        label: "Craft",
         href: "/knowledge",
         blurb: "Research, motif chapters, recipes, and plans per character.",
       },

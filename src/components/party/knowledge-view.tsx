@@ -41,7 +41,7 @@ function Meter({ tally, label }: { tally: CellTally; label: string }) {
 }
 
 /**
- * Craft knowledge the way Atlas organizes it: every character with their
+ * Craft (what each character has learned) the way Atlas organizes it: every character with their
  * research, motifs, recipes and plans at a glance, and the open character's
  * trait grid, motif chapters, recipes and plans beside the list.
  */
