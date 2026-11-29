@@ -47,6 +47,36 @@ describe("stats, worded as the game's window", () => {
     assert.equal(labelFromKey("health_regen_combat"), "Health Regen Combat");
   });
 
+  it("says an amount once, however many stats the game lists it under", () => {
+    // The Thief: one rating under three plain stats, and again as an advanced stat marked "percent".
+    assert.equal(
+      effectsText([
+        { key: "critical_chance", stat: 28, label: "Critical Chance", value: 1982 },
+        { key: "critical_strike", stat: 16, label: "Weapon Critical", value: 1982 },
+        { key: "spell_critical", stat: 23, label: "Spell Critical", value: 1982 },
+        { key: "critical_chance", stat: 25, value: 1982, advanced: true, format: "percent" },
+      ]),
+      "+1,982 Critical Chance",
+    );
+    // The Shadow: advanced only, the first entry unnamed.
+    assert.equal(
+      effectsText([
+        { key: "critical_percent", stat: 21, value: 17, advanced: true, format: "percent" },
+        { key: "critical_healing", stat: 22, label: "Critical Healing", value: 17, advanced: true, format: "percent" },
+        { key: "critical_damage", stat: 23, label: "Critical Damage", value: 17, advanced: true, format: "percent" },
+      ]),
+      "+17% Critical Healing and Critical Damage",
+    );
+    // Different amounts stay apart.
+    assert.equal(
+      effectsText([
+        { key: "health_max", stat: 7, label: "Maximum Health", value: 5000 },
+        { key: "magicka_max", stat: 4, label: "Maximum Magicka", value: 4500 },
+      ]),
+      "+5,000 Maximum Health, +4,500 Maximum Magicka",
+    );
+  });
+
   it("gives every lasting effect its text and amount", () => {
     const [b] = readBuffs(
       [{ name: "Boon: The Lord", mundus: true, description: "Increases your Max Health by 2,231.", effects: [{ key: "health_max", stat: 3, label: "Maximum Health", value: 2231 }] }],

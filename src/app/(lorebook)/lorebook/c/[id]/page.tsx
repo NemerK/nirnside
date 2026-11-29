@@ -1,0 +1,308 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { momentTone } from "@/components/lorebook/day-line";
+import { Leaf, Meter, MomentDot, Quiet, Ring, Row, inWords } from "@/components/lorebook/ui";
+import { EquippedPanel } from "@/components/party/equipped-panel";
+import { TodayPanel } from "@/components/party/today-panel";
+import { CharacterStatus } from "@/components/party/character-status";
+import { CharacterSheet as SheetPanel } from "@/components/party/character-sheet";
+import { HoverTip } from "@/components/party/hover-tip";
+import { EsoText } from "@/components/eso-text";
+import { ResetCountdown } from "@/components/reset-countdown";
+import { RolePicker } from "@/components/role-picker";
+import { countDown } from "@/lib/game/addons";
+import { idleSlots } from "@/lib/game/research";
+import { getCharacter } from "@/lib/db/queries";
+import { formatNumber, timeAgo } from "@/lib/format";
+import { characterOverview } from "@/lib/party/character";
+import { DAILY_TRACKABLES } from "@/lib/party/daily-tracking";
+import { TIER_COLOR, TIER_LABEL } from "@/lib/goals/types";
+import { constellationColor, tradeskillColor } from "@/lib/ui/game-colors";
+import { formatTimeLeft } from "@/lib/today/present";
+
+export const dynamic = "force-dynamic";
+
+function safe<T>(fn: () => T, fallback: T): T {
+  try {
+    return fn();
+  } catch {
+    return fallback;
+  }
+}
+
+/** One character's first page: what's on a timer, what they wear, what's left to level, today, research, and the sheet. */
+export default async function LorebookCharacter({ params }: PageProps<"/lorebook/c/[id]">) {
+  const { id } = await params;
+  const c = safe(() => getCharacter(decodeURIComponent(id)), null);
+  if (!c) notFound();
+
+  if (c.lastSeen == null) {
+    return (
+      <Leaf>
+        <p className="py-6 text-center text-fg-muted">
+          {c.name}&apos;s pages are written once they log out (or <code className="rounded-sm bg-surface-2 px-1">/reloadui</code>) with the
+          Nirnside Snapshot addon on. Their skills, gear, research and dailies fill in then.
+        </p>
+      </Leaf>
+    );
+  }
+
+  const o = characterOverview(c, "/lorebook");
+  const { base, now, sheet, roles, assigned, rules, reading, equipped, dailies, tracking, research, motion } = o;
+  const { capped, maxed, leveling } = o.lines;
+  const elapsed = Math.max(0, now - c.lastSeen);
+  const running = research.inProgress.map((r) => ({ ...r, left: countDown(r.remainingSeconds, elapsed) }));
+  const spent = sheet.champion.map((d) => ({ value: d.spent, color: constellationColor(d.discipline) ?? "var(--meter)", title: `${d.discipline}: ${d.spent}` }));
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-fg-muted">
+        {reading.mundus.blessings.length > 0 ? (
+          <span>
+            Born under{" "}
+            {reading.mundus.blessings.map((m, i) => (
+              <span key={m.name}>
+                {i > 0 ? " and " : null}
+                {m.text || m.amount ? (
+                  <HoverTip
+                    tip={
+                      <>
+                        {m.amount ? <span className="block text-[14px] text-fg">{m.amount}</span> : null}
+                        {m.text ? (
+                          <span className="mt-0.5 block text-[14px] text-fg-muted">
+                            <EsoText text={m.text} />
+                          </span>
+                        ) : null}
+                      </>
+                    }
+                  >
+                    <span className="cursor-help text-fg underline decoration-dotted underline-offset-2">{m.name}</span>
+                  </HoverTip>
+                ) : (
+                  <span className="text-fg">{m.name}</span>
+                )}
+                {m.amount ? <span className="text-fg-subtle"> ({m.amount})</span> : null}
+              </span>
+            ))}
+          </span>
+        ) : null}
+        <RolePicker characterId={c.id} assigned={assigned} roles={roles} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        <Leaf title="Equipped" meta="hover a piece for its set" action={{ href: `${base}/gear`, label: "Gear and setups" }} className="xl:col-span-8">
+          {equipped.any ? (
+            <EquippedPanel armor={equipped.armor} jewelry={equipped.jewelry} front={equipped.front} back={equipped.back} sets={equipped.sets} />
+          ) : (
+            <Quiet>No gear captured on the last save.</Quiet>
+          )}
+        </Leaf>
+
+        <Leaf
+          title="On a timer"
+          meta={o.idleSlots > 0 ? `${o.idleSlots} research ${o.idleSlots === 1 ? "slot" : "slots"} idle` : undefined}
+          action={{ href: `${base}/crafting`, label: "Research" }}
+          className="xl:col-span-4"
+        >
+          {motion.length === 0 ? (
+            <Quiet>Nothing running: no research, no riding lesson due, no buff with an end.</Quiet>
+          ) : (
+            <ul>
+              {motion.map((e, i) => {
+                const ready = e.at <= now;
+                return (
+                  <li key={i}>
+                    <Link href={e.href || base} className="-mx-1.5 flex items-start gap-2.5 rounded px-1.5 py-1 hover:bg-surface-2/70">
+                      <MomentDot tone={momentTone(e, ready)} />
+                      <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{e.label}</span>
+                      <span className={`shrink-0 text-[14px] ${ready ? "text-ok" : "text-fg-subtle"}`}>
+                        {ready ? (e.at < now - 60 ? `ready, ${timeAgo(e.at)}` : "ready") : `in ${inWords(e.at - now)}`}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Leaf>
+
+        <Leaf
+          title="Skill lines"
+          meta={capped > 0 ? `${maxed} of ${capped} at their cap` : undefined}
+          action={{ href: `${base}/skills`, label: "All skills" }}
+          className="xl:col-span-7"
+          flush
+        >
+          {leveling.length === 0 ? (
+            <div className="px-4 py-3.5">
+              <Quiet>{capped > 0 ? "Every skill line is at its cap." : "No skill lines captured yet."}</Quiet>
+            </div>
+          ) : (
+            <div className="max-h-[25rem] overflow-y-auto">
+              <table className="data-table">
+                <thead className="sticky top-0 bg-surface">
+                  <tr>
+                    <th>Line</th>
+                    <th>Target</th>
+                    <th className="num">Rank</th>
+                    <th className="w-[30%]">
+                      <span className="sr-only">Progress</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leveling.map((l) => (
+                    <tr key={l.name}>
+                      <td>
+                        <Link href={`${base}/skills?line=${encodeURIComponent(l.name)}`} className="text-fg hover:text-accent">
+                          {l.name}
+                        </Link>
+                        <span className="block text-[12.5px] text-fg-subtle">{l.category}</span>
+                      </td>
+                      <td className="text-[14px]" style={{ color: l.tier ? TIER_COLOR[l.tier] : undefined }}>
+                        {l.tier ? TIER_LABEL[l.tier] : <span className="text-fg-subtle">—</span>}
+                      </td>
+                      <td className="num">
+                        {l.rank}
+                        <span className="text-fg-subtle"> / {l.cap}</span>
+                      </td>
+                      <td>
+                        <Meter value={l.rank} max={l.cap ?? 1} color={l.tier ? TIER_COLOR[l.tier] : undefined} label={`${l.name} rank`} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Leaf>
+
+        <Leaf
+          title="Today"
+          meta={<ResetCountdown compact resetAt={o.resetAt} resetHourUtc={o.resetHourUtc} />}
+          action={{ href: "/lorebook/dailies", label: "Everyone" }}
+          className="xl:col-span-5"
+        >
+          <TodayPanel characterId={c.id} characterName={c.name} rows={o.today} scanned={dailies.scanned} trackables={DAILY_TRACKABLES} tracked={tracking.keys} own={tracking.own} />
+        </Leaf>
+
+        <Leaf title="Research" meta="keeps running after logout" action={{ href: `${base}/crafting`, label: "Crafting" }} className="xl:col-span-7" flush>
+          {research.crafts.length === 0 ? (
+            <div className="px-4 py-3.5">
+              <Quiet>No research captured yet.</Quiet>
+            </div>
+          ) : (
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Craft</th>
+                  <th className="num">Traits</th>
+                  <th>Slots</th>
+                </tr>
+              </thead>
+              <tbody>
+                {research.crafts.map((cr) => {
+                  const mine = running.filter((r) => r.craftName === cr.name);
+                  const idle = idleSlots(cr);
+                  return (
+                    <tr key={cr.name}>
+                      <td style={{ color: tradeskillColor(cr.craft) }}>{cr.name}</td>
+                      <td className="num text-fg-muted">
+                        {cr.known}
+                        <span className="text-fg-subtle"> / {cr.total}</span>
+                      </td>
+                      <td className="text-[14px]">
+                        {mine.map((r) => (
+                          <span key={`${r.line}-${r.trait}`} className="block">
+                            <span className={r.left === 0 ? "text-ok" : "text-fg-muted"}>
+                              {r.line}, {r.trait}
+                            </span>{" "}
+                            <span className="text-fg-subtle">{r.left === 0 ? "done" : r.left == null ? "" : formatTimeLeft(r.left)}</span>
+                          </span>
+                        ))}
+                        {idle > 0 ? (
+                          <span className="block text-info">
+                            {idle} of {cr.maxSlots} idle
+                          </span>
+                        ) : null}
+                        {mine.length === 0 && idle === 0 ? <span className="text-fg-subtle">—</span> : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </Leaf>
+
+        <div className="space-y-5 xl:col-span-5">
+          <Leaf title="Champion Points" action={{ href: `${base}/champion`, label: "Constellations" }}>
+            {sheet.champion.length === 0 ? (
+              <Quiet>No Champion Points captured.</Quiet>
+            ) : (
+              <div className="flex items-start gap-5">
+                <Ring parts={spent} size={84} stroke={7} label="Champion Points spent, by discipline">
+                  <span className="font-display text-[17px] text-fg">{formatNumber(spent.reduce((n, p) => n + p.value, 0))}</span>
+                </Ring>
+                <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
+                  {sheet.champion.map((d) => {
+                    const tone = constellationColor(d.discipline) ?? "var(--fg-muted)";
+                    return (
+                      <section key={d.discipline} className="min-w-0">
+                        <h3 className="flex items-baseline justify-between gap-2 text-[14px]">
+                          <span style={{ color: tone }}>{d.discipline}</span>
+                          <span className="text-fg-subtle">{formatNumber(d.spent)}</span>
+                        </h3>
+                        <ul className="text-[13.5px] text-fg">
+                          {d.slotted.length === 0 ? <li className="text-fg-subtle">nothing slotted</li> : d.slotted.map((s) => <li key={s} className="truncate">{s}</li>)}
+                        </ul>
+                      </section>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </Leaf>
+          <Leaf title="Craft knowledge" action={{ href: `${base}/crafting`, label: "Motifs, recipes, plans" }}>
+            <dl>
+              <Row label="Motif chapters" value={`${formatNumber(sheet.motifs.known)} / ${formatNumber(sheet.motifs.total)}`} />
+              <Row label="Recipes" value={`${formatNumber(sheet.recipes.known)} / ${formatNumber(sheet.recipes.total)}`} />
+              <Row label="Furnishing plans" value={`${formatNumber(sheet.plans.known)} / ${formatNumber(sheet.plans.total)}`} />
+            </dl>
+          </Leaf>
+        </div>
+
+        <Leaf title="On the character" meta="as of the last save" className="xl:col-span-12">
+          <CharacterStatus reading={reading} skyshardsPerPoint={rules.skyshardsPerPoint} />
+        </Leaf>
+
+        <Leaf title="Character sheet" meta={reading.stats ? "as the game's Stats window showed it" : undefined} className="xl:col-span-12">
+          <SheetPanel stats={reading.stats} bars={reading.skillBars} />
+        </Leaf>
+
+        {sheet.setups.length > 0 ? (
+          <Leaf title="Wizard's Wardrobe setups" meta="plans, not what's worn" action={{ href: `${base}/gear#setups`, label: "Gear and setups" }} className="xl:col-span-12" flush>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Zone</th>
+                  <th>Page</th>
+                  <th>Setups</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sheet.setups.map((st) => (
+                  <tr key={`${st.zone}-${st.page}`}>
+                    <td className="text-fg-muted">{st.zone}</td>
+                    <td className="text-fg">{st.page}</td>
+                    <td className="text-fg-muted">{st.setups.filter((n) => n && n.toLowerCase() !== "empty").join(", ") || "empty"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Leaf>
+        ) : null}
+      </div>
+    </div>
+  );
+}

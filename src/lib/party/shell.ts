@@ -30,6 +30,7 @@ export function shellFrame(): { account: PartyAccount | null; members: PartyMemb
             name: c.name,
             className: c.class,
             race: c.race,
+            alliance: c.alliance,
             level: c.level,
             championPoints: c.championPoints,
             lastSeen: c.lastSeen,

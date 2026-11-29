@@ -1,5 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Meter } from "@/components/gauges";
+
+export { Meter };
 
 /**
  * Ledger's building blocks. One container (Panel), one page title, figures
@@ -53,23 +56,6 @@ export function Panel({
       ) : null}
       <div className={flush ? "" : "px-4 py-3.5"}>{children}</div>
     </section>
-  );
-}
-
-/** A thin meter. Grey unless the color carries meaning (a tier, a craft, a discipline). */
-export function Meter({ value, max, color, label }: { value: number; max: number; color?: string; label?: string }) {
-  const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
-  return (
-    <div
-      className="h-1.5 w-full overflow-hidden rounded-full bg-meter-track"
-      role="meter"
-      aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={value}
-      aria-label={label}
-    >
-      <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color ?? "var(--meter)" }} />
-    </div>
   );
 }
 

@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import {
   Backpack,
   BookOpen,
   CalendarCheck,
-  ChevronDown,
   Layers,
   Library,
   ListChecks,
@@ -20,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { timeAgo } from "@/lib/format";
-import { LOOKS } from "@/lib/looks";
+import { LookMenu, useLookLinks, useSearchKeys } from "@/components/look-links";
 import { toOrreryHref } from "@/lib/orrery/links";
 import { PARTY_NAV, navItemVisible, type PartyIcon } from "@/components/party/areas";
 import { CommandPalette } from "@/components/party/command-palette";
@@ -61,47 +60,6 @@ function active(match: string[], pathname: string): boolean {
   return match.some((m) => (m === "/orrery" ? pathname === "/orrery" : m.endsWith("/") ? pathname.startsWith(m) : pathname === m || pathname.startsWith(`${m}/`)));
 }
 
-function LookMenu() {
-  const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && ref.current?.open) ref.current.open = false;
-    }
-    function onClick(e: MouseEvent) {
-      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
-    }
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("click", onClick);
-    };
-  }, []);
-  return (
-    <details ref={ref} className="relative">
-      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-full px-2.5 py-1 text-[13px] text-fg-muted hover:bg-surface-2/60 hover:text-fg [&::-webkit-details-marker]:hidden">
-        Look
-        <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-      </summary>
-      <div className="orrery-glass absolute right-0 z-50 mt-2 w-72 p-1.5">
-        {LOOKS.map((l) =>
-          l.id === "orrery" ? (
-            <p key={l.id} className="rounded-xl bg-accent-soft px-3 py-2 text-[13px]">
-              <span className="block text-fg">{l.label}</span>
-              <span className="block text-[12px] text-fg-subtle">{l.blurb}</span>
-            </p>
-          ) : (
-            <Link key={l.id} href={l.href} data-look={l.id} className="block rounded-xl px-3 py-2 text-[13px] hover:bg-surface-2/70">
-              <span className="block text-fg">{l.label}</span>
-              <span className="block text-[12px] text-fg-subtle">{l.blurb}</span>
-            </Link>
-          ),
-        )}
-      </div>
-    </details>
-  );
-}
-
 export function OrreryShell({
   account,
   members,
@@ -117,50 +75,15 @@ export function OrreryShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [palette, setPalette] = useState(false);
   const off = useMemo(() => new Set(disabled), [disabled]);
   const groups = useMemo(() => dockItems(off), [off]);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setPalette((v) => !v);
-        return;
-      }
-      const t = e.target as HTMLElement | null;
-      const typing = !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
-      if (!typing && e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setPalette(true);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const togglePalette = useCallback(() => setPalette((v) => !v), []);
+  const openPalette = useCallback(() => setPalette(true), []);
+  useSearchKeys(togglePalette, openPalette);
 
-  // Shared boards link to Atlas and Party addresses; open the Orrery page instead.
-  useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | SVGAElement | null;
-      if (!a) return;
-      const el = a as HTMLAnchorElement;
-      if (el.dataset?.look || (el.target && el.target !== "_self") || el.hasAttribute("download")) return;
-      const raw = typeof el.href === "string" ? el.href : (a as SVGAElement).href.baseVal;
-      const url = new URL(raw, window.location.href);
-      if (url.origin !== window.location.origin) return;
-      const path = `${url.pathname}${url.search}${url.hash}`;
-      const mapped = toOrreryHref(path);
-      if (mapped === path) return;
-      e.preventDefault();
-      e.stopPropagation();
-      router.push(mapped);
-    }
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [router]);
+  useLookLinks(toOrreryHref);
 
   const pages = useMemo<PartyLink[]>(
     () => groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label: i.label, href: i.href, blurb: g.label }))),
@@ -212,7 +135,7 @@ export function OrreryShell({
               <span className="hidden sm:inline">Search</span>
               <kbd className="hidden rounded border border-border px-1 text-[11px] md:inline">Ctrl K</kbd>
             </button>
-            <LookMenu />
+            <LookMenu current="orrery" summaryClassName="rounded-full px-2.5 py-1 text-[13px] text-fg-muted hover:bg-surface-2/60 hover:text-fg" panelClassName="orrery-glass p-1.5" itemClassName="rounded-xl" />
           </div>
         </div>
       </header>

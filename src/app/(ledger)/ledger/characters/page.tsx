@@ -6,7 +6,7 @@ import { ProgressGrid } from "@/components/progress/progress-grid";
 import { classColor } from "@/lib/classes";
 import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
 import { compareLines, lightSubjects, roster } from "@/lib/party/data";
-import { account, rosterRows, type RosterRow } from "@/lib/party/overview";
+import { ROSTER_SORTS as SORTS, account, rosterRows, rosterSortFrom, sortRosterRows as sortRows } from "@/lib/party/overview";
 import { listGoals } from "@/lib/db/goals";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
@@ -22,31 +22,11 @@ function safe<T>(fn: () => T, fallback: T): T {
   }
 }
 
-type Sort = "roster" | "name" | "class" | "cp" | "gold" | "seen";
-const SORTS: { id: Sort; label: string; num?: boolean }[] = [
-  { id: "name", label: "Name" },
-  { id: "class", label: "Class" },
-  { id: "cp", label: "CP / level", num: true },
-  { id: "gold", label: "Gold", num: true },
-];
-
-function sortRows(rows: RosterRow[], sort: Sort): RosterRow[] {
-  const by: Record<Sort, (a: RosterRow, b: RosterRow) => number> = {
-    roster: () => 0,
-    name: (a, b) => a.name.localeCompare(b.name),
-    class: (a, b) => a.className.localeCompare(b.className) || a.name.localeCompare(b.name),
-    cp: (a, b) => b.championPoints - a.championPoints || b.level - a.level,
-    gold: (a, b) => (b.gold ?? -1) - (a.gold ?? -1),
-    seen: (a, b) => (b.lastSeen ?? 0) - (a.lastSeen ?? 0),
-  };
-  return [...rows].sort(by[sort]);
-}
-
 /** Everyone on the account, as a table you can sort and filter, or as skill lines side by side. */
 export default async function LedgerRoster({ searchParams }: PageProps<"/ledger/characters">) {
   const sp = await searchParams;
   const view = sp.view === "skills" ? "skills" : "table";
-  const sort: Sort = (["name", "class", "cp", "gold", "seen"] as const).find((s) => s === sp.sort) ?? "roster";
+  const sort = rosterSortFrom(sp.sort);
   const everyone = roster();
   const filters = filtersFromParams(sp);
   const roleList = safe(() => listRoles(), []);
@@ -122,7 +102,7 @@ export default async function LedgerRoster({ searchParams }: PageProps<"/ledger/
       ) : (
         <Panel flush>
           <div className="overflow-x-auto">
-            <table className="ledger-table">
+            <table className="data-table">
               <thead>
                 <tr>
                   {SORTS.map((s) => (

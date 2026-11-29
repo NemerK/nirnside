@@ -236,6 +236,11 @@ the game.
   the stone's base from the catalog (`effects`, Snapshot 0.9.46, Catalog
   0.2.9), read with `GetAbilityDerivedStatAndEffectByIndex` and
   `GetAbilityAdvancedStatAndEffectByIndex`, as the game's Mundus tooltip.
+  The game lists one amount under every stat it touches, and again as an
+  advanced stat whose format describes the stat, not the amount (The
+  Thief's rating arrives marked "percent"). `effectsText` says each amount
+  once: advanced repeats of a plain amount are left out, and entries
+  sharing an amount go under the game's first name for it.
 - **Food and drink.** One buff at a time. Food raises maximum Health,
   Magicka or Stamina, drinks raise their recovery, and specialities mix
   both. Standard recipes touch one stat, difficult two, complex three.

@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Search, Settings } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { Search, Settings } from "lucide-react";
 import { timeAgo } from "@/lib/format";
 import { toLedgerHref } from "@/lib/ledger/links";
-import { LOOKS } from "@/lib/looks";
+import { LookMenu, useLookLinks, useSearchKeys } from "@/components/look-links";
 import { CommandPalette } from "@/components/party/command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
 import { LEDGER_NAV, LEDGER_SETUP, ledgerItemActive, navItemVisible } from "./nav";
@@ -16,48 +16,6 @@ const MembersContext = createContext<PartyMember[]>([]);
 /** The roster, read once by the Ledger layout, for the character pages' list. */
 export function useLedgerMembers(): PartyMember[] {
   return useContext(MembersContext);
-}
-
-/** Switch to Party or Atlas. A <details> menu: works without script, closes on Escape. */
-function LookMenu() {
-  const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && ref.current?.open) ref.current.open = false;
-    }
-    function onClick(e: MouseEvent) {
-      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
-    }
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("click", onClick);
-    };
-  }, []);
-  return (
-    <details ref={ref} className="relative">
-      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-fg-muted hover:bg-surface-2 hover:text-fg [&::-webkit-details-marker]:hidden">
-        Look
-        <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-      </summary>
-      <div className="absolute right-0 z-40 mt-1 w-64 rounded-lg border border-border bg-surface p-1 shadow-[var(--shadow-pop)]">
-        {LOOKS.map((l) =>
-          l.id === "ledger" ? (
-            <p key={l.id} className="rounded-md bg-accent-soft px-3 py-2 text-[13px]">
-              <span className="block text-fg">{l.label}</span>
-              <span className="block text-[12px] text-fg-subtle">{l.blurb}</span>
-            </p>
-          ) : (
-            <Link key={l.id} href={l.href} data-look={l.id} className="block rounded-md px-3 py-2 text-[13px] hover:bg-surface-2">
-              <span className="block text-fg">{l.label}</span>
-              <span className="block text-[12px] text-fg-subtle">{l.blurb}</span>
-            </Link>
-          ),
-        )}
-      </div>
-    </details>
-  );
 }
 
 export function LedgerShell({
@@ -73,46 +31,14 @@ export function LedgerShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [palette, setPalette] = useState(false);
   const off = useMemo(() => new Set(disabled), [disabled]);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setPalette((v) => !v);
-        return;
-      }
-      const t = e.target as HTMLElement | null;
-      const typing = !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
-      if (!typing && e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setPalette(true);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const togglePalette = useCallback(() => setPalette((v) => !v), []);
+  const openPalette = useCallback(() => setPalette(true), []);
+  useSearchKeys(togglePalette, openPalette);
 
-  // Shared boards link to Atlas and Party addresses; open the Ledger page instead.
-  useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || a.dataset.look || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
-      const url = new URL(a.href, window.location.href);
-      if (url.origin !== window.location.origin) return;
-      const path = `${url.pathname}${url.search}${url.hash}`;
-      const mapped = toLedgerHref(path);
-      if (mapped === path) return;
-      e.preventDefault();
-      e.stopPropagation();
-      router.push(mapped);
-    }
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [router]);
+  useLookLinks(toLedgerHref);
 
   const sections = useMemo(
     () => LEDGER_NAV.map((s) => ({ ...s, items: s.items.filter((i) => navItemVisible(i, off)) })).filter((s) => s.items.length > 0),
@@ -163,7 +89,7 @@ export function LedgerShell({
               <span className="hidden sm:inline">Search</span>
               <kbd className="hidden rounded border border-border px-1 text-[11px] md:inline">Ctrl K</kbd>
             </button>
-            <LookMenu />
+            <LookMenu current="ledger" />
             <Link
               href={LEDGER_SETUP.href}
               aria-current={setupOn ? "page" : undefined}

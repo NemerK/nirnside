@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Countdown } from "@/components/orrery/countdown";
+import { Countdown } from "@/components/countdown";
 import { SkyDial, type DialBody } from "@/components/orrery/sky-dial";
 import { Figure, Meter, Pane, Quiet, Ring, inWords } from "@/components/orrery/ui";
 import { GameIcon } from "@/components/game-icon";
