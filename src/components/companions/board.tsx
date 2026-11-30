@@ -6,7 +6,7 @@ import { SortableTable } from "@/components/sortable-table";
 import { TABLE } from "./table-style";
 import { timeAgo } from "@/lib/format";
 import { qualityColor } from "@/lib/game/quality";
-import { companionShortName, type CompanionProfile, type KeepsakeInput } from "@/lib/game/companions";
+import type { CompanionProfile, KeepsakeInput } from "@/lib/game/companions";
 import type { CompanionPageData } from "@/lib/party/companions";
 
 /**
@@ -135,7 +135,8 @@ export function CompanionShared({ c, maxLevel }: { c: CompanionProfile; maxLevel
   const known = c.level != null;
   return (
     <div className={`${PANEL} p-4`}>
-      <h3 className={HEAD}>Shared by every character</h3>
+      <h3 className={HEAD}>Level, bar and gear</h3>
+      <p className="text-[12px] text-fg-subtle">Shared by every character</p>
       {!known ? (
         <p className={`mt-2 ${NOTE}`}>
           {c.owned ? "Level, skills and gear are read while this companion is out at a save. Summon them and log out or /reloadui once." : "Not recruited on this account."}
@@ -188,11 +189,17 @@ export function CompanionShared({ c, maxLevel }: { c: CompanionProfile; maxLevel
   );
 }
 
+/** Where there is something to read first: rapport seen, then recruited, then the rest. */
+function ownOrder(rows: CompanionProfile["characters"]): CompanionProfile["characters"] {
+  const weight = (r: CompanionProfile["characters"][number]) => (r.rapportValue != null || r.rapport ? 0 : r.introQuestDone ? 1 : 2);
+  return [...rows].sort((a, b) => weight(a) - weight(b) || (b.rapportValue ?? 0) - (a.rapportValue ?? 0));
+}
+
 export function CompanionOwn({ c, data }: { c: CompanionProfile; data: CompanionPageData }) {
   const { min, max } = data.rapport;
   return (
     <div className={`${PANEL} p-4`}>
-      <h3 className={HEAD}>{companionShortName(c.name)} on each character</h3>
+      <h3 className={HEAD}>Rapport on each character</h3>
       {c.characters.length === 0 ? (
         <p className={`mt-2 ${NOTE}`}>Not saved yet for any character (Snapshot 0.9.51 or newer).</p>
       ) : (
@@ -208,7 +215,7 @@ export function CompanionOwn({ c, data }: { c: CompanionProfile; data: Companion
               { label: "Mount" },
               { label: "Seen out", num: true, className: "text-right", cellClassName: "text-right text-fg-subtle" },
             ]}
-            rows={c.characters.map((r) => ({
+            rows={ownOrder(c.characters).map((r) => ({
               key: r.characterId,
               sort: [r.character, r.introQuestDone == null ? null : r.introQuestDone ? 0 : 1, r.rapportValue, r.costume, r.mount, r.seenAt == null ? null : -r.seenAt],
               cells: [

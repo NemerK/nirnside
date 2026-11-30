@@ -273,6 +273,18 @@ export function keepsakeFor(
   return null;
 }
 
+/**
+ * A keepsake's description is a story followed by the one line that
+ * matters, in its own paragraph ("Permanently grants the passive ..."):
+ * split so a page can lead with what it grants. No such paragraph, no grant.
+ */
+export function keepsakeText(description: string | null | undefined): { grants: string | null; story: string | null } {
+  const paragraphs = (description ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const at = paragraphs.findIndex((p) => /\bgrants\b/i.test(p));
+  if (at < 0) return { grants: null, story: paragraphs.join("\n\n") || null };
+  return { grants: paragraphs[at], story: paragraphs.filter((_, i) => i !== at).join("\n\n") || null };
+}
+
 export interface CompanionGuideInput {
   catalog: readonly CompanionFact[];
   account: readonly AccountCompanionInput[];
