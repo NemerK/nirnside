@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Droplet, Moon } from "lucide-react";
 import { PageHead } from "@/components/party/page-head";
+import { SortableTable } from "@/components/sortable-table";
 import { GameIcon } from "@/components/game-icon";
 import { classColor, classIcon } from "@/lib/classes";
 import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
@@ -29,62 +30,65 @@ function RosterTable({ ids }: { ids: Set<string> }) {
   return (
     <div className="party-module overflow-hidden p-0">
       <div className="max-h-[calc(100dvh-13rem)] overflow-auto">
-        <table className="w-full text-[13px]">
-          <thead className="sticky top-0 z-10 bg-surface text-left text-[12px] text-fg-subtle">
-            <tr className="border-b border-border">
-              <th className="px-5 py-2 font-normal">Character</th>
-              <th className="px-3 py-2 font-normal">Class</th>
-              <th className="px-3 py-2 text-right font-normal">CP / level</th>
-              <th className="px-3 py-2 text-right font-normal">Gold</th>
-              <th className="px-3 py-2 font-normal">Today&apos;s dailies</th>
-              <th className="px-3 py-2 font-normal">Research</th>
-              <th className="px-5 py-2 text-right font-normal">Last logout</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-border/50 last:border-0 hover:bg-surface-2/40">
-                <td className="px-5 py-2">
-                  <Link href={`/party/c/${encodeURIComponent(r.id)}`} className="text-fg hover:text-accent">
-                    {r.name}
-                  </Link>
-                </td>
-                <td className="px-3 py-2" style={{ color: classColor(r.className) ?? undefined }}>
-                  {r.className}
-                </td>
-                <td className="px-3 py-2 text-right tabular-nums text-fg-muted">
-                  {r.level >= 50 ? formatNumber(r.championPoints) : `Lv ${r.level}`}
-                </td>
-                <td className="px-3 py-2 text-right tabular-nums text-fg-muted">{r.gold == null ? "—" : formatNumber(r.gold)}</td>
-                <td className="px-3 py-2">
-                  {!r.dailies ? (
-                    <span className="text-fg-subtle">Not since reset</span>
-                  ) : r.dailies.total === 0 ? (
-                    <span className="text-fg-subtle">—</span>
-                  ) : (
-                    <Link href="/party/dailies" className={r.dailies.done >= r.dailies.total ? "text-ok" : "text-fg hover:text-accent"}>
-                      {r.dailies.done}/{r.dailies.total} done
-                    </Link>
-                  )}
-                </td>
-                <td className="px-3 py-2">
-                  {!r.research ? (
-                    <span className="text-fg-subtle">—</span>
-                  ) : r.research.finished > 0 || r.research.idle > 0 ? (
-                    <Link href={`/party/c/${encodeURIComponent(r.id)}/crafting`} className="hover:underline">
-                      {r.research.finished > 0 ? <span className="text-ok">{r.research.finished} finished</span> : null}
-                      {r.research.finished > 0 && r.research.idle > 0 ? <span className="text-fg-subtle"> · </span> : null}
-                      {r.research.idle > 0 ? <span className="text-accent">{r.research.idle} idle</span> : null}
-                    </Link>
-                  ) : (
-                    <span className="text-fg-subtle">All slots busy</span>
-                  )}
-                </td>
-                <td className="px-5 py-2 text-right text-fg-subtle">{r.lastSeen == null ? "not yet" : timeAgo(r.lastSeen)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortableTable
+          caption="Characters"
+          className="w-full text-[13px]"
+          headClassName="sticky top-0 z-10 bg-surface text-left text-[12px] text-fg-subtle"
+          headRowClassName="border-b border-border [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal [&>th:first-child]:pl-5 [&>th:last-child]:pr-5"
+          bodyRowClassName="border-b border-border/50 last:border-0 hover:bg-surface-2/40 [&>td]:px-3 [&>td]:py-2 [&>td:first-child]:pl-5 [&>td:last-child]:pr-5"
+          columns={[
+            { label: "Character" },
+            { label: "Class" },
+            { label: "CP / level", num: true, className: "text-right", cellClassName: "text-right tabular-nums text-fg-muted" },
+            { label: "Gold", num: true, className: "text-right", cellClassName: "text-right tabular-nums text-fg-muted" },
+            { label: "Today's dailies", title: "Sort by dailies still to do today" },
+            { label: "Research", title: "Sort by research finished, then idle slots" },
+            { label: "Last logout", num: true, className: "text-right", cellClassName: "text-right text-fg-subtle" },
+          ]}
+          rows={rows.map((r) => ({
+            key: r.id,
+            sort: [
+              r.name,
+              r.className,
+              r.level >= 50 ? 50 + r.championPoints : r.level,
+              r.gold,
+              r.dailies && r.dailies.total > 0 ? r.dailies.total - r.dailies.done : null,
+              r.research ? r.research.finished * 100 + r.research.idle : null,
+              r.lastSeen == null ? null : -r.lastSeen,
+            ],
+            cells: [
+              <Link key="name" href={`/party/c/${encodeURIComponent(r.id)}`} className="text-fg hover:text-accent">
+                {r.name}
+              </Link>,
+              <span key="class" style={{ color: classColor(r.className) ?? undefined }}>
+                {r.className}
+              </span>,
+              r.level >= 50 ? formatNumber(r.championPoints) : `Lv ${r.level}`,
+              r.gold == null ? "—" : formatNumber(r.gold),
+              !r.dailies ? (
+                <span key="d" className="text-fg-subtle">Not since reset</span>
+              ) : r.dailies.total === 0 ? (
+                <span key="d" className="text-fg-subtle">—</span>
+              ) : (
+                <Link key="d" href="/party/dailies" className={r.dailies.done >= r.dailies.total ? "text-ok" : "text-fg hover:text-accent"}>
+                  {r.dailies.done}/{r.dailies.total} done
+                </Link>
+              ),
+              !r.research ? (
+                <span key="r" className="text-fg-subtle">—</span>
+              ) : r.research.finished > 0 || r.research.idle > 0 ? (
+                <Link key="r" href={`/party/c/${encodeURIComponent(r.id)}/crafting`} className="hover:underline">
+                  {r.research.finished > 0 ? <span className="text-ok">{r.research.finished} finished</span> : null}
+                  {r.research.finished > 0 && r.research.idle > 0 ? <span className="text-fg-subtle"> · </span> : null}
+                  {r.research.idle > 0 ? <span className="text-accent">{r.research.idle} idle</span> : null}
+                </Link>
+              ) : (
+                <span key="r" className="text-fg-subtle">All slots busy</span>
+              ),
+              r.lastSeen == null ? "not yet" : timeAgo(r.lastSeen),
+            ],
+          }))}
+        />
       </div>
     </div>
   );

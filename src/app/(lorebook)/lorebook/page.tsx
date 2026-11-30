@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Countdown } from "@/components/countdown";
+import { SortableTable } from "@/components/sortable-table";
 import { DayLine, momentTone } from "@/components/lorebook/day-line";
 import { Panel, LoreHead, MomentDot, Progress, Quiet, Row, Banner, inWords } from "@/components/lorebook/ui";
 import { classColor } from "@/lib/classes";
@@ -126,55 +127,46 @@ export default function LorebookOverview() {
                 </div>
               ) : null}
               {hand.length > 0 ? (
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Character</th>
-                      <th className="num">Research done</th>
-                      <th className="num">Idle slots</th>
-                      <th className="num">Dailies left</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hand.slice(0, HAND_ROWS).map(({ r, finished, idle, left }) => (
-                      <tr key={r.id}>
-                        <td>
-                          <Link href={page(r.id)} className="inline-flex items-center gap-2 text-fg hover:text-accent">
-                            <Banner alliance={r.alliance} className={r.className} size={14} />
-                            {r.name}
-                          </Link>
-                        </td>
-                        <td className="num">
-                          {finished > 0 ? (
-                            <Link href={page(r.id, "/crafting")} className="text-ok hover:underline">
-                              {finished}
-                            </Link>
-                          ) : (
-                            <span className="text-fg-subtle">—</span>
-                          )}
-                        </td>
-                        <td className="num">
-                          {idle > 0 ? (
-                            <Link href={page(r.id, "/crafting")} className="text-info hover:underline">
-                              {idle}
-                            </Link>
-                          ) : (
-                            <span className="text-fg-subtle">—</span>
-                          )}
-                        </td>
-                        <td className="num">
-                          {left > 0 ? (
-                            <Link href={page(r.id)} className="hover:underline">
-                              {left}
-                            </Link>
-                          ) : (
-                            <span className="text-fg-subtle">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <SortableTable
+                  caption="Characters who need your hand"
+                  columns={[
+                    { label: "Character" },
+                    { label: "Research done", num: true },
+                    { label: "Idle slots", num: true },
+                    { label: "Dailies left", num: true },
+                  ]}
+                  rows={hand.slice(0, HAND_ROWS).map(({ r, finished, idle, left }) => ({
+                    key: r.id,
+                    sort: [r.name, finished || null, idle || null, left || null],
+                    cells: [
+                      <Link key="name" href={page(r.id)} className="inline-flex items-center gap-2 text-fg hover:text-accent">
+                        <Banner alliance={r.alliance} className={r.className} size={14} />
+                        {r.name}
+                      </Link>,
+                      finished > 0 ? (
+                        <Link key="done" href={page(r.id, "/crafting")} className="text-ok hover:underline">
+                          {finished}
+                        </Link>
+                      ) : (
+                        <span key="done" className="text-fg-subtle">—</span>
+                      ),
+                      idle > 0 ? (
+                        <Link key="idle" href={page(r.id, "/crafting")} className="text-info hover:underline">
+                          {idle}
+                        </Link>
+                      ) : (
+                        <span key="idle" className="text-fg-subtle">—</span>
+                      ),
+                      left > 0 ? (
+                        <Link key="left" href={page(r.id)} className="hover:underline">
+                          {left}
+                        </Link>
+                      ) : (
+                        <span key="left" className="text-fg-subtle">—</span>
+                      ),
+                    ],
+                  }))}
+                />
               ) : null}
               {hand.length > HAND_ROWS ? (
                 <p className="border-t border-border px-4 py-2 text-[13px] text-fg-subtle">

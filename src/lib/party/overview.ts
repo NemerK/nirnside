@@ -215,28 +215,3 @@ export function planProgress(): PlanRow[] {
   }
   return [...rows.values()];
 }
-
-/** How a roster table can be ordered. "roster" is the player's own order. */
-export type RosterSort = "roster" | "name" | "class" | "cp" | "gold" | "seen";
-export const ROSTER_SORTS: { id: RosterSort; label: string; num?: boolean }[] = [
-  { id: "name", label: "Name" },
-  { id: "class", label: "Class" },
-  { id: "cp", label: "CP / level", num: true },
-  { id: "gold", label: "Gold", num: true },
-];
-
-export function rosterSortFrom(value: unknown): RosterSort {
-  return (["name", "class", "cp", "gold", "seen"] as const).find((s) => s === value) ?? "roster";
-}
-
-export function sortRosterRows(rows: RosterRow[], sort: RosterSort): RosterRow[] {
-  const by: Record<RosterSort, (a: RosterRow, b: RosterRow) => number> = {
-    roster: () => 0,
-    name: (a, b) => a.name.localeCompare(b.name),
-    class: (a, b) => a.className.localeCompare(b.className) || a.name.localeCompare(b.name),
-    cp: (a, b) => b.championPoints - a.championPoints || b.level - a.level,
-    gold: (a, b) => (b.gold ?? -1) - (a.gold ?? -1),
-    seen: (a, b) => (b.lastSeen ?? 0) - (a.lastSeen ?? 0),
-  };
-  return [...rows].sort(by[sort]);
-}
