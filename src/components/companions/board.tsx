@@ -34,7 +34,7 @@ function KeepsakeLine({ keepsake }: { keepsake: KeepsakeInput | null }) {
 }
 
 /** Account-wide: one row per companion, sortable. */
-function AccountTable({ data, selected }: { data: CompanionPageData; selected: number | null }) {
+function AccountTable({ data }: { data: CompanionPageData }) {
   const { guide, maxLevel } = data;
   return (
     <div className={`${PANEL} overflow-x-auto`}>
@@ -50,10 +50,9 @@ function AccountTable({ data, selected }: { data: CompanionPageData; selected: n
         ]}
         rows={guide.companions.map((c) => ({
           key: String(c.collectibleId),
-          className: c.collectibleId === selected ? "bg-accent-soft" : undefined,
           sort: [c.name, c.level, c.perk?.name ?? null, c.keepsake ? (c.keepsake.unlocked ? 0 : 1) : null, c.seenAt == null ? null : -c.seenAt],
           cells: [
-            <Link key="n" href={`/companions?c=${c.collectibleId}`} scroll={false} className="flex items-center gap-2.5 text-fg hover:text-accent">
+            <Link key="n" href={`/companions/${c.collectibleId}`} className="flex items-center gap-2.5 text-fg hover:text-accent">
               <GameIcon name={c.name} icon={c.icon} size={28} />
               <span>
                 {c.name}
@@ -101,7 +100,7 @@ function CharacterGrid({ data }: { data: CompanionPageData }) {
           {rows.map((c) => (
             <tr key={c.collectibleId} className={TABLE.bodyRowClassName}>
               <td className="whitespace-nowrap">
-                <Link href={`/companions?c=${c.collectibleId}`} scroll={false} className="text-fg hover:text-accent">{c.name}</Link>
+                <Link href={`/companions/${c.collectibleId}`} className="text-fg hover:text-accent">{c.name}</Link>
               </td>
               {characters.map((ch) => {
                 const own = c.characters.find((r) => r.characterId === ch.id);
@@ -132,7 +131,7 @@ function CharacterGrid({ data }: { data: CompanionPageData }) {
   );
 }
 
-function Shared({ c, maxLevel }: { c: CompanionProfile; maxLevel: number }) {
+export function CompanionShared({ c, maxLevel }: { c: CompanionProfile; maxLevel: number }) {
   const known = c.level != null;
   return (
     <div className={`${PANEL} p-4`}>
@@ -179,39 +178,9 @@ function Shared({ c, maxLevel }: { c: CompanionProfile; maxLevel: number }) {
             </div>
           ) : null}
 
-          {c.skillLines.length > 0 ? (
-            <div>
-              <p className="text-[12px] text-fg-subtle">Skill lines</p>
-              <ul className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {c.skillLines.map((l) => (
-                  <li key={l.lineId} className="rounded-lg border border-border/60 px-2.5 py-2">
-                    <div className="flex items-baseline justify-between gap-2 text-[13px]">
-                      <span className={l.active === false ? "text-fg-muted" : "text-fg"}>
-                        {l.name}
-                        {l.type ? <span className="ml-1.5 text-[12px] text-fg-subtle">{l.type}</span> : null}
-                      </span>
-                      {l.rank != null ? <span className="tabular-nums text-fg-muted">Rank {l.rank}</span> : null}
-                    </div>
-                    {l.abilities?.length ? (
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {l.abilities.map((a) => (
-                          <span
-                            key={a.abilityId}
-                            className={a.unlocked === false ? "opacity-35" : undefined}
-                            title={[a.name, a.unlocked === false && a.rankRequired ? `Unlocks at rank ${a.rankRequired}` : null, a.description].filter(Boolean).join("\n")}
-                          >
-                            <GameIcon name={a.name ?? "Ability"} icon={a.icon} size={26} />
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className={NOTE}>Skill lines, bar and gear appear after a save with Snapshot 0.9.51 or newer while this companion is out.</p>
-          )}
+          {c.bar.length === 0 && c.gear.length === 0 ? (
+            <p className={NOTE}>Bar and gear appear after a save with Snapshot 0.9.51 or newer while this companion is out.</p>
+          ) : null}
           <p className="text-[12px] text-fg-subtle">As of the last save with them out: <Seen at={c.seenAt} /></p>
         </div>
       )}
@@ -219,7 +188,7 @@ function Shared({ c, maxLevel }: { c: CompanionProfile; maxLevel: number }) {
   );
 }
 
-function Own({ c, data }: { c: CompanionProfile; data: CompanionPageData }) {
+export function CompanionOwn({ c, data }: { c: CompanionProfile; data: CompanionPageData }) {
   const { min, max } = data.rapport;
   return (
     <div className={`${PANEL} p-4`}>
@@ -264,38 +233,7 @@ function Own({ c, data }: { c: CompanionProfile; data: CompanionPageData }) {
   );
 }
 
-function Detail({ c, data }: { c: CompanionProfile; data: CompanionPageData }) {
-  return (
-    <section aria-label={c.name}>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <GameIcon name={c.name} icon={c.icon} size={44} />
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-fg">{c.name}</h2>
-          <p className={NOTE}>
-            {[c.race, c.gender, c.theme ? `${c.theme} themed` : null].filter(Boolean).join(" · ") || "Details come with a catalog scan"}
-            <Link href={`/encyclopedia/companions#c-${c.collectibleId}`} className="ml-3 text-accent hover:underline">In the Library</Link>
-          </p>
-        </div>
-      </div>
-      {c.perk?.name ? (
-        <p className={`mb-3 ${NOTE}`}>
-          <span className="text-fg">{c.perk.name}.</span> {c.perk.description}
-          {c.keepsake ? (
-            <span className="ml-1">
-              {c.keepsake.unlocked ? `Always on: ${c.keepsake.name} is unlocked.` : `${c.keepsake.name} would keep it on without them out.`}
-            </span>
-          ) : null}
-        </p>
-      ) : null}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Shared c={c} maxLevel={data.maxLevel} />
-        <Own c={c} data={data} />
-      </div>
-    </section>
-  );
-}
-
-export function CompanionsBoard({ data, selectedId }: { data: CompanionPageData; selectedId: number | null }) {
+export function CompanionsBoard({ data }: { data: CompanionPageData }) {
   const { guide } = data;
   if (guide.companions.length === 0) {
     return (
@@ -304,18 +242,17 @@ export function CompanionsBoard({ data, selectedId }: { data: CompanionPageData;
       </p>
     );
   }
-  const selected = guide.companions.find((c) => c.collectibleId === selectedId) ?? guide.companions.find((c) => c.owned && c.level != null) ?? guide.companions[0];
   return (
     <div className="space-y-6">
       <section>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className={HEAD}>Account-wide</h2>
           <p className={NOTE}>
-            Level, skills, bar, gear and keepsakes.
+            Click a companion for who they are, what they do and their bonuses.
             {data.hasKeepsakes ? ` ${guide.keepsakes.unlocked} of ${guide.keepsakes.total} keepsakes unlocked.` : " Keepsakes come with Snapshot 0.9.51."}
           </p>
         </div>
-        <AccountTable data={data} selected={selected.collectibleId} />
+        <AccountTable data={data} />
         {guide.looseKeepsakes.length > 0 ? (
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
             {guide.looseKeepsakes.map((k) => (
@@ -332,8 +269,6 @@ export function CompanionsBoard({ data, selectedId }: { data: CompanionPageData;
         </div>
         <CharacterGrid data={data} />
       </section>
-
-      <Detail c={selected} data={data} />
     </div>
   );
 }

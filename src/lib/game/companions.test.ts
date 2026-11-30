@@ -58,3 +58,10 @@ test("level, skills and gear are the account's; quest and rapport each character
   // Not owned ones come after the owned.
   assert.deepEqual(guide.companions.map((c) => c.owned), [true, true, false, false]);
 });
+
+test("the game's own sentence on a keepsake wins over a name in its story", () => {
+  const idol = { collectibleId: 1, name: "Old Idol", description: 'Bastian found it.\n\nPermanently grants the passive "Mirri\'s Expertise" to the bearer.' };
+  const medal = { collectibleId: 2, name: "Medallion", description: 'Permanently grants the passive "Bastian\'s Insight" to the bearer.' };
+  assert.equal(keepsakeFor({ name: "Bastian Hallix", perk: { name: "Bastian's Insight" } }, [idol, medal])?.collectibleId, 2);
+  assert.equal(keepsakeFor({ name: "Mirri Elendis", perk: { name: "Mirri's Expertise" } }, [idol, medal])?.collectibleId, 1);
+});

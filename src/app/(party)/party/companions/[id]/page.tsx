@@ -1,0 +1,4 @@
+// A companion inside Party: the same page as Atlas's, in the Party frame.
+// Links inside it are mapped to Party by the shell.
+export { default } from "@/app/(atlas)/companions/[id]/page";
+export const dynamic = "force-dynamic";

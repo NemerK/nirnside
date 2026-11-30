@@ -50,7 +50,23 @@ export const COMPANION_THEME: Record<string, string> = {
   Isobel: "Templar",
   Azandar: "Arcanist",
   "Sharp-as-Night": "Warden",
+  Tanlorin: "Dragonknight",
+  "Zerith-var": "Necromancer",
 };
+
+/**
+ * How companions work, as short facts a profile can show beside any one
+ * of them (the game's help text and UESP Online:Companions; see the
+ * header). Kept here so no page writes its own copy.
+ */
+export const COMPANION_BASICS: readonly string[] = [
+  `Levels 1 to ${COMPANION_MAX_LEVEL}, earned by fighting beside you. The level is shared by every character.`,
+  `One bar: ${COMPANION_BAR_SLOTS} abilities and an ultimate that opens at level ${COMPANION_ULTIMATE_LEVEL}. Abilities cost no skill points, never morph, and run on cooldowns.`,
+  "Three class lines of their own, plus weapon, armor, guild and racial lines that level by use.",
+  `An armor line levels only while they wear ${COMPANION_ARMOR_LINE_PIECES} pieces of that weight. Companion gear is its own kind of item.`,
+  "Rapport, from disdain to allied, changes what they say and opens their personal quests. It does not change how they fight, and each character has its own.",
+  "Their perk works while they are out. Their keepsake makes it permanent for the whole account.",
+];
 
 export interface CompanionReading {
   name: string;
@@ -120,6 +136,8 @@ export interface CompanionFact {
   icon?: string | null;
   race?: string | null;
   gender?: string | null;
+  /** On sale in the Crown Store at the scan. */
+  purchasable?: boolean | null;
   perk?: { abilityId: number; name?: string | null; description?: string | null; icon?: string | null } | null;
   introQuest?: { questId: number; name?: string | null; zone?: string | null } | null;
 }
@@ -198,6 +216,8 @@ export interface CompanionProfile {
   description: string | null;
   /** The game's own line on where they come from. */
   source: string | null;
+  /** On sale in the Crown Store at the last catalog scan. */
+  purchasable: boolean;
   introQuest: { name: string | null; zone: string | null } | null;
   perk: { name: string | null; description: string | null; icon: string | null } | null;
   /** The reference class theme, until the game's own class lines are saved. */
@@ -239,6 +259,11 @@ export function keepsakeFor(
 ): KeepsakeInput | null {
   const short = companionShortName(companion.name).toLowerCase();
   const perk = said(companion.perk?.name)?.toLowerCase() ?? null;
+  // The game's own sentence on a keepsake: Permanently grants the passive "<perk>" to the bearer.
+  if (perk) {
+    const quoted = keepsakes.find((k) => (k.description ?? "").toLowerCase().includes(`"${perk}"`));
+    if (quoted) return quoted;
+  }
   const textOf = (k: KeepsakeInput) => [k.name, k.description, k.hint, k.achievement].filter(Boolean).join(" \n ").toLowerCase();
   if (short.length >= 3) {
     const byName = keepsakes.find((k) => new RegExp(`(^|[^a-z])${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(textOf(k)));
@@ -308,6 +333,7 @@ export function readCompanionGuide(input: CompanionGuideInput): CompanionGuide {
       gender: said(fact?.gender),
       description: said(fact?.description),
       source: said(fact?.hint),
+      purchasable: fact?.purchasable === true,
       introQuest: fact?.introQuest ? { name: said(fact.introQuest.name), zone: said(fact.introQuest.zone) } : null,
       perk: fact?.perk ? { name: said(fact.perk.name), description: said(fact.perk.description), icon: said(fact.perk.icon) } : null,
       theme: reading.theme,
