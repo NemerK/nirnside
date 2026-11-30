@@ -275,7 +275,18 @@ the game.
   with their own description, hint and unlock state (Snapshot 0.9.51). The
   API has no link from a keepsake to its companion, so `keepsakeFor`
   matches on the game's text (the companion's name, then its perk's name)
-  and leaves a keepsake unmatched rather than guess.
+  and leaves a keepsake unmatched rather than guess. The first thing it
+  looks for is the game's own sentence on every keepsake, "Permanently
+  grants the passive "<perk>" to the bearer", which names the perk exactly.
+- **A companion's profile** (`/companions/<collectible id>`, one page for
+  every look) puts the game's text in one place: description, perk,
+  keepsake, racial passive, the recruiting quest and its zone, and every
+  ability of every skill line with the game's own tooltip. Skills exist
+  only for a companion a save has seen out. `COMPANION_BASICS` is the one
+  copy of how companions work in general; `COMPANION_THEME` (reference,
+  UESP Online:Companions) covers all eight, Tanlorin and Zerith-var
+  included. Not encoded: what raises or lowers rapport (long,
+  community-collected lists that change with patches).
 - **The catalog's companions and houses** (Catalog 0.2.14). Both are
   collectibles, so the game says where each comes from
   (`GetCollectibleHint`) and what it is (`GetCollectibleDescription`). A

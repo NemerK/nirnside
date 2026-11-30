@@ -5,9 +5,7 @@ import { timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function CompanionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const sp = await searchParams;
-  const picked = Number(Array.isArray(sp.c) ? sp.c[0] : sp.c);
+export default function CompanionsPage() {
   const data = companionPageData();
   const owned = data.guide.companions.filter((c) => c.owned).length;
   return (
@@ -18,7 +16,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
         action={data.lastSnapshot ? <span className="text-[13px] text-fg-subtle">Saved {timeAgo(data.lastSnapshot)}</span> : undefined}
       />
       <PageScroll>
-        <CompanionsBoard data={data} selectedId={Number.isFinite(picked) && picked > 0 ? picked : null} />
+        <CompanionsBoard data={data} />
       </PageScroll>
     </PageFrame>
   );

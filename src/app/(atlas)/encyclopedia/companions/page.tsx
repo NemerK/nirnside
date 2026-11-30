@@ -42,9 +42,13 @@ export default function LibraryCompanionsPage() {
                 <GameIcon name={c.name} icon={c.icon} size={48} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="text-[17px] font-semibold text-fg">{c.name}</h2>
+                    <h2 className="text-[17px] font-semibold text-fg">
+                      <Link href={`/companions/${c.collectibleId}`} className="hover:text-accent">
+                        {c.name}
+                      </Link>
+                    </h2>
                     {c.owned ? (
-                      <Link href={`/companions?c=${c.collectibleId}`} className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
+                      <Link href={`/companions/${c.collectibleId}`} className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
                         <Check className="h-3.5 w-3.5" /> Recruited{c.level != null ? `, level ${c.level}` : ""}
                       </Link>
                     ) : (
@@ -77,6 +81,9 @@ export default function LibraryCompanionsPage() {
                   </Fact>
                 ) : null}
               </dl>
+              <Link href={`/companions/${c.collectibleId}`} className="mt-3 inline-block text-[13px] text-accent hover:underline">
+                Skills, bonuses and your progress
+              </Link>
             </li>
           ))}
         </ul>
