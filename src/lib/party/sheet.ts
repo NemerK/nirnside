@@ -2,7 +2,7 @@ import { SKILL_CATEGORIES, skillCategory, type SkillCategory } from "../game/ski
 import { loadoutOf } from "../game/loadout";
 import type { Character } from "../snapshot/schema";
 import { presentMotifs, presentRecipeLists, presentResearch } from "../knowledge/present";
-import { skillLineCap } from "../game/skill-caps";
+import { reportedLastRank, skillLineCap } from "../game/skill-caps";
 import { isClassMasteryLineName } from "../game/class-mastery";
 
 /**
@@ -111,7 +111,7 @@ export function presentLines(lines: Character["skillLines"]): LineSummary[] {
       category: l.category,
       rank: l.rank,
       // The line's own cap from the save (the game's), else the reference.
-      cap: l.maxRank ?? skillLineCap(l.name),
+      cap: reportedLastRank(l.lastRank, l.maxRank) ?? skillLineCap(l.name),
       subclassed: l.subclassed,
     }))
     .sort((a, b) => {

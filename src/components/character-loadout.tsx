@@ -194,7 +194,7 @@ function GearCell({
   if (!item) return centered ? <div className="flex justify-center">{body}</div> : body;
   return (
     <SetHover
-      className={centered ? "flex justify-center" : "block min-w-0"}
+      className={centered ? "flex justify-center" : "nirn-tip-room block min-w-0"}
       name={item.setName}
       setId={item.setId}
       itemName={item.name}
@@ -254,7 +254,7 @@ function WeaponBar({
                   description={skill.description}
                   source={skill.description?.trim() ? "ingame" : undefined}
                   detail={`${title} · ${ultimate ? "Ultimate" : index + 1}`}
-                  className="flex min-w-0 flex-1 items-center gap-2"
+                  className="nirn-tip-room flex min-w-0 flex-1 items-center gap-2"
                 >
                   <span className="w-4 shrink-0 tabular-nums text-xs text-fg-subtle">{ultimate ? "U" : index + 1}</span>
                   <GameIcon name={skill.name} icon={skill.icon || skillIconByName(skill.name)} size={22} />

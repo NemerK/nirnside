@@ -74,7 +74,7 @@ describe("one row per thing in the catalog", () => {
     assert.equal(kind["Hardy"], "passive");
     // No save knows Fighting Finesse: it moves with the five that agree, and keeps its stored type.
     assert.equal(kind["Fighting Finesse"], "passive");
-    assert.deepEqual(heal.healCatalog(db), { folded: 0, dropped: 0, relabelled: 0, cleaned: 0 });
+    assert.deepEqual(heal.healCatalog(db), { folded: 0, dropped: 0, relabelled: 0, cleaned: 0, recapped: 0 });
   });
 
   it("ships seeds filed under their own ids", () => {
@@ -158,5 +158,39 @@ describe("blank ingredients from an older scan", () => {
     assert.equal(heal.dropBlankIngredients(db), 1);
     assert.deepEqual(entries("recipe").find((e) => e.id === "recipe-118020")?.ingredients, []);
     assert.equal(imp.fillRecipeIngredients(new Map([[118020, [{ name: "Heartwood", quantity: 2 }]]])), 1);
+  });
+});
+
+describe("skill line caps from older scans", () => {
+  it("turns a short gameMaxRank into lastRank, once, on import and in stored rows", () => {
+    const db = dbm.getDb();
+    // Stored by Catalog 0.2.10 to 0.2.12: one short, and maxRank overwritten with the same number.
+    db.prepare("INSERT OR REPLACE INTO catalog (domain, id, name, category, subcategory, source, patch, json) VALUES ('skillline', 'line-legerdemain', 'Legerdemain', 'World', NULL, 'ingame', 'API101051', ?)").run(
+      JSON.stringify({ id: "line-legerdemain", name: "Legerdemain", category: "World", source: "ingame", maxRank: 19, gameMaxRank: 19 }),
+    );
+    assert.equal(heal.correctLineCaps(db), 1);
+    const healed = entries("skillline").find((e) => e.name === "Legerdemain");
+    assert.equal(healed?.lastRank, 20);
+    assert.equal(healed?.maxRank, 20);
+    assert.equal("gameMaxRank" in (healed ?? {}), false);
+    assert.equal(heal.correctLineCaps(db), 0, "a corrected row is left alone");
+
+    // An old scan file imported again: corrected on the way in.
+    imp.importCatalogBundle({
+      source: "ingame",
+      patch: "API101051",
+      skillLines: [{ id: "line-soul-magic", name: "Soul Magic", category: "World", source: "ingame", maxRank: 5, gameMaxRank: 5 }],
+    });
+    const soul = entries("skillline").find((e) => e.name === "Soul Magic");
+    assert.equal(soul?.lastRank, 6);
+    assert.equal(soul?.maxRank, 6);
+
+    // A current scan says it outright and is taken as it is.
+    imp.importCatalogBundle({
+      source: "ingame",
+      patch: "API101051",
+      skillLines: [{ id: "line-legerdemain", name: "Legerdemain", category: "World", source: "ingame", maxRank: 20, lastRank: 20 }],
+    });
+    assert.equal(entries("skillline").find((e) => e.name === "Legerdemain")?.lastRank, 20);
   });
 });

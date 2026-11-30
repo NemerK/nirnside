@@ -81,7 +81,7 @@ export function GroupedInventory({
                 <tr key={g.key} className="border-b border-border/50 align-top last:border-0 hover:bg-surface-2/40">
                   <td className="px-4 py-1.5">
                     <SetHover
-                      className="block"
+                      className="nirn-tip-room block"
                       name={it.setName}
                       setId={it.setId}
                       itemName={it.name}

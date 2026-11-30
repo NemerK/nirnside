@@ -194,17 +194,20 @@ end
 
 local function gatherSkills()
   local lines, skills = {}, {}
-  -- A line's last rank, as the game's skill XP bar knows it
-  -- (playerprogressbar.lua): the highest rank GetSkillLineRankXPExtents has.
-  local function lineMaxRank(skillType, lineIndex)
+  -- A line's last rank. GetSkillLineRankXPExtents answers for every rank
+  -- that has a next one and returns nil at the last rank (the skill XP bar
+  -- has nothing to fill there: playerprogressbar.lua, GetLevelSize). So the
+  -- last rank is one past the highest rank it answers for. Counting only
+  -- the answered ranks (0.2.10 to 0.2.12) came out one short: 49, not 50.
+  local function lineLastRank(skillType, lineIndex)
     if not GetSkillLineRankXPExtents then return nil end
-    local last = nil
+    local answered = nil
     for r = 1, 100 do
       local startXP = safe(function() return (GetSkillLineRankXPExtents(skillType, lineIndex, r)) end, nil)
       if startXP == nil then break end
-      last = r
+      answered = r
     end
-    return last
+    return answered and (answered + 1) or nil
   end
   safe(function()
     local numTypes = GetNumSkillTypes()
@@ -225,11 +228,11 @@ local function gatherSkills()
             icon = nil,
             source = "ingame",
           }
-          -- Class Mastery is points, not ranks. `gameMaxRank` marks the
-          -- number as the game's: shipped reference rows only have `maxRank`.
+          -- Class Mastery is points, not ranks. `lastRank` marks the number
+          -- as the game's: shipped reference rows only have `maxRank`.
           if lineId:sub(1, 18) ~= "line-class-mastery" then
-            line.maxRank = lineMaxRank(skillType, lineIndex)
-            line.gameMaxRank = line.maxRank
+            line.lastRank = lineLastRank(skillType, lineIndex)
+            line.maxRank = line.lastRank
           end
           lines[#lines + 1] = line
           local numAbilities = GetNumSkillAbilities(skillType, lineIndex)

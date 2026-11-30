@@ -4,11 +4,19 @@ import { isExcludedLineName } from "./vengeance";
 /**
  * Live rank cap for a skill line.
  *
- * The game's own number comes first: Snapshot 0.9.47+ and Catalog 0.2.10+
- * read each line's last rank where the game's skill XP bar does
- * (GetSkillLineRankXPExtents). Callers pass those as `learned` (by lower-case
- * line name); the reference below answers only lines the game hasn't
- * reported yet.
+ * The game's own number comes first. The addons read each line's last rank
+ * from GetSkillLineRankXPExtents, which answers for every rank that has a
+ * next one and returns nil at the last (playerprogressbar.lua, GetLevelSize:
+ * the XP bar has nothing to fill there). So the last rank is one past the
+ * highest rank it answers for.
+ *   - Snapshot 0.9.50+ and Catalog 0.2.13+ save that as `lastRank`.
+ *   - Snapshot 0.9.47 to 0.9.49 (`maxRank`) and Catalog 0.2.10 to 0.2.12
+ *     (`gameMaxRank`) saved the highest answered rank itself, one short
+ *     (49 for a 50-rank line). Checked against the owner's account in
+ *     November 2026: all 55 lines a character had maxed were exactly one
+ *     short, at every cap (6, 10, 20, 50). `reportedLastRank` reads both.
+ * Callers pass the game's numbers as `learned` (by lower-case line name);
+ * the reference below answers only lines the game hasn't reported yet.
  *
  * The reference catalog (`data/catalog/skills.json`) is the source for lines
  * it lists — those numbers are the line's own maximum (Assault 10, Soul Magic
@@ -17,6 +25,17 @@ import { isExcludedLineName } from "./vengeance";
  * Class Mastery is points, not a rank. Unknown lines stay unknown — never
  * guess 50.
  */
+
+/**
+ * A line's last rank as a save or catalog scan reported it: `lastRank` from
+ * current addons, else the older field, which was one short (see above).
+ */
+export function reportedLastRank(lastRank: unknown, oneShort?: unknown): number | null {
+  if (typeof lastRank === "number" && lastRank > 0) return lastRank;
+  if (typeof oneShort === "number" && oneShort > 0) return oneShort + 1;
+  return null;
+}
+
 const CAPS = new Map<string, number | null>();
 
 for (const line of catalog.skillLines as { name: string; maxRank?: number }[]) {

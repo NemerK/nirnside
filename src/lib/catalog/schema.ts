@@ -1,3 +1,4 @@
+import { reportedLastRank } from "../game/skill-caps";
 import { z } from "zod";
 import { StatEffect } from "../snapshot/schema";
 
@@ -69,11 +70,30 @@ export const CatalogSkillLine = z.object({
   className: z.string().nullable().default(null),
   /** Live rank cap for this line (50 for most; guild/PvP/curse lines cap lower). */
   maxRank: z.number().int().positive().nullable().default(null),
-  /** The same cap as the game reported it (Catalog 0.2.10+); reference rows never have it. */
+  /** The line's last rank as the game reported it (Catalog 0.2.13+); reference rows never have it. */
+  lastRank: z.number().int().positive().nullable().optional().catch(undefined),
+  /**
+   * Catalog 0.2.10 to 0.2.12 only: one short of the last rank (49 on a
+   * 50-rank line), and those scans wrote the same short number to `maxRank`.
+   * Imports and the catalog's heal step turn it into `lastRank`.
+   */
   gameMaxRank: z.number().int().positive().nullable().optional().catch(undefined),
   icon: z.string().nullable().default(null),
 });
 export type CatalogSkillLine = z.infer<typeof CatalogSkillLine>;
+
+/**
+ * A skill line as current scans write it: an older scan's short
+ * `gameMaxRank` becomes `lastRank` (one more), `maxRank` follows it, and the
+ * old field is dropped so the fix is applied once.
+ */
+export function withLastRank<T extends { lastRank?: number | null; gameMaxRank?: number | null; maxRank?: number | null }>(line: T): T {
+  if (line.lastRank != null || line.gameMaxRank == null) return line;
+  const lastRank = reportedLastRank(null, line.gameMaxRank);
+  const { gameMaxRank: _short, ...rest } = line;
+  void _short;
+  return { ...rest, lastRank, maxRank: lastRank } as T;
+}
 
 export const CatalogCPStar = z.object({
   ...base,

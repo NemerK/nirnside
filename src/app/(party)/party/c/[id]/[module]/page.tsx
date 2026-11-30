@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { reportedLastRank } from "@/lib/game/skill-caps";
 import { notFound } from "next/navigation";
 import { getAccount, getCharacter } from "@/lib/db/queries";
 import { getScripts, getSkillLineByName, setHref, catalogAbilityLoreFor } from "@/lib/db/catalog-queries";
@@ -144,7 +145,7 @@ function SkillsModule({
   };
   const railLines: RailLine[] = c.skillLines
     .filter((l) => !isClassMasteryLineName(l.name))
-    .map((l) => ({ name: l.name, category: l.category, rank: l.rank, cap: l.maxRank ?? lineCap(l.name), subclassed: !!l.subclassed }));
+    .map((l) => ({ name: l.name, category: l.category, rank: l.rank, cap: reportedLastRank(l.lastRank, l.maxRank) ?? lineCap(l.name), subclassed: !!l.subclassed }));
   const groups = [...new Set(railLines.map((l) => l.category))]
     .sort((a, b) => order(a) - order(b))
     .map((category) => ({

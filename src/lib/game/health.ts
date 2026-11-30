@@ -57,9 +57,9 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 const DAY = 86_400;
 
-/** The fields the newest snapshot addon writes (0.9.47: each skill line's cap); a save without them came from an older one. */
+/** The fields recent snapshot addons write (0.9.47+: each skill line's last rank, under either name); a save without them came from an older one. */
 function savedByCurrentAddon(c: Character): boolean {
-  return c.stats != null && c.skillLines.some((l) => l.maxRank != null);
+  return c.stats != null && c.skillLines.some((l) => l.lastRank != null || l.maxRank != null);
 }
 
 export function checkHealth(input: HealthInput): HealthCheck[] {

@@ -2,7 +2,7 @@ import type { Database } from "better-sqlite3";
 import { catalogId } from "../game/catalog-ids";
 import { findConstellation } from "../game/champion";
 import { columnsOf, mergeEntry } from "./merge";
-import { CatalogDomain, SOURCE_RANK, type CatalogSource } from "./schema";
+import { CatalogDomain, SOURCE_RANK, withLastRank, type CatalogSource } from "./schema";
 
 interface StoredRow {
   domain: CatalogDomain;
@@ -23,11 +23,38 @@ const rank = (s: string) => SOURCE_RANK[s as CatalogSource] ?? 1;
  * repairs a database written by an older version. Idempotent: a clean
  * catalog is left as it is.
  */
-export function healCatalog(db: Database): { folded: number; dropped: number; relabelled: number; cleaned: number } {
+export function healCatalog(db: Database): { folded: number; dropped: number; relabelled: number; cleaned: number; recapped: number } {
   const ids = foldIds(db);
   const relabelled = correctConstellations(db);
   const cleaned = dropBlankIngredients(db);
-  return { ...ids, relabelled, cleaned };
+  const recapped = correctLineCaps(db);
+  return { ...ids, relabelled, cleaned, recapped };
+}
+
+/**
+ * Skill lines scanned by Catalog 0.2.10 to 0.2.12 carry a last rank one
+ * short (49 for a 50-rank line; see game/skill-caps.ts). Rewrite those rows
+ * as current scans write them. The old field is dropped, so a row is only
+ * ever corrected once.
+ */
+export function correctLineCaps(db: Database): number {
+  const rows = db
+    .prepare("SELECT id, json FROM catalog WHERE domain = 'skillline' AND json LIKE '%\"gameMaxRank\"%'")
+    .all() as { id: string; json: string }[];
+  const fix = db.prepare("UPDATE catalog SET json = ? WHERE domain = 'skillline' AND id = ?");
+  let recapped = 0;
+  db.transaction(() => {
+    for (const r of rows) {
+      const entry = JSON.parse(r.json) as { lastRank?: number | null; gameMaxRank?: number | null; maxRank?: number | null };
+      if (!("gameMaxRank" in entry)) continue;
+      // A row a newer scan already merged into has its lastRank: only the stale field goes.
+      const { gameMaxRank: _short, ...rest } = entry.lastRank != null ? entry : withLastRank(entry);
+      void _short;
+      fix.run(JSON.stringify(rest), r.id);
+      recapped += 1;
+    }
+  })();
+  return recapped;
 }
 
 /**

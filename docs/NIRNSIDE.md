@@ -217,6 +217,10 @@ including a server. Database access lives in `src/lib/db/`.
 - **Grids light where you are.** In a grid with characters across and
   lines down, hovering a cell lights its row and column (`data-crosshair`
   on the table; `useCrosshair` in every shell, `crosshair.css`).
+- **The hovered item** (anything with a skill or set card: `.nirn-tip-target`)
+  gets a soft fill and one hairline inside its own box, never a ring that a
+  clipping list could cut. Add `nirn-tip-room` where the content starts at
+  the box's very edge and the container has padding to spare.
 - Atlas links are mapped to Party pages by the shell (`toPartyHref`).
 
 ### The Orrery look

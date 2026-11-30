@@ -5,7 +5,7 @@
  * tests) can use it; pages import it through game-knowledge.ts.
  */
 import { readRules, resetHourFromGame, type GameRules } from "../game/rules";
-import { skillLineCap } from "../game/skill-caps";
+import { reportedLastRank, skillLineCap } from "../game/skill-caps";
 import type { EsoRegion, ResetClock } from "../game/daily-reset";
 import type { SavedRules } from "../snapshot/schema";
 import { getDb, getMeta } from "./index";
@@ -48,8 +48,8 @@ export function learnedLineCaps(): Map<string, number> {
       .all() as { json: string }[];
     for (const r of rows) {
       // Only the game's own number: a merged row can carry the seed's maxRank.
-      const e = JSON.parse(r.json) as { name?: string; gameMaxRank?: number | null };
-      put(e.name, e.gameMaxRank);
+      const e = JSON.parse(r.json) as { name?: string; lastRank?: number | null; gameMaxRank?: number | null };
+      put(e.name, reportedLastRank(e.lastRank, e.gameMaxRank));
     }
   } catch {
     // no catalog yet
@@ -57,8 +57,8 @@ export function learnedLineCaps(): Map<string, number> {
   try {
     const rows = getDb().prepare("SELECT json FROM characters").all() as { json: string }[];
     for (const r of rows) {
-      const c = JSON.parse(r.json) as { skillLines?: { name?: string; maxRank?: number | null }[] };
-      for (const l of c.skillLines ?? []) put(l.name, l.maxRank);
+      const c = JSON.parse(r.json) as { skillLines?: { name?: string; lastRank?: number | null; maxRank?: number | null }[] };
+      for (const l of c.skillLines ?? []) put(l.name, reportedLastRank(l.lastRank, l.maxRank));
     }
   } catch {
     // no characters yet
