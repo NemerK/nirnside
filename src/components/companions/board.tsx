@@ -43,7 +43,7 @@ function AccountTable({ data }: { data: CompanionPageData }) {
         caption="Companions, account-wide"
         columns={[
           { label: "Companion" },
-          { label: "Level", num: true, className: "text-right", cellClassName: "text-right tabular-nums" },
+          { label: "Level", cellClassName: "whitespace-nowrap tabular-nums" },
           { label: "Perk" },
           { label: "Keepsake", title: "Sort by keepsakes unlocked" },
           { label: "Last seen out", num: true, className: "text-right", cellClassName: "text-right text-fg-subtle" },
@@ -70,10 +70,13 @@ function AccountTable({ data }: { data: CompanionPageData }) {
   );
 }
 
-/** Each character's own: characters across, companions down. */
+/**
+ * Each character's own: characters down, recruited companions across.
+ * A roster is far longer than the list of companions, so this way round
+ * the grid fits its panel at any width instead of scrolling sideways.
+ */
 function CharacterGrid({ data }: { data: CompanionPageData }) {
   const { guide, characters } = data;
-  const rows = guide.companions.filter((c) => c.owned || c.characters.some((r) => r.introQuestDone));
   if (!data.hasCharacterRows) {
     return (
       <p className={`${PANEL} px-4 py-3 ${NOTE}`}>
@@ -82,52 +85,56 @@ function CharacterGrid({ data }: { data: CompanionPageData }) {
       </p>
     );
   }
+  const companions = guide.companions.filter((c) => c.owned || c.characters.some((r) => r.introQuestDone));
+  const saved = characters.filter((ch) => companions.some((c) => c.characters.some((r) => r.characterId === ch.id && (r.introQuestDone != null || r.rapport))));
+  const waiting = characters.length - saved.length;
   return (
-    <div className={`${PANEL} overflow-x-auto`}>
-      <table className={TABLE.className} data-crosshair>
-        <caption className="sr-only">Recruited and rapport, per character</caption>
-        <thead className={TABLE.headClassName}>
-          <tr className={TABLE.headRowClassName}>
-            <th scope="col">Companion</th>
-            {characters.map((ch) => (
-              <th key={ch.id} scope="col" className="whitespace-nowrap text-center">
-                <Link href={`/characters/${encodeURIComponent(ch.id)}`} className="hover:text-accent">{ch.name}</Link>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((c) => (
-            <tr key={c.collectibleId} className={TABLE.bodyRowClassName}>
-              <td className="whitespace-nowrap">
-                <Link href={`/companions/${c.collectibleId}`} className="text-fg hover:text-accent">{c.name}</Link>
-              </td>
-              {characters.map((ch) => {
-                const own = c.characters.find((r) => r.characterId === ch.id);
-                const title = own
-                  ? [own.rapport ? `Rapport: ${own.rapport}${own.rapportValue != null ? ` (${own.rapportValue})` : ""}` : null, own.rapportDescription, own.seenAt ? `Seen out ${timeAgo(own.seenAt)}` : null]
-                      .filter(Boolean)
-                      .join("\n") || undefined
-                  : undefined;
-                return (
-                  <td key={ch.id} className="text-center" title={title}>
-                    {!own || own.introQuestDone == null && !own.rapport ? (
-                      <span className="text-fg-subtle" title="Not saved for this character yet">·</span>
-                    ) : own.rapport ? (
-                      <span className="text-fg">{own.rapport}</span>
-                    ) : own.introQuestDone ? (
-                      <Check className="mx-auto h-4 w-4 text-emerald-500" aria-label="Recruited; rapport not seen yet" />
-                    ) : (
-                      <Minus className="mx-auto h-4 w-4 text-fg-subtle" aria-label="Introductory quest not done" />
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className={`${PANEL} overflow-x-auto`}>
+        <SortableTable
+          {...TABLE}
+          crosshair
+          caption="Recruited and rapport, per character"
+          columns={[
+            { label: "Character" },
+            ...companions.map((c) => ({ label: c.name, title: `Sort by ${c.name}: rapport, then recruited`, className: "text-center", cellClassName: "text-center" })),
+          ]}
+          rows={saved.map((ch) => {
+            const own = companions.map((c) => c.characters.find((r) => r.characterId === ch.id) ?? null);
+            return {
+              key: ch.id,
+              sort: [ch.name, ...own.map((r) => (!r ? null : r.rapportValue != null ? -100000 - r.rapportValue : r.introQuestDone ? 0 : 1))],
+              cells: [
+                <Link key="c" href={`/characters/${encodeURIComponent(ch.id)}`} className="whitespace-nowrap text-fg hover:text-accent">{ch.name}</Link>,
+                ...own.map((r, i) => {
+                  const title = r
+                    ? [r.rapport ? `Rapport: ${r.rapport}${r.rapportValue != null ? ` (${r.rapportValue})` : ""}` : null, r.rapportDescription, r.seenAt ? `Seen out ${timeAgo(r.seenAt)}` : null].filter(Boolean).join("\n") || undefined
+                    : undefined;
+                  return (
+                    <span key={companions[i].collectibleId} title={title}>
+                      {!r || (r.introQuestDone == null && !r.rapport) ? (
+                        <span className="text-fg-subtle">·</span>
+                      ) : r.rapport ? (
+                        <span className="text-fg">{r.rapport}</span>
+                      ) : r.introQuestDone ? (
+                        <Check className="mx-auto h-4 w-4 text-emerald-500" aria-label="Recruited; rapport not seen yet" />
+                      ) : (
+                        <Minus className="mx-auto h-4 w-4 text-fg-subtle" aria-label="Introductory quest not done" />
+                      )}
+                    </span>
+                  );
+                }),
+              ],
+            };
+          })}
+        />
+      </div>
+      {waiting > 0 ? (
+        <p className="mt-2 text-[12px] text-fg-subtle">
+          {waiting} more {waiting === 1 ? "character appears" : "characters appear"} here after logging in once with Snapshot 0.9.51 or newer.
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -167,11 +174,11 @@ export function CompanionShared({ c, maxLevel }: { c: CompanionProfile; maxLevel
           {c.gear.length > 0 ? (
             <div>
               <p className="text-[12px] text-fg-subtle">Gear{c.outfit ? ` · outfit: ${c.outfit}` : ""}</p>
-              <ul className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-1 text-[13px] 2xl:grid-cols-2">
+              <ul className="mt-1.5 space-y-1 text-[13px]">
                 {c.gear.map((g) => (
                   <li key={g.slot} className="flex items-baseline gap-2">
                     <span className="w-20 shrink-0 text-fg-subtle">{g.slot}</span>
-                    <span className="min-w-0 truncate" style={{ color: qualityColor(g.quality, "var(--fg)") }} title={g.name}>{g.name}</span>
+                    <span className="min-w-0" style={{ color: qualityColor(g.quality, "var(--fg)") }}>{g.name}</span>
                     {g.trait ? <span className="shrink-0 text-fg-subtle">{g.trait}</span> : null}
                   </li>
                 ))}
@@ -211,31 +218,32 @@ export function CompanionOwn({ c, data }: { c: CompanionProfile; data: Companion
               { label: "Character" },
               { label: "Recruited", title: "The introductory quest, done on this character" },
               { label: "Rapport", title: "Sort by rapport" },
-              { label: "Costume" },
-              { label: "Mount" },
-              { label: "Seen out", num: true, className: "text-right", cellClassName: "text-right text-fg-subtle" },
+              { label: "Seen out", num: true, className: "text-right", cellClassName: "text-right whitespace-nowrap text-fg-subtle" },
             ]}
             rows={ownOrder(c.characters).map((r) => ({
               key: r.characterId,
-              sort: [r.character, r.introQuestDone == null ? null : r.introQuestDone ? 0 : 1, r.rapportValue, r.costume, r.mount, r.seenAt == null ? null : -r.seenAt],
+              sort: [r.character, r.introQuestDone == null ? null : r.introQuestDone ? 0 : 1, r.rapportValue == null ? null : -r.rapportValue, r.seenAt == null ? null : -r.seenAt],
               cells: [
-                <Link key="c" href={`/characters/${encodeURIComponent(r.characterId)}`} className="whitespace-nowrap text-fg hover:text-accent">{r.character}</Link>,
-                r.introQuestDone == null ? <span key="q" className="text-fg-subtle">–</span> : r.introQuestDone ? <span key="q" className="text-fg">Yes</span> : <span key="q" className="text-fg-muted">Not yet</span>,
+                <span key="c" className="block">
+                  <Link href={`/characters/${encodeURIComponent(r.characterId)}`} className="text-fg hover:text-accent">{r.character}</Link>
+                  {r.costume || r.mount ? (
+                    <span className="block text-[12px] text-fg-subtle">{[r.costume ? `Costume: ${r.costume}` : null, r.mount ? `Mount: ${r.mount}` : null].filter(Boolean).join(" · ")}</span>
+                  ) : null}
+                </span>,
+                r.introQuestDone == null ? <span key="q" className="text-fg-subtle">–</span> : r.introQuestDone ? <span key="q" className="text-fg">Yes</span> : <span key="q" className="whitespace-nowrap text-fg-muted">Not yet</span>,
                 r.rapport ? (
-                  <span key="r" className="inline-flex min-w-24 flex-col gap-1 whitespace-nowrap" title={r.rapportDescription ?? undefined}>
+                  <span key="r" className="inline-flex w-28 flex-col gap-1 whitespace-nowrap" title={r.rapportDescription ?? undefined}>
                     <span>{r.rapport}{r.rapportValue != null ? <span className="ml-1.5 tabular-nums text-fg-subtle">{r.rapportValue}</span> : null}</span>
                     {r.rapportValue != null && min != null && max != null ? <Meter className="h-1" value={r.rapportValue - min} max={max - min} label="Rapport" /> : null}
                   </span>
                 ) : <span key="r" className="text-fg-subtle">–</span>,
-                <span key="co" className="text-fg-muted">{r.costume ?? "–"}</span>,
-                <span key="m" className="text-fg-muted">{r.mount ?? "–"}</span>,
                 r.seenAt ? <Seen key="s" at={r.seenAt} /> : <span key="s">–</span>,
               ],
             }))}
           />
         </div>
       )}
-      <p className="mt-2 text-[12px] text-fg-subtle">Rapport, costume and mount are read while the companion is out on that character, so each dates from that save.</p>
+      <p className="mt-2 text-[12px] text-fg-subtle">Rapport, and any costume or mount given to them, are read while the companion is out on that character, so each dates from that save.</p>
     </div>
   );
 }
