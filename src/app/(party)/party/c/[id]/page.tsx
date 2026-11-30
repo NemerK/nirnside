@@ -1,3 +1,4 @@
+import { carriedAmount } from "@/lib/game/currencies";
 import { countDown } from "@/lib/game/addons";
 import { idleSlots as idleSlots_ } from "@/lib/game/research";
 import { readCharacter } from "@/lib/game/understand";
@@ -192,6 +193,7 @@ export default async function CharacterSheet({ params }: PageProps<"/party/c/[id
           {known ? stat("Gold", formatNumber(c.gold ?? 0), "text-gold") : null}
           {known && (c.alliancePoints ?? 0) > 0 ? stat("Alliance Points", formatNumber(c.alliancePoints ?? 0)) : null}
           {known && (c.telVar ?? 0) > 0 ? stat("Tel Var", formatNumber(c.telVar ?? 0)) : null}
+          {(carriedAmount(c, "writVouchers") ?? 0) > 0 ? stat("Writ Vouchers", formatNumber(carriedAmount(c, "writVouchers") ?? 0)) : null}
         </dl>
       </header>
 

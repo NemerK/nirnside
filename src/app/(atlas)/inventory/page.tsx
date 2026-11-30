@@ -4,7 +4,19 @@ import { setHref } from "@/lib/db/catalog-queries";
 import { loadSetHover } from "@/lib/catalog/hover-sets";
 import { withResolvedSet, type SetBrief } from "@/lib/catalog/set-brief";
 import { hrefForMythicOrSet } from "@/lib/collections/mythic-links";
-import { accountAlliancePoints, goldBreakdown } from "@/lib/snapshot/roster";
+import { accountWallet } from "@/lib/snapshot/roster";
+import { carriedAmount } from "@/lib/game/currencies";
+
+/** What the character picked in the owner filter carries. */
+type OwnerWallet = {
+  name: string;
+  gold: number;
+  telVar: number;
+  alliancePoints: number;
+  /** Null until a save of this character reads its vouchers (Snapshot 0.9.53+). */
+  writVouchers: number | null;
+  lastSeen: number | null;
+};
 import { InventoryFilters } from "@/components/inventory-filters";
 import { InventoryTable } from "@/components/inventory-table";
 import { CurrencyTable } from "@/components/currency-table";
@@ -48,13 +60,7 @@ export default async function InventoryPage({
     traits: [],
     owners: [],
   };
-  let ownerWallet: {
-    name: string;
-    gold: number;
-    telVar: number;
-    alliancePoints: number;
-    lastSeen: number | null;
-  } | null = null;
+  let ownerWallet: OwnerWallet | null = null;
   const hover = loadSetHover();
   setBriefs = hover.briefs;
   try {
@@ -80,9 +86,10 @@ export default async function InventoryPage({
       if (owner) {
         ownerWallet = {
           name: owner.name,
-          gold: owner.gold ?? 0,
-          telVar: owner.telVar ?? 0,
-          alliancePoints: owner.alliancePoints ?? 0,
+          gold: carriedAmount(owner, "gold") ?? 0,
+          telVar: carriedAmount(owner, "telVar") ?? 0,
+          alliancePoints: carriedAmount(owner, "alliancePoints") ?? 0,
+          writVouchers: carriedAmount(owner, "writVouchers"),
           lastSeen: owner.lastSeen,
         };
       }
@@ -157,13 +164,7 @@ function ItemsBody({
   items: ReturnType<typeof getItems>;
   mythics: NonNullable<ReturnType<typeof getAccount>>["mythics"];
   setBriefs: SetBrief[];
-  ownerWallet: {
-    name: string;
-    gold: number;
-    telVar: number;
-    alliancePoints: number;
-    lastSeen: number | null;
-  } | null;
+  ownerWallet: OwnerWallet | null;
   totalStacks: number;
   totalCount: number;
 }) {
@@ -185,6 +186,10 @@ function ItemsBody({
             <span className="text-emerald-400">
               {ownerWallet.lastSeen ? formatNumber(ownerWallet.alliancePoints) : "—"}
               <span className="ml-1 text-xs uppercase tracking-wider text-fg-subtle">AP</span>
+            </span>
+            <span className="text-emerald-300" title={ownerWallet.writVouchers == null ? "Saved at this character's next logout (Snapshot 0.9.53)" : undefined}>
+              {ownerWallet.writVouchers != null ? formatNumber(ownerWallet.writVouchers) : "—"}
+              <span className="ml-1 text-xs uppercase tracking-wider text-fg-subtle">Writ Vouchers</span>
             </span>
           </span>
         </Card>
@@ -209,30 +214,16 @@ function ItemsBody({
 
 function CurrencyView() {
   let characters: ReturnType<typeof getCharacters> = [];
-  let bankGold = 0;
-  let gold = goldBreakdown({ characters: [] });
-  let currencies: Record<string, number> = {};
+  let account: ReturnType<typeof getAccount> = null;
   try {
     characters = getCharacters();
-    const account = getAccount();
-    bankGold = account?.currencies?.bankGold ?? 0;
-    currencies = {
-      ...(account?.currencies ?? {}),
-      alliancePoints: accountAlliancePoints({
-        characters,
-        legacyAlliancePoints: account?.currencies?.alliancePoints,
-      }),
-    };
-    gold = goldBreakdown({
-      characters,
-      bankGold,
-      legacyGold: account?.gold,
-    });
+    account = getAccount();
   } catch {
     characters = [];
   }
+  const wallet = accountWallet(characters, account);
 
-  if (characters.length === 0 && gold.total === 0) {
+  if (characters.length === 0 && wallet.gold.total === 0) {
     return (
       <EmptyState title="No currencies yet" icon={<Coins className="h-8 w-8" />}>
         Import a snapshot to see gold, Tel Var, and account currencies.
@@ -240,7 +231,7 @@ function CurrencyView() {
     );
   }
 
-  return <CurrencyTable characters={characters} bankGold={bankGold} gold={gold} currencies={currencies} />;
+  return <CurrencyTable characters={characters} wallet={wallet} currencies={account?.currencies ?? {}} />;
 }
 
 function str(v: string | string[] | undefined): string | undefined {

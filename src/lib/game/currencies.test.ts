@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { canonicalizeCurrencies, characterWalletBreakdown, dashboardWallet, walletEntries } from "./currencies";
+import { canonicalizeCurrencies, carriedAmount, carriedTotals, walletEntries, withCarriedTotals } from "./currencies";
 
 describe("walletEntries", () => {
   it("keeps in-game order and always shows AP / transmutes / keys / writs", () => {
@@ -54,29 +54,9 @@ describe("walletEntries", () => {
     assert.ok(rows.some((r) => r.key === "alliancePoints"));
   });
 
-  it("lists gold, Tel Var, and every account currency on the home dashboard", () => {
-    const rows = dashboardWallet({
-      gold: 4218764,
-      telVar: 15230,
-      currencies: { alliancePoints: 402118, writVouchers: 0 },
-    });
-    assert.equal(rows[0]?.key, "gold");
-    assert.equal(rows[0]?.amount, 4218764);
-    assert.equal(rows[1]?.key, "telVar");
-    assert.ok(rows.some((r) => r.key === "crowns" && r.amount === 0));
-    assert.ok(rows.some((r) => r.key === "alliancePoints" && r.amount === 402118));
-    assert.ok(rows.some((r) => r.key === "writVouchers" && r.amount === 0));
-    assert.equal(
-      rows.some((r) => r.key === "bankGold"),
-      false,
-    );
-  });
-
   it("folds singular leftover keys into the stable wallet rows", () => {
-    const rows = dashboardWallet({
-      gold: 1,
-      telVar: 2,
-      currencies: {
+    const rows = walletEntries(
+      {
         alliancePoints: 0,
         alliancePoint: 0,
         crowns: 2295,
@@ -90,7 +70,8 @@ describe("walletEntries", () => {
         transmuteCrystals: 506,
         transmuteCrystal: 506,
       },
-    });
+      { includeZero: true },
+    );
     const keys = rows.map((r) => r.key);
     assert.equal(keys.filter((k) => k === "crowns" || k === "crown").length, 1);
     assert.equal(rows.find((r) => r.key === "crowns")?.amount, 2295);
@@ -122,32 +103,45 @@ describe("walletEntries", () => {
     assert.equal("archivalFortune" in folded, false);
   });
 
-  it("builds a per-character hover list and keeps bank last", () => {
-    const rows = characterWalletBreakdown(
+  it("lists every character largest first, unknown ones after, and the bank last", () => {
+    const totals = carriedTotals(
       [
         { name: "B", lastSeen: 1, gold: 10 },
         { name: "A", lastSeen: 1, gold: 50 },
         { name: "C", lastSeen: null, gold: 0 },
       ],
-      "gold",
-      [{ name: "Bank", amount: 500 }],
+      { gold: 500 },
     );
-    assert.deepEqual(
-      rows.map((r) => r.name),
-      ["A", "B", "C", "Bank"],
-    );
-    assert.equal(rows[0]?.amount, 50);
-    assert.equal(rows[2]?.amount, null);
-    assert.equal(rows[3]?.amount, 500);
+    assert.deepEqual(totals.gold.lines, [
+      { name: "A", amount: 50 },
+      { name: "B", amount: 10 },
+      { name: "C", amount: null },
+      { name: "Bank", amount: 500 },
+    ]);
+    assert.deepEqual([totals.gold.wallets, totals.gold.bank, totals.gold.total, totals.gold.unread], [60, 500, 560, 1]);
+  });
 
-    const wallet = dashboardWallet({
-      gold: 1,
-      telVar: 2,
-      currencies: { alliancePoints: 3 },
-      breakdowns: { gold: rows, alliancePoints: [{ name: "A", amount: 3 }] },
-    });
-    assert.equal(wallet.find((r) => r.key === "gold")?.breakdown?.length, 4);
-    assert.equal(wallet.find((r) => r.key === "alliancePoints")?.breakdown?.[0]?.amount, 3);
-    assert.match(wallet.find((r) => r.key === "crowns")?.sharedNote ?? "", /Account-wide/);
+  it("reads a character's vouchers from its wallet, and calls them unknown on an older save", () => {
+    assert.equal(carriedAmount({ name: "New", lastSeen: 1, wallet: { writVouchers: 320 } }, "writVouchers"), 320);
+    assert.equal(carriedAmount({ name: "Old", lastSeen: 1 }, "writVouchers"), null);
+    assert.equal(carriedAmount({ name: "Old", lastSeen: 1, alliancePoints: 77 }, "alliancePoints"), 77);
+    assert.equal(carriedAmount({ name: "Never", lastSeen: null, gold: 5 }, "gold"), null);
+    // The wallet wins over the older single fields.
+    assert.equal(carriedAmount({ name: "Both", lastSeen: 1, alliancePoints: 1, wallet: { alliancePoints: 2 } }, "alliancePoints"), 2);
+  });
+
+  it("a currency no character or bank reports falls back to the older account figure, marked as such", () => {
+    const totals = carriedTotals([{ name: "Old", lastSeen: 1 }], null, { writVouchers: 6640, bankGold: 0 });
+    assert.deepEqual([totals.writVouchers.total, totals.writVouchers.legacy, totals.writVouchers.unread], [6640, true, 1]);
+    assert.equal(totals.writVouchers.bank, null);
+    assert.equal(totals.gold.bank, 0);
+  });
+
+  it("totals replace the carried keys in a wallet record, and the account-only list leaves them out", () => {
+    const totals = carriedTotals([{ name: "A", lastSeen: 1, wallet: { alliancePoints: 10, writVouchers: 5 } }], { alliancePoints: 90, writVouchers: 95 });
+    const wallet = withCarriedTotals({ writVouchers: 0, crowns: 7 }, totals);
+    assert.deepEqual([wallet.alliancePoints, wallet.writVouchers, wallet.crowns], [100, 100, 7]);
+    assert.deepEqual(walletEntries(wallet).map((r) => r.key), ["alliancePoints", "crowns", "transmuteCrystals", "undauntedKeys", "writVouchers"]);
+    assert.deepEqual(walletEntries(wallet, { accountOnly: true }).map((r) => r.key), ["crowns", "transmuteCrystals", "undauntedKeys"]);
   });
 });

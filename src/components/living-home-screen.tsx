@@ -7,7 +7,7 @@ import { profileMedia } from "@/lib/db/profile";
 import { profileImageUrl } from "@/lib/profile/media";
 import { livingHome, withGuilds } from "@/lib/home/living";
 import { lineCap } from "@/lib/db/game-knowledge";
-import { accountAlliancePoints, accountTelVar, goldBreakdown, liveCharacters } from "@/lib/snapshot/roster";
+import { accountWallet, liveCharacters } from "@/lib/snapshot/roster";
 
 /** The account home: one character as the profile, built from the local snapshot. */
 export function LivingHomeScreen() {
@@ -20,11 +20,7 @@ export function LivingHomeScreen() {
     livingHome(characters, houses, lineCap),
     (account.guilds ?? []).map((guild) => ({ name: guild.name, rank: guild.rank, trader: guild.trader })),
   );
-  const gold = goldBreakdown({
-    characters,
-    bankGold: account.currencies?.bankGold ?? 0,
-    legacyGold: account.gold,
-  });
+  const carried = accountWallet(characters, account);
   const wallet = canonicalizeCurrencies(account.currencies);
   const pictures = safe(() => profileMedia()) ?? { avatar: null, banner: null };
   const iconByClass: Record<string, string> = {};
@@ -48,10 +44,10 @@ export function LivingHomeScreen() {
       portraitUrl={pictures.avatar != null ? profileImageUrl("avatar", pictures.avatar) : null}
       bannerUrl={pictures.banner != null ? profileImageUrl("banner", pictures.banner) : null}
       currencies={{
-        gold: gold.total,
-        telVar: accountTelVar({ characters, legacyTelVar: account.currencies?.telVar }),
-        alliancePoints: accountAlliancePoints({ characters, legacyAlliancePoints: account.currencies?.alliancePoints }),
-        writVouchers: wallet.writVouchers ?? 0,
+        gold: carried.gold.total,
+        telVar: carried.telVar.total,
+        alliancePoints: carried.alliancePoints.total,
+        writVouchers: carried.writVouchers.total,
         transmuteCrystals: wallet.transmuteCrystals ?? 0,
         undauntedKeys: wallet.undauntedKeys ?? 0,
       }}

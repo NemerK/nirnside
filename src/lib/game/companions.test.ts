@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keepsakeFor, keepsakeText, readCompanionGuide } from "./companions";
+import { assignKeepsakes, keepsakeFor, keepsakeText, readCompanionGuide } from "./companions";
 
 const catalog = [
   { collectibleId: 9001, name: "Bastian Hallix", race: "Imperial", hint: "Complete the quest Competition and Contracts.", perk: { abilityId: 1, name: "Bastian's Insight" }, introQuest: { questId: 6667, name: "Competition and Contracts", zone: "Blackwood" } },
@@ -73,4 +73,48 @@ test("a keepsake's text splits into what it grants and its story", () => {
   });
   assert.deepEqual(keepsakeText("Just a story."), { grants: null, story: "Just a story." });
   assert.deepEqual(keepsakeText(null), { grants: null, story: null });
+});
+
+test("with no catalog scan, the save's own perks still match every keepsake", () => {
+  const guide = readCompanionGuide({
+    catalog: [],
+    account: [
+      { collectibleId: 1, name: "Zerith-var", owned: true, perk: { abilityId: 219638, name: "Zerith's Guidance" } },
+      { collectibleId: 2, name: "Sharp-as-Night", owned: true },
+      { collectibleId: 3, name: "Bastian Hallix", owned: true },
+    ],
+    keepsakes: [
+      { collectibleId: 10, name: "Ja'kh's Bell of Bounty", description: 'A jade bell.\n\nPermanently grants the passive "Zerith\'s Guidance" to the bearer.', unlocked: true },
+      { collectibleId: 11, name: "Sharp's Handmade Fishing Lure", unlocked: true },
+      { collectibleId: 12, name: "Bastian's Julianos Medallion", unlocked: true },
+    ],
+    characters: [],
+  });
+  assert.deepEqual(guide.companions.map((c) => [c.name, c.keepsake?.collectibleId, c.perk?.name ?? null]), [
+    ["Bastian Hallix", 12, null],
+    ["Sharp-as-Night", 11, null],
+    ["Zerith-var", 10, "Zerith's Guidance"],
+  ]);
+  assert.deepEqual(guide.looseKeepsakes, []);
+});
+
+test("the surest match is settled first, and an id tie beats any wording", () => {
+  // The idol's story names Bastian, but it quotes Mirri's perk: Mirri gets it, Bastian keeps his own.
+  const idol = { collectibleId: 1, name: "Old Idol", description: 'Bastian found it.\n\nPermanently grants the passive "Mirri\'s Expertise" to the bearer.' };
+  const medal = { collectibleId: 2, name: "Bastian's Medallion" };
+  const byId = { collectibleId: 3, name: "Plain Trinket", referenceId: 777 };
+  const got = assignKeepsakes(
+    [
+      { id: 100, name: "Bastian Hallix" },
+      { id: 200, name: "Mirri Elendis", perk: { abilityId: 5, name: "Mirri's Expertise" } },
+      { id: 300, name: "Ember", perk: { abilityId: 777, name: "Ember's Intuition" } },
+    ],
+    [idol, medal, byId],
+  );
+  assert.deepEqual([got.get(100)?.collectibleId, got.get(200)?.collectibleId, got.get(300)?.collectibleId], [2, 1, 3]);
+});
+
+test("a hyphenated name's first part only counts in the possessive", () => {
+  assert.equal(keepsakeFor({ name: "Sharp-as-Night" }, [{ collectibleId: 1, name: "A Sharp Knife" }]), null);
+  assert.equal(keepsakeFor({ name: "Sharp-as-Night" }, [{ collectibleId: 1, name: "Sharp's Handmade Fishing Lure" }])?.collectibleId, 1);
 });

@@ -28,6 +28,7 @@ export type AccountMeta = Pick<
   | "keepsakes"
   | "collectibles"
   | "crownCrates"
+  | "bankCurrencies"
   | "bankSpace"
   | "rules"
 >;
@@ -115,6 +116,20 @@ function flag(value: unknown): boolean {
   return value === true || value === 1 || value === "1";
 }
 
+/** A character's saved wallet (currency key to amount), or null when the save has none. */
+function walletOf(json: string | null): Record<string, number> | null {
+  if (!json) return null;
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const out: Record<string, number> = {};
+    for (const [key, value] of Object.entries(parsed)) if (typeof value === "number" && Number.isFinite(value)) out[key] = Math.trunc(value);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 function intOr(value: unknown, fallback = 0): number {
   const n = typeof value === "number" ? value : Number(value);
   return Number.isFinite(n) ? Math.trunc(n) : fallback;
@@ -133,6 +148,7 @@ const loadRoster = cache(function loadRoster(): Character[] {
         `SELECT id, name, class, race, alliance, level, championPoints,
                 isVampire, vampireStage, isWerewolf, lastSeen,
                 gold, telVar, alliancePoints, classMastery, archivedAt, gender, mundus,
+                json_extract(json, '$.wallet') AS wallet,
                 lines AS skillLines
          FROM characters
          ORDER BY sortOrder ASC`,
@@ -152,6 +168,7 @@ const loadRoster = cache(function loadRoster(): Character[] {
       gold: number | null;
       telVar: number | null;
       alliancePoints: number | null;
+      wallet: string | null;
       classMastery: number | null;
       archivedAt: number | null;
       gender: string | null;
@@ -213,6 +230,7 @@ const loadRoster = cache(function loadRoster(): Character[] {
         gold: intOr(row.gold),
         telVar: intOr(row.telVar),
         alliancePoints: intOr(row.alliancePoints),
+        wallet: walletOf(row.wallet),
         dailies: null,
         archivedAt: archivedAt && archivedAt > 0 ? archivedAt : null,
       } satisfies Character;

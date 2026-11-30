@@ -27,8 +27,11 @@
  * collectibles the game marks `SPECIALIZED_COLLECTIBLE_TYPE_KEEPSAKE`;
  * each grants its companion's non-combat perk without the companion out
  * (UESP Online:Rapport, "Companion Perk (and Keepsake effect)"; ESO-Hub companion guide). The API has no link
- * from a keepsake to its companion, so `keepsakeFor` matches on the
- * game's own text and leaves a keepsake unmatched rather than guess.
+ * from a keepsake to its companion, so `keepsakeMatch` goes by the surest
+ * thing the game says (the perk's ability id if the keepsake carries it,
+ * then the perk quoted in its description, then the companion's name) and
+ * leaves a keepsake unmatched rather than guess. The perk comes from the
+ * save for every companion (addon 0.9.53+), so this needs no catalog scan.
  *
  * A companion's details (race, perk, recruiting quest, where the game
  * says it comes from) are the Catalog addon's reading of
@@ -150,6 +153,8 @@ export interface KeepsakeInput {
   icon?: string | null;
   unlocked?: boolean | null;
   achievement?: string | null;
+  /** GetCollectibleReferenceId, when the save carries it. */
+  referenceId?: number | null;
 }
 
 export interface CompanionSkillLineInput {
@@ -172,6 +177,8 @@ export interface CompanionSkillLineInput {
 export interface AccountCompanionInput extends CompanionInput {
   collectibleId: number;
   owned?: boolean | null;
+  /** The perk as the save reads it (addon 0.9.53+); the catalog's wins when both exist. */
+  perk?: { abilityId: number; name?: string | null; description?: string | null; icon?: string | null } | null;
   xp?: number | null;
   xpForLevel?: number | null;
   skillLines?: readonly CompanionSkillLineInput[];
@@ -247,30 +254,74 @@ export function companionShortName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
+/** How sure a keepsake's match to a companion is; lower is surer. */
+type KeepsakeMatch = 1 | 2 | 3 | 4;
+
+const escapeRegExp = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const keepsakeWords = (k: KeepsakeInput) => [k.name, k.description, k.hint, k.achievement].filter(Boolean).join(" \n ").toLowerCase();
+
 /**
- * The keepsake that belongs to a companion, matched on the game's text:
- * the keepsake's name, description, hint or achievement names the
- * companion, or its description names the companion's perk. Null when
- * nothing says so.
+ * How a keepsake names a companion, surest first:
+ *  1. the game ties it to the perk's ability id (`referenceId`);
+ *  2. its description quotes the perk: Permanently grants the passive "<perk>" to the bearer;
+ *  3. its text has the companion's name as a word ("Bastian");
+ *  4. its text has a part of a hyphenated name in the possessive ("Sharp's" of Sharp-as-Night).
+ * Null when nothing says so.
+ */
+function keepsakeMatch(
+  companion: { name: string; perk?: { abilityId?: number | null; name?: string | null } | null },
+  k: KeepsakeInput,
+): KeepsakeMatch | null {
+  const perkId = companion.perk?.abilityId;
+  if (perkId != null && perkId > 0 && k.referenceId === perkId) return 1;
+  const perk = said(companion.perk?.name)?.toLowerCase() ?? null;
+  if (perk && (k.description ?? "").toLowerCase().includes(`"${perk}"`)) return 2;
+  const words = keepsakeWords(k);
+  const short = companionShortName(companion.name).toLowerCase();
+  if (short.length >= 3 && new RegExp(`(^|[^a-z])${escapeRegExp(short)}([^a-z]|$)`).test(words)) return 3;
+  const part = short.split("-")[0] ?? "";
+  if (part !== short && part.length >= 4 && new RegExp(`(^|[^a-z])${escapeRegExp(part)}'s([^a-z]|$)`).test(words)) return 4;
+  return null;
+}
+
+/**
+ * The keepsake that belongs to a companion, by the surest thing the game
+ * says (see `keepsakeMatch`). Null when nothing names the companion.
  */
 export function keepsakeFor(
-  companion: { name: string; perk?: { name?: string | null } | null },
+  companion: { name: string; perk?: { abilityId?: number | null; name?: string | null } | null },
   keepsakes: readonly KeepsakeInput[],
 ): KeepsakeInput | null {
-  const short = companionShortName(companion.name).toLowerCase();
-  const perk = said(companion.perk?.name)?.toLowerCase() ?? null;
-  // The game's own sentence on a keepsake: Permanently grants the passive "<perk>" to the bearer.
-  if (perk) {
-    const quoted = keepsakes.find((k) => (k.description ?? "").toLowerCase().includes(`"${perk}"`));
-    if (quoted) return quoted;
+  let best: { k: KeepsakeInput; rank: KeepsakeMatch } | null = null;
+  for (const k of keepsakes) {
+    const rank = keepsakeMatch(companion, k);
+    if (rank != null && (!best || rank < best.rank)) best = { k, rank };
   }
-  const textOf = (k: KeepsakeInput) => [k.name, k.description, k.hint, k.achievement].filter(Boolean).join(" \n ").toLowerCase();
-  if (short.length >= 3) {
-    const byName = keepsakes.find((k) => new RegExp(`(^|[^a-z])${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(textOf(k)));
-    if (byName) return byName;
+  return best?.k ?? null;
+}
+
+/**
+ * Every companion's keepsake at once. The surest matches are settled
+ * first, so a keepsake that quotes one companion's perk is never taken by
+ * another whose name merely appears in its story.
+ */
+export function assignKeepsakes(
+  companions: readonly { id: number; name: string; perk?: { abilityId?: number | null; name?: string | null } | null }[],
+  keepsakes: readonly KeepsakeInput[],
+): Map<number, KeepsakeInput> {
+  const out = new Map<number, KeepsakeInput>();
+  const taken = new Set<number>();
+  for (const rank of [1, 2, 3, 4] as const) {
+    for (const c of companions) {
+      if (out.has(c.id)) continue;
+      const k = keepsakes.find((x) => !taken.has(x.collectibleId) && keepsakeMatch(c, x) === rank);
+      if (k) {
+        out.set(c.id, k);
+        taken.add(k.collectibleId);
+      }
+    }
   }
-  if (perk) return keepsakes.find((k) => textOf(k).includes(perk)) ?? null;
-  return null;
+  return out;
 }
 
 /**
@@ -309,15 +360,18 @@ export function readCompanionGuide(input: CompanionGuideInput): CompanionGuide {
   const accountById = new Map(input.account.map((a) => [a.collectibleId, a]));
   const factById = new Map(input.catalog.map((f) => [f.collectibleId, f]));
   const ids = [...new Set([...input.catalog.map((f) => f.collectibleId), ...input.account.map((a) => a.collectibleId)])];
-  const used = new Set<number>();
+  const perkOf = (id: number) => factById.get(id)?.perk ?? accountById.get(id)?.perk ?? null;
+  const nameOf = (id: number) => factById.get(id)?.name ?? accountById.get(id)?.name ?? "Companion";
+  const keepsakeOf = assignKeepsakes(ids.map((id) => ({ id, name: nameOf(id), perk: perkOf(id) })), input.keepsakes);
+  const used = new Set([...keepsakeOf.values()].map((k) => k.collectibleId));
 
   const companions = ids.map((id): CompanionProfile => {
     const fact = factById.get(id);
     const mine = accountById.get(id);
     const name = fact?.name ?? mine?.name ?? "Companion";
     const reading = readCompanion({ name, level: mine?.level, icon: mine?.icon, seenAt: mine?.seenAt }, maxLevel);
-    const keepsake = keepsakeFor({ name, perk: fact?.perk }, input.keepsakes.filter((k) => !used.has(k.collectibleId)));
-    if (keepsake) used.add(keepsake.collectibleId);
+    const keepsake = keepsakeOf.get(id) ?? null;
+    const perk = perkOf(id);
     const characters = input.characters.flatMap((c): CompanionOnCharacter[] => {
       const row = (c.companions ?? []).find((r) =>
         r.collectibleId != null ? r.collectibleId === id : r.name.toLowerCase() === name.toLowerCase(),
@@ -347,7 +401,7 @@ export function readCompanionGuide(input: CompanionGuideInput): CompanionGuide {
       source: said(fact?.hint),
       purchasable: fact?.purchasable === true,
       introQuest: fact?.introQuest ? { name: said(fact.introQuest.name), zone: said(fact.introQuest.zone) } : null,
-      perk: fact?.perk ? { name: said(fact.perk.name), description: said(fact.perk.description), icon: said(fact.perk.icon) } : null,
+      perk: perk ? { name: said(perk.name), description: said(perk.description), icon: said(perk.icon) } : null,
       theme: reading.theme,
       owned: mine?.owned === true,
       catalogued: !!fact,

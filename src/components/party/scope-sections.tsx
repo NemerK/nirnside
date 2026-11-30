@@ -32,7 +32,7 @@ import { loadSetHover } from "@/lib/catalog/hover-sets";
 import { withResolvedSet } from "@/lib/catalog/set-brief";
 import { hrefForMythicOrSet } from "@/lib/collections/mythic-links";
 import { tallyBagFilters } from "@/lib/game/item-category";
-import { accountAlliancePoints, goldBreakdown } from "@/lib/snapshot/roster";
+import { accountWallet } from "@/lib/snapshot/roster";
 import { classColor } from "@/lib/classes";
 import { formatNumber } from "@/lib/format";
 import { currentUnix, nextEsoResetAt, resetLabel } from "@/lib/game/daily-reset";
@@ -84,7 +84,6 @@ export function InventorySection({ sp }: { sp: Params }) {
   if (str(sp.view) === "currency") {
     const characters = roster();
     const account = safe(() => getAccount(), null);
-    const bankGold = account?.currencies?.bankGold ?? 0;
     return (
       <>
         <p className="mb-4 text-[14px]">
@@ -92,15 +91,7 @@ export function InventorySection({ sp }: { sp: Params }) {
             Back to items
           </Link>
         </p>
-        <CurrencyTable
-          characters={characters}
-          bankGold={bankGold}
-          gold={goldBreakdown({ characters, bankGold, legacyGold: account?.gold })}
-          currencies={{
-            ...(account?.currencies ?? {}),
-            alliancePoints: accountAlliancePoints({ characters, legacyAlliancePoints: account?.currencies?.alliancePoints }),
-          }}
-        />
+        <CurrencyTable characters={characters} wallet={accountWallet(characters, account)} currencies={account?.currencies ?? {}} />
       </>
     );
   }

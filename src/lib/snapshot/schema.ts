@@ -359,6 +359,8 @@ export const Keepsake = z.object({
   icon: z.string().nullable().optional(),
   category: z.string().nullable().optional(),
   unlocked: z.boolean().default(false),
+  /** GetCollectibleReferenceId, as the game gives it. Addon 0.9.53+. */
+  referenceId: z.number().int().nullable().optional().catch(null),
   achievementId: z.number().int().nonnegative().nullable().optional(),
   achievement: z.string().nullable().optional(),
 });
@@ -380,6 +382,17 @@ export const AccountCompanion = z.object({
   seenAt: z.number().int().nonnegative().nullable().optional(),
   /** Addon 0.9.51+: the game's companion id, and what the one out carried. */
   companionId: z.number().int().nonnegative().nullable().optional(),
+  /** The non-combat perk, known for every companion, out or not. Addon 0.9.53+. */
+  perk: z
+    .object({
+      abilityId: z.number().int().nonnegative(),
+      name: z.string().nullable().optional(),
+      description: z.string().nullable().optional(),
+      icon: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional()
+    .catch(null),
   xp: z.number().int().nonnegative().nullable().optional(),
   xpForLevel: z.number().int().nonnegative().nullable().optional(),
   skillLines: lenientArray(CompanionSkillLine).optional(),
@@ -812,6 +825,12 @@ export const Character = z.object({
   /** Alliance Points on this character. AP is character-bound in live ESO. */
   alliancePoints: z.number().int().nonnegative().default(0),
   /**
+   * Everything this character carries, by currency key: gold, Tel Var,
+   * Alliance Points, Writ Vouchers and whatever else the game keeps on the
+   * character (GetCurrencyPlayerStoredLocation). Addon 0.9.53+.
+   */
+  wallet: z.record(z.string(), z.number()).nullable().optional().catch(null),
+  /**
    * Random dungeon / writ / pledge state as of last logout. Null on older
    * snapshots and on roster stubs that have never logged in with the addon.
    * A malformed block degrades to null — it must never drop the character.
@@ -1009,6 +1028,8 @@ export const AccountSnapshot = z.object({
   companions: lenientArray(AccountCompanion).default([]),
   /** Companion keepsakes, unlocked or not. Addon 0.9.51+. */
   keepsakes: lenientArray(Keepsake).default([]),
+  /** What the bank holds, by currency key (CanCurrencyBeStoredInLocation). Addon 0.9.53+. */
+  bankCurrencies: z.record(z.string(), z.number()).nullable().optional().catch(null),
   /** Which collectibles are unlocked, by id (outfit styles are saved apart). Addon 0.9.52+. */
   collectibles: z
     .object({

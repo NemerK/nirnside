@@ -1,7 +1,7 @@
 import { getDb, getMeta } from "./index";
 import type { AccountSnapshot } from "../snapshot/schema";
-import { accountAlliancePoints, accountGold, accountTelVar, withoutDeletedCharacters } from "../snapshot/roster";
-import { canonicalizeCurrencies } from "../game/currencies";
+import { accountWallet, withoutDeletedCharacters } from "../snapshot/roster";
+import { withCarriedTotals } from "../game/currencies";
 import { collectedPieceKeys } from "../stickerbook/seen";
 import { seedStickerbookSeenIfNeeded } from "../stickerbook/seen-store";
 import {
@@ -65,7 +65,8 @@ export function importSnapshot(
     db.exec("DELETE FROM characters; DELETE FROM items; DELETE FROM stickerbook; DELETE FROM achievements;");
     db.prepare("DELETE FROM meta WHERE key = 'account'").run();
 
-    const rosterForGold = snap.characters;
+    // Gold, Tel Var, Alliance Points and Writ Vouchers: every character's own plus the bank's.
+    const wallet = accountWallet(snap.characters, { gold: snap.gold, currencies: snap.currencies, bankCurrencies: snap.bankCurrencies });
     forgetCharacters(deleted.map((c) => c.id));
     const setMeta = db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
     setMeta.run(
@@ -76,22 +77,13 @@ export function importSnapshot(
         apiVersion: snap.apiVersion,
         esoPlus: snap.esoPlus,
         lastSnapshot: snap.lastSnapshot,
-        gold: accountGold({
-          characters: rosterForGold,
-          bankGold: snap.currencies.bankGold,
-          legacyGold: snap.gold,
-        }),
-        currencies: {
-          ...canonicalizeCurrencies(snap.currencies),
-          telVar: accountTelVar({
-            characters: rosterForGold,
-            legacyTelVar: snap.currencies.telVar,
-          }),
-          alliancePoints: accountAlliancePoints({
-            characters: rosterForGold,
-            legacyAlliancePoints: snap.currencies.alliancePoints,
-          }),
-        },
+        gold: wallet.gold.total,
+        currencies: (() => {
+          const { gold: _gold, ...rest } = withCarriedTotals(snap.currencies, wallet);
+          void _gold;
+          return rest;
+        })(),
+        bankCurrencies: snap.bankCurrencies ?? null,
         guilds: snap.guilds,
         achievements: snap.achievements,
         completedAchievementIds,

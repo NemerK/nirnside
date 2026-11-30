@@ -1,3 +1,4 @@
+import { carriedAmount } from "@/lib/game/currencies";
 import { Droplet, Moon } from "lucide-react";
 import { Constellation } from "@/components/orrery/constellation";
 import { Figure, Ring } from "@/components/orrery/ui";
@@ -70,6 +71,7 @@ export default async function OrreryCharacterLayout({ children, params }: Layout
             )}
             {c.lastSeen != null ? <Figure label="gold" value={formatNumber(c.gold ?? 0)} tone="text-gold" size={32} /> : null}
             {c.lastSeen != null && (c.alliancePoints ?? 0) > 0 ? <Figure label="Alliance Points" value={formatNumber(c.alliancePoints ?? 0)} size={32} /> : null}
+            {(carriedAmount(c, "writVouchers") ?? 0) > 0 ? <Figure label="Writ Vouchers" value={formatNumber(carriedAmount(c, "writVouchers") ?? 0)} size={32} /> : null}
           </div>
         </header>
       ) : null}

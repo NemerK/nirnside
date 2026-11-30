@@ -20,7 +20,7 @@ const HEAD = "text-[15px] font-semibold text-fg";
 const NOTE = "text-[13px] text-fg-muted";
 
 function Seen({ at }: { at: number | null }) {
-  return at ? <span title={new Date(at * 1000).toLocaleString()}>{timeAgo(at)}</span> : <span className="text-fg-subtle">Not seen out yet</span>;
+  return at ? <span title={new Date(at * 1000).toLocaleString()}>{timeAgo(at)}</span> : <span className="text-fg-subtle" title="The game only reports a companion's level, skills and gear while they are summoned. Nothing has been saved with this one out yet.">Not read yet</span>;
 }
 
 function KeepsakeLine({ keepsake }: { keepsake: KeepsakeInput | null }) {
@@ -146,7 +146,7 @@ export function CompanionShared({ c, maxLevel }: { c: CompanionProfile; maxLevel
       <p className="text-[12px] text-fg-subtle">Shared by every character</p>
       {!known ? (
         <p className={`mt-2 ${NOTE}`}>
-          {c.owned ? "Level, skills and gear are read while this companion is out at a save. Summon them and log out or /reloadui once." : "Not recruited on this account."}
+          {c.owned ? "The game only reports level, skills and gear for the companion that is summoned when it saves. Summon this one, then log out or /reloadui." : "Not recruited on this account."}
         </p>
       ) : (
         <div className="mt-3 space-y-4">
@@ -250,6 +250,7 @@ export function CompanionOwn({ c, data }: { c: CompanionProfile; data: Companion
 
 export function CompanionsBoard({ data }: { data: CompanionPageData }) {
   const { guide } = data;
+  const unread = guide.companions.filter((c) => c.owned && c.level == null);
   if (guide.companions.length === 0) {
     return (
       <p className={`${PANEL} px-4 py-3 ${NOTE}`}>
@@ -269,11 +270,22 @@ export function CompanionsBoard({ data }: { data: CompanionPageData }) {
         </div>
         <AccountTable data={data} />
         {guide.looseKeepsakes.length > 0 ? (
-          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-            {guide.looseKeepsakes.map((k) => (
-              <li key={k.collectibleId}><KeepsakeLine keepsake={k} /></li>
-            ))}
-          </ul>
+          <div className="mt-2 text-[13px]">
+            <p className="text-[12px] text-fg-subtle">Keepsakes whose own text names no companion Nirnside knows, so they sit apart from the table:</p>
+            <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+              {guide.looseKeepsakes.map((k) => (
+                <li key={k.collectibleId}><KeepsakeLine keepsake={k} /></li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {unread.length > 0 ? (
+          <p className="mt-2 max-w-[100ch] text-[12px] leading-relaxed text-fg-subtle">
+            {unread.length === 1 ? `${unread[0].name} has` : `${unread.length} recruited companions have`} no level here yet. The game only reports level, skills,
+            bar and gear for the companion that is summoned at the moment it saves (logout or /reloadui), so only one is read per save. To read
+            several in one sitting: summon one, type <code className="rounded bg-surface-2 px-1 text-fg">/nirnside</code>, summon the next, type it
+            again, and finish with one <code className="rounded bg-surface-2 px-1 text-fg">/reloadui</code>.
+          </p>
         ) : null}
       </section>
 

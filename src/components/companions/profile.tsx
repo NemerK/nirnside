@@ -33,7 +33,7 @@ type Ability = NonNullable<Line["abilities"]>[number];
 function Perk({ c }: { c: CompanionProfile }) {
   const short = companionShortName(c.name);
   if (!c.perk?.name) {
-    return <p className={`${PANEL} ${BODY}`}>{short}&apos;s perk comes with a catalog scan (/nirncatalog, then /reloadui).</p>;
+    return <p className={`${PANEL} ${BODY}`}>{short}&apos;s perk is saved at the next logout or /reloadui (Snapshot 0.9.53 or newer).</p>;
   }
   return (
     <section className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-soft p-4">
@@ -185,7 +185,7 @@ function Skills({ c }: { c: CompanionProfile }) {
         <p className={`mt-2 ${BODY}`}>
           {c.theme ? `${short}'s three class lines are themed on the ${c.theme} (UESP, not the game). ` : ""}
           {c.owned
-            ? `The game only describes a companion's skills while they are out. Summon ${short} and log out or /reloadui once, and every ability appears here.`
+            ? `The game only describes a companion's skills while they are summoned, and Nirnside reads whoever is out when the game saves. Summon ${short}, then log out or /reloadui, and every ability appears here.`
             : `The game only describes a companion's skills once you have them out, so they appear here after you recruit ${short}.`}
         </p>
       </section>
