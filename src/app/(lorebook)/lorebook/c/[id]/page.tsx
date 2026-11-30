@@ -145,6 +145,7 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
             <div className="max-h-[25rem] overflow-y-auto">
               <SortableTable
                 caption="Skill lines still leveling"
+                filters={[...(Object.keys(TIER_ORDER) as (keyof typeof TIER_ORDER)[]).map((t) => ({ id: t, label: TIER_LABEL[t] })), { id: "none", label: "No target" }]}
                 headClassName="sticky top-0 z-10 bg-surface"
                 columns={[
                   { label: "Line" },
@@ -154,6 +155,7 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
                 ]}
                 rows={leveling.map((l) => ({
                   key: l.name,
+                  tags: [l.tier ?? "none"],
                   sort: [l.name, l.tier ? TIER_ORDER[l.tier] : null, l.rank, l.cap ? l.rank / l.cap : null],
                   cells: [
                     <>

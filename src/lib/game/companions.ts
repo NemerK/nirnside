@@ -336,6 +336,47 @@ export function keepsakeText(description: string | null | undefined): { grants: 
   return { grants: paragraphs[at], story: paragraphs.filter((_, i) => i !== at).join("\n\n") || null };
 }
 
+/** Where a companion stands for the account. */
+export type CompanionProgress = "incomplete" | "complete" | "unrecruited";
+
+/**
+ * Complete means recruited, at the level cap, and its keepsake unlocked
+ * (when the save knows of one). A recruited companion whose level no save
+ * has read yet counts as not complete: there is still something to do.
+ */
+export function companionProgress(c: {
+  owned: boolean;
+  maxed: boolean;
+  keepsake?: { unlocked?: boolean | null } | null;
+}): CompanionProgress {
+  if (!c.owned) return "unrecruited";
+  return c.maxed && (!c.keepsake || c.keepsake.unlocked === true) ? "complete" : "incomplete";
+}
+
+/** The filters a list of companions offers, most useful first. */
+export const COMPANION_FILTERS = [
+  { id: "incomplete", label: "Not complete", title: "Recruited, but below the level cap, keepsake not unlocked, or not read yet" },
+  { id: "complete", label: "Complete", title: "At the level cap with the keepsake unlocked" },
+  { id: "keepsake", label: "Keepsake missing", title: "Recruited, keepsake not unlocked" },
+  { id: "unread", label: "Not read yet", title: "Recruited, but no save has had them out" },
+  { id: "unrecruited", label: "Not recruited" },
+];
+
+/** Which of `COMPANION_FILTERS` a companion belongs under. */
+export function companionTags(c: {
+  owned: boolean;
+  maxed: boolean;
+  level: number | null;
+  keepsake?: { unlocked?: boolean | null } | null;
+}): string[] {
+  const tags: string[] = [companionProgress(c)];
+  if (c.owned && c.keepsake && c.keepsake.unlocked !== true) tags.push("keepsake");
+  if (c.owned && c.level == null) tags.push("unread");
+  return tags;
+}
+
+const PROGRESS_ORDER: Record<CompanionProgress, number> = { incomplete: 0, complete: 1, unrecruited: 2 };
+
 export interface CompanionGuideInput {
   catalog: readonly CompanionFact[];
   account: readonly AccountCompanionInput[];
@@ -352,7 +393,8 @@ export interface CompanionGuide {
 }
 
 /**
- * Every companion the catalog or the account knows, owned first, each with
+ * Every companion the catalog or the account knows, the ones with something
+ * left to do first, each with
  * its account-wide progress, its keepsake and each character's own side.
  */
 export function readCompanionGuide(input: CompanionGuideInput): CompanionGuide {
@@ -418,7 +460,8 @@ export function readCompanionGuide(input: CompanionGuideInput): CompanionGuide {
       characters,
     };
   });
-  companions.sort((a, b) => Number(b.owned) - Number(a.owned) || a.name.localeCompare(b.name));
+  // What still needs doing leads: recruited and not complete, then complete, then not recruited.
+  companions.sort((a, b) => PROGRESS_ORDER[companionProgress(a)] - PROGRESS_ORDER[companionProgress(b)] || a.name.localeCompare(b.name));
   return {
     companions,
     looseKeepsakes: input.keepsakes.filter((k) => !used.has(k.collectibleId)),

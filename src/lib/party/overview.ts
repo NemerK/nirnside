@@ -95,6 +95,24 @@ export interface RosterRow {
   research: { idle: number; finished: number } | null;
 }
 
+/** The filters a roster table offers. */
+export const ROSTER_FILTERS = [
+  { id: "dailies", label: "Dailies left", title: "Has dailies still to do today" },
+  { id: "idle", label: "Idle research", title: "Has a research slot with nothing in it" },
+  { id: "finished", label: "Research done", title: "Has research that has finished" },
+  { id: "unsaved", label: "Not since reset", title: "Has not logged out since the daily reset" },
+];
+
+/** Which of `ROSTER_FILTERS` a character belongs under. */
+export function rosterTags(r: RosterRow): string[] {
+  const tags: string[] = [];
+  if (r.dailies && r.dailies.total > r.dailies.done) tags.push("dailies");
+  if ((r.research?.idle ?? 0) > 0) tags.push("idle");
+  if ((r.research?.finished ?? 0) > 0) tags.push("finished");
+  if (!r.dailies) tags.push("unsaved");
+  return tags;
+}
+
 /** One row per character: the at-a-glance table on the Roster. */
 export function rosterRows(a: Account | null): RosterRow[] {
   const characters = roster();

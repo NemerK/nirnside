@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { FilterBar } from "@/components/filter-bar";
+import { filterCounts, filterRows } from "@/lib/ui/row-filter";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
 import { classIcon } from "@/lib/classes";
@@ -50,6 +52,18 @@ function sortValue(card: CharacterWorkspaceCard, key: SortKey): string | number 
   return card.research.pct;
 }
 
+const ROSTER_CARD_FILTERS = [
+  { id: "targets", label: "Targets open", title: "Has mandatory targets still to meet" },
+  { id: "research", label: "Research left", title: "Has traits still to research" },
+];
+
+function rosterCardTags(card: CharacterWorkspaceCard): string[] {
+  const tags: string[] = [];
+  if (card.mandatoryTargets.total > 0 && card.mandatoryTargets.pct < 100) tags.push("targets");
+  if (card.research.total > 0 && card.research.pct < 100) tags.push("research");
+  return tags;
+}
+
 export function RosterList({
   cards,
   photoCounts = {},
@@ -70,16 +84,23 @@ export function RosterList({
     });
   }
 
+  const [tag, setTag] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const tagged = useMemo(() => rows.map((card) => ({ card, tags: rosterCardTags(card), text: `${card.name} ${card.className} ${card.roles.map((r) => r.name).join(" ")}`, sort: [] })), [rows]);
+  const chips = useMemo(() => filterCounts(tagged, ROSTER_CARD_FILTERS), [tagged]);
+  const activeTag = tag && chips.some((c) => c.id === tag) ? tag : null;
+
   const shown = useMemo(() => {
-    if (!sort) return rows;
+    const kept = activeTag || query ? filterRows(tagged, activeTag, query).map((t) => t.card) : rows;
+    if (!sort) return kept;
     const dir = sort.dir === "asc" ? 1 : -1;
-    return [...rows].sort((a, b) => {
+    return [...kept].sort((a, b) => {
       const av = sortValue(a, sort.key);
       const bv = sortValue(b, sort.key);
       if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir;
       return String(av).localeCompare(String(bv)) * dir;
     });
-  }, [rows, sort]);
+  }, [rows, tagged, sort, activeTag, query]);
 
   async function persist(next: CharacterWorkspaceCard[]) {
     const previous = rows;
@@ -104,10 +125,22 @@ export function RosterList({
   }
 
   const columns =
-    "grid-cols-[2rem_2.25rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[2rem_2.25rem_13rem_9rem_11.5rem_11.5rem] sm:justify-start sm:gap-x-5";
+    "grid-cols-[2rem_2.25rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[2rem_2.25rem_minmax(8rem,13rem)_9rem_minmax(8rem,11.5rem)_minmax(8rem,11.5rem)] sm:justify-start sm:gap-x-5";
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <FilterBar
+        chips={chips}
+        tag={activeTag}
+        onTag={setTag}
+        searchable={rows.length >= 10}
+        query={query}
+        onQuery={setQuery}
+        shown={shown.length}
+        total={rows.length}
+        label="characters"
+        className="border-b border-border px-3 py-2"
+      />
       <div
         className={`hidden items-center border-b border-border px-2 py-2 text-[11px] font-medium text-fg-subtle sm:grid ${columns}`}
       >

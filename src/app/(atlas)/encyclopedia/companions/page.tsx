@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Check } from "lucide-react";
 import { PageFrame, PageHeader, PageScroll } from "@/components/ui";
 import { GameIcon } from "@/components/game-icon";
+import { COMPANION_FILTERS, companionTags } from "@/lib/game/companions";
 import { companionPageData } from "@/lib/party/companions";
 
 export const dynamic = "force-dynamic";
@@ -15,9 +16,13 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-export default function LibraryCompanionsPage() {
+export default async function LibraryCompanionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
   const data = companionPageData();
-  const { companions } = data.guide;
+  const all = data.guide.companions;
+  const chips = COMPANION_FILTERS.map((f) => ({ ...f, count: all.filter((c) => companionTags(c).includes(f.id)).length })).filter((f) => f.count > 0);
+  const show = chips.find((f) => f.id === sp.show)?.id ?? null;
+  const companions = show ? all.filter((c) => companionTags(c).includes(show)) : all;
   return (
     <PageFrame>
       <Link href="/encyclopedia" className="mb-4 inline-flex shrink-0 items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
@@ -28,6 +33,22 @@ export default function LibraryCompanionsPage() {
         subtitle="Every companion in the game: who they are, where the game says they come from, their perk and keepsake."
       />
       <PageScroll>
+        {chips.length > 0 ? (
+          <nav aria-label="Show" className="mb-4 flex flex-wrap gap-1.5 text-[13px]">
+            {[{ id: null as string | null, label: "All", count: all.length, title: undefined as string | undefined }, ...chips].map((f) => (
+              <Link
+                key={f.id ?? "all"}
+                href={f.id ? `?show=${f.id}` : "?"}
+                scroll={false}
+                title={f.title}
+                aria-current={show === f.id ? "page" : undefined}
+                className={`inline-flex items-baseline gap-1.5 rounded-md border px-2.5 py-1 ${show === f.id ? "border-accent/50 bg-accent-soft text-fg" : "border-border text-fg-muted hover:text-fg"}`}
+              >
+                {f.label} <span className="text-[12px] tabular-nums text-fg-subtle">{f.count}</span>
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         {!data.catalogued ? (
           <p className="mb-4 rounded-xl border border-border bg-surface/70 px-4 py-3 text-[13px] text-fg-muted">
             {companions.length > 0 ? "Only the companions your save lists are shown. " : ""}

@@ -216,6 +216,15 @@ including a server. Database access lives in `src/lib/db/`.
   blanks stay at the bottom. Use `SortableTable` (server or client pages) or
   `SortHeader` with `useSort` (client boards). A figure sits under its own
   column's header, never at the edge where it reads as the next column's.
+- **Every table filters the same way.** Give a `SortableTable`'s rows
+  `tags` and the table `filters`, and a row of chips above it picks
+  between them (one at a time, with counts; a filter no row is under is
+  not offered). Any table with ten rows or more also gets a search box
+  over its rows' text. A client board that keeps its own rows draws the
+  same bar (`FilterBar`); lists that are not tables (cards) offer the same
+  chips as links. The filters themselves are defined once, beside the
+  data they describe (`COMPANION_FILTERS`, `ROSTER_FILTERS`), and a list's
+  own order puts what still needs doing first.
 - **Everything fits its space.** No table or panel scrolls sideways or
   cuts its text at any window width from 1180px up. When a grid has more
   characters than lines, put the characters down the side. A wide table
@@ -330,7 +339,7 @@ Write these once; a new look lays them out.
 | The frame's account and roster read | `src/lib/party/shell.ts` |
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
 | Roster rows | `src/lib/party/overview.ts` |
-| A table whose columns sort on click (`SortableTable`); `SortHeader` and `lib/ui/column-sort.ts` for client boards | `src/components/sortable-table.tsx` |
+| A table whose columns sort on click and whose rows filter by chips and search (`SortableTable`, `lib/ui/row-filter.ts`); `SortHeader`, `lib/ui/column-sort.ts` and `FilterBar` for client boards | `src/components/sortable-table.tsx`, `filter-bar.tsx` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery and Lorebook; its own page in Atlas) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |

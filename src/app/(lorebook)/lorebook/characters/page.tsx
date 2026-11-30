@@ -6,7 +6,7 @@ import { ProgressGrid } from "@/components/progress/progress-grid";
 import { classColor } from "@/lib/classes";
 import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
 import { compareLines, lightSubjects, roster } from "@/lib/party/data";
-import { account, rosterRows } from "@/lib/party/overview";
+import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/overview";
 import { SortableTable } from "@/components/sortable-table";
 import { listGoals } from "@/lib/db/goals";
 import { listAssignments, listRoles } from "@/lib/db/roles";
@@ -99,6 +99,7 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
           <div className="overflow-x-auto">
             <SortableTable
               caption="Characters"
+              filters={ROSTER_FILTERS}
               columns={[
                 { label: "Name" },
                 { label: "Class" },
@@ -115,6 +116,8 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
                 const left = r.dailies && r.dailies.total > 0 ? r.dailies.total - r.dailies.done : null;
                 return {
                   key: r.id,
+                  tags: rosterTags(r),
+                  text: `${r.name} ${r.className} ${r.race} ${ch?.alliance ?? ""}`,
                   sort: [
                     r.name,
                     r.className,
