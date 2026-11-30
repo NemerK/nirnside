@@ -99,6 +99,7 @@ export function importSnapshot(
         outfitStyles: snap.outfitStyles ?? [],
         mythics: snap.mythics ?? [],
         companions: snap.companions ?? [],
+        keepsakes: snap.keepsakes ?? [],
         bankSpace: snap.bankSpace ?? null,
         rules: snap.rules ?? null,
       }),

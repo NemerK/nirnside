@@ -1,4 +1,4 @@
-import { Feather, Shirt, Star, Swords } from "lucide-react";
+import { Feather, Handshake, Home, Shirt, Star, Swords } from "lucide-react";
 import { catalogCount } from "@/lib/db/catalog-queries";
 import { getCatalogMeta } from "@/lib/catalog/import";
 import { AtlasEncyclopediaHub } from "@/components/atlas/encyclopedia";
@@ -15,6 +15,8 @@ export default function EncyclopediaPage() {
     cp: safe(() => catalogCount("cp")) ?? 0,
     grimoire: safe(() => catalogCount("grimoire")) ?? 0,
     script: safe(() => catalogCount("script")) ?? 0,
+    house: safe(() => catalogCount("house")) ?? 0,
+    companion: safe(() => catalogCount("companion")) ?? 0,
   };
 
   const domains = [
@@ -22,9 +24,11 @@ export default function EncyclopediaPage() {
     { href: "/encyclopedia/skills", title: "Skills & Morphs", desc: "Every line, ability and morph.", icon: Swords, count: counts.skillline, unit: "lines" },
     { href: "/encyclopedia/champion-points", title: "Champion Points", desc: "The live constellation stars.", icon: Star, count: counts.cp, unit: "stars" },
     { href: "/encyclopedia/scribing", title: "Scribing", desc: "Grimoires, scripts, full combinations.", icon: Feather, count: counts.grimoire, unit: "grimoires" },
+    { href: "/encyclopedia/houses", title: "Houses", desc: "Every home, where it is, how to get it, what it holds.", icon: Home, count: counts.house, unit: "houses" },
+    { href: "/encyclopedia/companions", title: "Companions", desc: "Who they are, their source, perk and keepsake.", icon: Handshake, count: counts.companion, unit: "companions" },
   ];
 
-  const totalsLine = `${counts.set} sets · ${counts.skillline} skill lines · ${counts.skill} abilities · ${counts.cp} CP stars · ${counts.grimoire} grimoires · ${counts.script} scripts in the catalog. More domains (items, collectibles, antiquities, quests) ingest per patch into this same database.`;
+  const totalsLine = `${counts.set} sets · ${counts.skillline} skill lines · ${counts.skill} abilities · ${counts.cp} CP stars · ${counts.grimoire} grimoires · ${counts.script} scripts · ${counts.house} houses · ${counts.companion} companions in the catalog. More domains (items, collectibles, antiquities, quests) ingest per patch into this same database.`;
 
   return (
     <AtlasEncyclopediaHub

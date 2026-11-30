@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { keepsakeFor, readCompanionGuide } from "./companions";
+
+const catalog = [
+  { collectibleId: 9001, name: "Bastian Hallix", race: "Imperial", hint: "Complete the quest Competition and Contracts.", perk: { abilityId: 1, name: "Bastian's Insight" }, introQuest: { questId: 6667, name: "Competition and Contracts", zone: "Blackwood" } },
+  { collectibleId: 9002, name: "Zerith-var", perk: { abilityId: 2, name: "Zerith-var's Favor" } },
+  { collectibleId: 9003, name: "Ember" },
+];
+const keepsakes = [
+  { collectibleId: 700, name: "Bastian's Family Sword", unlocked: true },
+  { collectibleId: 701, name: "Ja'kh's Bell of Bounty", description: "Grants Zerith-var's Favor at all times.", unlocked: false },
+  { collectibleId: 702, name: "Remembered Trinket", description: "A keepsake." },
+];
+
+test("a keepsake is matched on the game's text, by name then by perk", () => {
+  assert.equal(keepsakeFor(catalog[0], keepsakes)?.collectibleId, 700);
+  assert.equal(keepsakeFor(catalog[1], keepsakes)?.collectibleId, 701);
+  assert.equal(keepsakeFor({ name: "Ja'kh", perk: { name: "Zerith-var's Favor" } }, [keepsakes[1]])?.collectibleId, 701);
+});
+
+test("a keepsake nothing names stays loose; a short name never matches inside a word", () => {
+  assert.equal(keepsakeFor(catalog[2], keepsakes), null);
+  assert.equal(keepsakeFor({ name: "Ember" }, [{ collectibleId: 1, name: "Remembered Trinket" }]), null);
+  const guide = readCompanionGuide({ catalog, account: [], keepsakes, characters: [] });
+  assert.deepEqual(guide.looseKeepsakes.map((k) => k.collectibleId), [702]);
+  assert.deepEqual(guide.keepsakes, { total: 3, unlocked: 1 });
+});
+
+test("level, skills and gear are the account's; quest and rapport each character's own", () => {
+  const guide = readCompanionGuide({
+    catalog,
+    account: [
+      { collectibleId: 9001, name: "Bastian Hallix", owned: true, level: 20, bar: [{ slot: 2, abilityId: 5 }, { slot: 1, abilityId: 4 }] },
+      { collectibleId: 9009, name: "Mirri Elendis", owned: true },
+    ],
+    keepsakes,
+    characters: [
+      { id: "a", name: "Casien", companions: [{ collectibleId: 9001, name: "Bastian Hallix", introQuestDone: true, rapport: "Close", rapportValue: 2500 }] },
+      { id: "b", name: "Alt", companions: [{ collectibleId: 9001, name: "Bastian Hallix", introQuestDone: false }] },
+      { id: "c", name: "Old save" },
+    ],
+    maxLevel: 20,
+  });
+  const bastian = guide.companions[0];
+  assert.equal(bastian.name, "Bastian Hallix");
+  assert.equal(bastian.maxed, true);
+  assert.equal(bastian.source, "Complete the quest Competition and Contracts.");
+  assert.deepEqual(bastian.bar.map((s) => s.slot), [1, 2]);
+  assert.deepEqual(bastian.characters.map((c) => [c.character, c.introQuestDone, c.rapport]), [
+    ["Casien", true, "Close"],
+    ["Alt", false, null],
+  ]);
+  // Owned but not yet in the catalog: listed, marked as not scanned.
+  const mirri = guide.companions.find((c) => c.name === "Mirri Elendis");
+  assert.equal(mirri?.catalogued, false);
+  assert.equal(mirri?.owned, true);
+  // Not owned ones come after the owned.
+  assert.deepEqual(guide.companions.map((c) => c.owned), [true, true, false, false]);
+});

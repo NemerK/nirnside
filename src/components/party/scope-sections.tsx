@@ -602,9 +602,27 @@ export function StylesSection({ sp }: { sp: Params }) {
 
 export function HousesSection() {
   const houses = safe(() => getAccount()?.houses ?? [], []);
-  if (houses.length === 0) return <Empty>No houses owned. House banks are never collected.</Empty>;
+  const library = (
+    <p className="mb-3 text-[13px] text-fg-muted">
+      Every house in the game, with where it comes from and what it holds, is in the{" "}
+      <Link href="/party/library/houses" className="text-accent hover:underline">
+        Library
+      </Link>
+      .
+    </p>
+  );
+  if (houses.length === 0) {
+    return (
+      <>
+        {library}
+        <Empty>No houses owned. House banks are never collected.</Empty>
+      </>
+    );
+  }
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <>
+      {library}
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {houses.map((h) => (
         <li key={h.collectibleId} className="party-module px-5 py-4">
           <p className="font-display text-[22px] text-fg">{h.name}</p>
@@ -617,7 +635,8 @@ export function HousesSection() {
           </a>
         </li>
       ))}
-    </ul>
+      </ul>
+    </>
   );
 }
 

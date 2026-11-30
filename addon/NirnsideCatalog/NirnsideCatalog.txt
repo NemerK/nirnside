@@ -1,9 +1,9 @@
 ## Title: Nirnside Catalog
 ## Author: Nirnside
-## Version: 0.2.13
+## Version: 0.2.14
 ## APIVersion: 101051
-## AddOnVersion: 14
+## AddOnVersion: 15
 ## SavedVariables: NirnsideCatalog
-## Description: OPT-IN catalog scanner. Run /nirncatalog while AFK to export the live game catalog (Champion Points, skills, sets) for the Nirnside encyclopedia. Never runs automatically, never in combat, never uploads anything.
+## Description: OPT-IN catalog scanner. Run /nirncatalog while AFK to export the live game catalog (Champion Points, skills, sets, recipes, houses, companions) for the Nirnside encyclopedia. Never runs automatically, never in combat, never uploads anything.
 
 NirnsideCatalog.lua

@@ -14,6 +14,8 @@ import type {
   CatalogFood,
   CatalogRecipe,
   CatalogMundus,
+  CatalogHouse,
+  CatalogCompanion,
   CatalogSource,
 } from "../catalog/schema";
 
@@ -69,6 +71,16 @@ function categories(domain: CatalogDomain): string[] {
 /** Mundus blessings as the game describes them (catalog scan, or learned from a save). */
 export function getMundus() {
   return query<CatalogMundus>("mundus");
+}
+
+/** Every house the game lists, owned or not (catalog scan 0.2.14+). */
+export function getHouses() {
+  return query<CatalogHouse>("house");
+}
+
+/** Every companion the game lists (catalog scan 0.2.14+). */
+export function getCompanions() {
+  return query<CatalogCompanion>("companion");
 }
 
 /** Every provisioning dish and its buff, from the catalog scan. */

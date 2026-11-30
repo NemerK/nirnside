@@ -145,7 +145,8 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Classes | `classes.ts` | Class lines, own, borrowed and swapped-out lines, subclassing rules, Class Mastery |
 | Champion Points | `champion.ts` | Constellations, cap, slots, unslotted slottables |
 | Weapons and armor lines | `weapon-lines.ts` | What each bar's weapons make, which abilities work there |
-| Mundus, food, companions | `mundus.ts`, `food.ts`, `companions.ts` | Blessings with the game's own text, buffs, companion rules |
+| Mundus, food | `mundus.ts`, `food.ts` | Blessings with the game's own text, buffs |
+| Companions, houses | `companions.ts`, `houses.ts` | Each companion: what the account shares, what is each character's own, its keepsake; every house with the game's source line, and which are owned |
 | Buffs, riding, stats | `buffs.ts`, `riding.ts`, `stats.ts` | Lasting buffs and riding lessons, counted down from the save; the character sheet and every value, worded as the game shows it |
 | Where items belong | `item-category.ts` | The game's inventory tabs; `itemPlace` files every item |
 | Skills | `skills.ts`, `skill-caps.ts`, `class-mastery.ts`, `vengeance.ts` | Categories and order, rank caps, Class Mastery, lines left out |
@@ -302,6 +303,7 @@ Write these once; a new look lays them out.
 | Roster rows | `src/lib/party/overview.ts` |
 | A table whose columns sort on click (`SortableTable`); `SortHeader` and `lib/ui/column-sort.ts` for client boards | `src/components/sortable-table.tsx` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
+| The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |
 | The row-and-column crosshair on grids | `src/components/crosshair.tsx`, `src/app/crosshair.css` |

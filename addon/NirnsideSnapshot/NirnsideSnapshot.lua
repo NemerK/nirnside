@@ -3233,9 +3233,113 @@ local function bagSpace(bagId)
   return { used = used, size = size }
 end
 
+-- One table for the companion readers: the file is at Lua's limit of 200 locals.
+local Companions = {}
+
+function Companions.companionText(raw)
+  if type(raw) ~= "string" or raw == "" then return nil end
+  local text = zo_strformat("<<1>>", raw)
+  if type(text) ~= "string" or text == "" then return nil end
+  return text
+end
+
+-- The companion that is out: its skill lines and every ability in them,
+-- the way the companion skills window lists them
+-- (companionskillsdatamanager.lua). Account-wide, like its level.
+function Companions.activeCompanionSkillLines()
+  local lines = {}
+  if not GetNumCompanionSkillLines or not GetCompanionSkillLineId or not IsCompanionAbilityUnlocked then return lines end
+  if type(SKILL_TYPE_ITERATION_BEGIN) ~= "number" or type(SKILL_TYPE_ITERATION_END) ~= "number" then return lines end
+  if AreCompanionSkillsInitialized and not AreCompanionSkillsInitialized() then return lines end
+  for skillType = SKILL_TYPE_ITERATION_BEGIN, SKILL_TYPE_ITERATION_END do
+    for index = 1, (safe(function() return GetNumCompanionSkillLines(skillType) end, 0) or 0) do
+      safe(function()
+        local lineId = GetCompanionSkillLineId(skillType, index)
+        if type(lineId) ~= "number" or lineId == 0 then return end
+        local name = Companions.companionText(GetCompanionSkillLineNameById(lineId))
+        if not name then return end
+        local rank, active, discovered
+        if GetCompanionSkillLineDynamicInfo then rank, active, discovered = GetCompanionSkillLineDynamicInfo(lineId) end
+        local abilities = {}
+        for a = 1, (GetNumAbilitiesInCompanionSkillLine and GetNumAbilitiesInCompanionSkillLine(lineId) or 0) do
+          local abilityId = GetCompanionAbilityId(lineId, a)
+          if type(abilityId) == "number" and abilityId > 0 then
+            abilities[#abilities + 1] = {
+              abilityId = abilityId,
+              name = Companions.companionText(GetAbilityName(abilityId)),
+              icon = abilityIcon(abilityId),
+              description = abilityDescription(abilityId),
+              unlocked = IsCompanionAbilityUnlocked(abilityId) and true or false,
+              rankRequired = GetCompanionAbilityRankRequired and GetCompanionAbilityRankRequired(abilityId) or nil,
+            }
+          end
+        end
+        lines[#lines + 1] = {
+          lineId = lineId,
+          name = name,
+          type = Companions.companionText(GetString("SI_SKILLTYPE", skillType)),
+          rank = type(rank) == "number" and rank or nil,
+          active = active and true or false,
+          discovered = discovered and true or false,
+          abilities = abilities,
+        }
+      end)
+    end
+  end
+  return lines
+end
+
+-- The companion's own action bar (actionbar.lua reads it the same way).
+function Companions.activeCompanionBar()
+  local bar = {}
+  if not GetSlotBoundId or type(HOTBAR_CATEGORY_COMPANION) ~= "number" then return bar end
+  if type(ACTION_BAR_FIRST_NORMAL_SLOT_INDEX) ~= "number" or type(ACTION_BAR_ULTIMATE_SLOT_INDEX) ~= "number" then return bar end
+  local first, last = ACTION_BAR_FIRST_NORMAL_SLOT_INDEX + 1, ACTION_BAR_ULTIMATE_SLOT_INDEX + 1
+  for slot = first, last do
+    safe(function()
+      local id = GetSlotBoundId(slot, HOTBAR_CATEGORY_COMPANION)
+      if type(id) ~= "number" or id == 0 then return end
+      local name = GetSlotName and GetSlotName(slot, HOTBAR_CATEGORY_COMPANION) or nil
+      bar[#bar + 1] = {
+        slot = slot - first + 1,
+        ultimate = slot == last or nil,
+        abilityId = id,
+        name = Companions.companionText(name) or Companions.companionText(GetAbilityName(id)),
+        icon = GetSlotTexture and normIcon((GetSlotTexture(slot, HOTBAR_CATEGORY_COMPANION))) or abilityIcon(id),
+      }
+    end)
+  end
+  return bar
+end
+
+-- What the companion wears (the companion's own worn bag).
+function Companions.activeCompanionGear()
+  local gear = {}
+  if type(BAG_COMPANION_WORN) ~= "number" then return gear end
+  for _, e in ipairs(EQUIP_SLOTS) do
+    if e.bar ~= "back" and type(e.slot) == "number" then
+      safe(function()
+        local link = GetItemLink(BAG_COMPANION_WORN, e.slot)
+        if not link or link == "" then return end
+        gear[#gear + 1] = {
+          slot = e.label,
+          itemId = GetItemLinkItemId(link),
+          name = Companions.companionText(GetItemLinkName(link)) or "Unknown",
+          icon = normIcon(GetItemLinkIcon(link)),
+          quality = qualityString(link),
+          trait = traitString(link),
+        }
+      end)
+    end
+  end
+  return gear
+end
+
 -- Companions are account-wide: owned ones come from the collection, and the
--- one out at the save adds its level and rapport. The others keep what an
--- earlier save saw, with the time it was seen.
+-- one out at the save adds its level, skills, bar and gear (the game's help
+-- text: "Your companion's level and combat selections carry across all
+-- characters"). The others keep what an earlier save saw, with the time it
+-- was seen. Rapport is each character's own; see Companions.characterCompanions.
 local function gatherCompanions(previous)
   local byId = {}
   for _, c in ipairs(previous or {}) do
@@ -3251,6 +3355,8 @@ local function gatherCompanions(previous)
         row.name = zo_strformat("<<1>>", GetCollectibleName(id) or "")
         row.icon = normIcon(GetCollectibleIcon(id))
         row.owned = IsCollectibleUnlocked(id) and true or false
+        local defId = GetCollectibleReferenceId and GetCollectibleReferenceId(id) or nil
+        if type(defId) == "number" and defId > 0 then row.companionId = defId end
         byId[id] = row
       end
     end
@@ -3262,8 +3368,15 @@ local function gatherCompanions(previous)
     if not id or id == 0 then return end
     local row = byId[id] or { collectibleId = id, owned = true }
     row.name = row.name or zo_strformat("<<1>>", GetCompanionName(defId) or "")
-    local level = GetActiveCompanionLevelInfo and select(1, GetActiveCompanionLevelInfo()) or nil
+    row.companionId = defId
+    local level, xp
+    if GetActiveCompanionLevelInfo then level, xp = GetActiveCompanionLevelInfo() end
     if type(level) == "number" then row.level = level end
+    if type(xp) == "number" then
+      row.xp = xp
+      row.xpForLevel = GetNumExperiencePointsInCompanionLevel
+        and safe(function() return GetNumExperiencePointsInCompanionLevel(level + 1) end, nil) or nil
+    end
     local rapport = GetActiveCompanionRapport and GetActiveCompanionRapport() or nil
     if type(rapport) == "number" then row.rapportValue = rapport end
     local rapportLevel = GetActiveCompanionRapportLevel and GetActiveCompanionRapportLevel() or nil
@@ -3271,12 +3384,128 @@ local function gatherCompanions(previous)
       local label = GetString("SI_COMPANIONRAPPORTLEVEL", rapportLevel)
       row.rapport = label and label ~= "" and zo_strformat("<<1>>", label) or nil
     end
+    local lines = safe(Companions.activeCompanionSkillLines, nil)
+    if type(lines) == "table" and #lines > 0 then row.skillLines = lines end
+    row.bar = safe(Companions.activeCompanionBar, row.bar)
+    row.gear = safe(Companions.activeCompanionGear, row.gear)
+    safe(function()
+      if not GetEquippedOutfitIndex or type(GAMEPLAY_ACTOR_CATEGORY_COMPANION) ~= "number" then return end
+      local outfitIndex = GetEquippedOutfitIndex(GAMEPLAY_ACTOR_CATEGORY_COMPANION)
+      row.outfit = outfitIndex and GetOutfitName and Companions.companionText(GetOutfitName(GAMEPLAY_ACTOR_CATEGORY_COMPANION, outfitIndex)) or nil
+    end)
     row.seenAt = GetTimeStamp()
     byId[id] = row
   end)
   local out = {}
   for _, row in pairs(byId) do
     if row.name and row.name ~= "" then out[#out + 1] = row end
+  end
+  table.sort(out, function(a, b) return a.name < b.name end)
+  return out
+end
+
+-- What is this character's own about each companion (the game's help text:
+-- "Quest completion, rapport, costume, and mount overrides are determined
+-- separately for each player character"). The introductory quest is asked
+-- for every companion; rapport and the overrides only of the one that is
+-- out, so the others keep what an earlier save of this character saw.
+function Companions.companionOverride(categoryType)
+  if type(categoryType) ~= "number" or type(GAMEPLAY_ACTOR_CATEGORY_COMPANION) ~= "number" then return nil end
+  if not GetActiveCollectibleByType then return nil end
+  local id = GetActiveCollectibleByType(categoryType, GAMEPLAY_ACTOR_CATEGORY_COMPANION)
+  if type(id) ~= "number" or id == 0 then return nil end
+  return Companions.companionText(GetCollectibleName(id))
+end
+
+function Companions.characterCompanions(previous)
+  local byId = {}
+  for _, c in ipairs(previous or {}) do
+    if type(c) == "table" and c.collectibleId then byId[c.collectibleId] = c end
+  end
+  safe(function()
+    local catType = COLLECTIBLE_CATEGORY_TYPE_COMPANION
+    if type(catType) ~= "number" or not GetTotalCollectiblesByCategoryType then return end
+    for i = 1, (GetTotalCollectiblesByCategoryType(catType) or 0) do
+      local id = GetCollectibleIdFromType(catType, i)
+      if id and id ~= 0 then
+        local row = byId[id] or { collectibleId = id }
+        row.name = zo_strformat("<<1>>", GetCollectibleName(id) or "")
+        local defId = GetCollectibleReferenceId and GetCollectibleReferenceId(id) or nil
+        if type(defId) == "number" and defId > 0 and GetCompanionIntroQuestId and HasCompletedQuest then
+          local questId = GetCompanionIntroQuestId(defId)
+          if type(questId) == "number" and questId > 0 then
+            row.introQuestDone = HasCompletedQuest(questId) and true or false
+          end
+        end
+        byId[id] = row
+      end
+    end
+  end)
+  safe(function()
+    if not HasActiveCompanion or not HasActiveCompanion() then return end
+    local id = GetCompanionCollectibleId and GetCompanionCollectibleId(GetActiveCompanionDefId()) or nil
+    if not id or id == 0 then return end
+    local row = byId[id] or { collectibleId = id, name = zo_strformat("<<1>>", GetCollectibleName(id) or "") }
+    local rapport = GetActiveCompanionRapport and GetActiveCompanionRapport() or nil
+    if type(rapport) == "number" then row.rapportValue = rapport end
+    local rapportLevel = GetActiveCompanionRapportLevel and GetActiveCompanionRapportLevel() or nil
+    if type(rapportLevel) == "number" then
+      row.rapport = Companions.companionText(GetString("SI_COMPANIONRAPPORTLEVEL", rapportLevel))
+      row.rapportDescription = GetActiveCompanionRapportLevelDescription
+        and Companions.companionText(GetActiveCompanionRapportLevelDescription(rapportLevel)) or nil
+    end
+    row.costume = Companions.companionOverride(COLLECTIBLE_CATEGORY_TYPE_COSTUME)
+    row.mount = Companions.companionOverride(COLLECTIBLE_CATEGORY_TYPE_MOUNT)
+    row.seenAt = GetTimeStamp()
+    byId[id] = row
+  end)
+  local out = {}
+  for _, row in pairs(byId) do
+    if row.name and row.name ~= "" then out[#out + 1] = row end
+  end
+  table.sort(out, function(a, b) return a.name < b.name end)
+  return out
+end
+
+-- Companion keepsakes (Collections, Upgrades): account-wide collectibles
+-- the game marks with their own specialized type. Each says in its own
+-- description what it grants and in its hint how it is earned.
+function Companions.gatherKeepsakes()
+  local out = {}
+  if type(SPECIALIZED_COLLECTIBLE_TYPE_KEEPSAKE) ~= "number" or not GetSpecializedCollectibleType then return out end
+  local seen = {}
+  local function read(id)
+    if type(id) ~= "number" or id == 0 or seen[id] then return end
+    seen[id] = true
+    if GetSpecializedCollectibleType(id) ~= SPECIALIZED_COLLECTIBLE_TYPE_KEEPSAKE then return end
+    local name = Companions.companionText(GetCollectibleName(id))
+    if not name then return end
+    local achievementId = GetCollectibleLinkedAchievement and GetCollectibleLinkedAchievement(id) or nil
+    if type(achievementId) ~= "number" or achievementId <= 0 then achievementId = nil end
+    out[#out + 1] = {
+      collectibleId = id,
+      name = name,
+      description = Companions.companionText(GetCollectibleDescription(id)),
+      hint = GetCollectibleHint and Companions.companionText(GetCollectibleHint(id)) or nil,
+      icon = normIcon(GetCollectibleIcon(id)),
+      category = GetCollectibleCategoryNameByCollectibleId and Companions.companionText(GetCollectibleCategoryNameByCollectibleId(id)) or nil,
+      unlocked = IsCollectibleUnlocked(id) and true or false,
+      achievementId = achievementId,
+      achievement = achievementId and GetAchievementInfo and Companions.companionText((GetAchievementInfo(achievementId))) or nil,
+    }
+  end
+  -- The Collections tree, the way ZO_COLLECTIBLE_DATA_MANAGER walks it.
+  if GetNumCollectibleCategories and GetCollectibleId then
+    for cat = 1, (safe(GetNumCollectibleCategories, 0) or 0) do
+      for index = 1, numOutfitCollectibles(cat, nil) do
+        safe(function() read(GetCollectibleId(cat, nil, index)) end)
+      end
+      for sub = 1, numOutfitSubcategories(cat) do
+        for index = 1, numOutfitCollectibles(cat, sub) do
+          safe(function() read(GetCollectibleId(cat, sub, index)) end)
+        end
+      end
+    end
   end
   table.sort(out, function(a, b) return a.name < b.name end)
   return out
@@ -3325,6 +3554,13 @@ local function gatherBars()
 end
 
 local function gatherCharacter()
+  local previousCompanions = nil
+  safe(function()
+    local myId = zo_strformat("<<1>>", GetCurrentCharacterId())
+    for _, c in ipairs(sv.characters or {}) do
+      if type(c) == "table" and tostring(c.id) == tostring(myId) then previousCompanions = c.companions end
+    end
+  end)
   local name = safe(function() return zo_strformat("<<1>>", GetUnitName("player")) end, "Unknown")
   local vampire, werewolf = gatherCurse()
   local level = safe(function() return GetUnitLevel("player") end, 1)
@@ -3365,7 +3601,7 @@ local function gatherCharacter()
     skillLines = skillLines,
     champion = gatherChampion(),
     equipped = gatherEquipped(),
-    companions = {},
+    companions = safe(function() return Companions.characterCompanions(previousCompanions) end, previousCompanions or {}),
     scribingScripts = gatherScribingScripts(),
     research = safe(function() return gatherResearch() end, { crafts = {} }),
     motifs = safe(function() return gatherMotifs() end, {}),
@@ -4370,6 +4606,7 @@ local function takeSnapshot(reason)
   sv.mythics = safe(function() return gatherMythics() end, {})
   sv.outfitStyles = safe(function() return gatherOutfitStyles() end, {})
   sv.companions = safe(function() return gatherCompanions(sv.companions) end, sv.companions or {})
+  sv.keepsakes = safe(Companions.gatherKeepsakes, sv.keepsakes or {})
   sv.bankSpace = safe(function()
     local bank, plus = bagSpace(BAG_BANK), bagSpace(BAG_SUBSCRIBER_BANK)
     if not bank then return nil end

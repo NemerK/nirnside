@@ -1,0 +1,101 @@
+import Link from "next/link";
+import { ArrowLeft, Check } from "lucide-react";
+import { PageFrame, PageHeader, PageScroll } from "@/components/ui";
+import { GameIcon } from "@/components/game-icon";
+import { companionPageData } from "@/lib/party/companions";
+
+export const dynamic = "force-dynamic";
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[7.5rem_1fr] gap-2 text-[13px]">
+      <dt className="text-fg-subtle">{label}</dt>
+      <dd className="min-w-0 text-fg-muted">{children}</dd>
+    </div>
+  );
+}
+
+export default function LibraryCompanionsPage() {
+  const data = companionPageData();
+  const { companions } = data.guide;
+  return (
+    <PageFrame>
+      <Link href="/encyclopedia" className="mb-4 inline-flex shrink-0 items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+        <ArrowLeft className="h-4 w-4" /> Encyclopedia
+      </Link>
+      <PageHeader
+        title="Companions"
+        subtitle="Every companion in the game: who they are, where the game says they come from, their perk and keepsake."
+      />
+      <PageScroll>
+        {!data.catalogued ? (
+          <p className="mb-4 rounded-xl border border-border bg-surface/70 px-4 py-3 text-[13px] text-fg-muted">
+            {companions.length > 0 ? "Only the companions your save lists are shown. " : ""}
+            Run <code className="rounded bg-surface-2 px-1 text-fg">/nirncatalog</code> with Catalog 0.2.14 or newer, then{" "}
+            <code className="rounded bg-surface-2 px-1 text-fg">/reloadui</code>, to list every companion with its source, quest and perk.
+          </p>
+        ) : null}
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {companions.map((c) => (
+            <li key={c.collectibleId} id={`c-${c.collectibleId}`} className="scroll-mt-4 rounded-xl border border-border bg-surface/70 p-4">
+              <div className="flex items-start gap-3">
+                <GameIcon name={c.name} icon={c.icon} size={48} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="text-[17px] font-semibold text-fg">{c.name}</h2>
+                    {c.owned ? (
+                      <Link href={`/companions?c=${c.collectibleId}`} className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
+                        <Check className="h-3.5 w-3.5" /> Recruited{c.level != null ? `, level ${c.level}` : ""}
+                      </Link>
+                    ) : (
+                      <span className="text-[13px] text-fg-subtle">Not recruited</span>
+                    )}
+                  </div>
+                  <p className="text-[13px] text-fg-muted">{[c.race, c.gender, c.theme ? `${c.theme} themed` : null].filter(Boolean).join(" · ")}</p>
+                </div>
+              </div>
+              {c.description ? <p className="mt-3 text-[13px] leading-relaxed text-fg-muted">{c.description}</p> : null}
+              <dl className="mt-3 space-y-1.5">
+                {c.source ? <Fact label="Source">{c.source}</Fact> : null}
+                {c.introQuest?.name ? (
+                  <Fact label="Recruiting quest">
+                    <span className="text-fg">{c.introQuest.name}</span>
+                    {c.introQuest.zone ? `, ${c.introQuest.zone}` : ""}
+                  </Fact>
+                ) : null}
+                {c.perk?.name ? (
+                  <Fact label="Perk">
+                    <span className="text-fg">{c.perk.name}.</span> {c.perk.description}
+                  </Fact>
+                ) : null}
+                {c.keepsake ? (
+                  <Fact label="Keepsake">
+                    <span className="text-fg">{c.keepsake.name}</span>
+                    {c.keepsake.unlocked ? " (unlocked)" : ""}
+                    {c.keepsake.description ? <span className="block">{c.keepsake.description}</span> : null}
+                    {c.keepsake.hint ? <span className="block text-fg-subtle">{c.keepsake.hint}</span> : null}
+                  </Fact>
+                ) : null}
+              </dl>
+            </li>
+          ))}
+        </ul>
+        {data.guide.looseKeepsakes.length > 0 ? (
+          <section className="mt-6">
+            <h2 className="text-[15px] font-semibold text-fg">Other keepsakes</h2>
+            <ul className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2">
+              {data.guide.looseKeepsakes.map((k) => (
+                <li key={k.collectibleId} className="rounded-xl border border-border bg-surface/70 px-4 py-3 text-[13px] text-fg-muted">
+                  <span className="text-fg">{k.name}</span>
+                  {k.unlocked ? " (unlocked)" : ""}
+                  {k.description ? <span className="block">{k.description}</span> : null}
+                  {k.hint ? <span className="block text-fg-subtle">{k.hint}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </PageScroll>
+    </PageFrame>
+  );
+}
