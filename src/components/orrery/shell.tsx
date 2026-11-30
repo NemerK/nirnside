@@ -1,5 +1,6 @@
 "use client";
 
+import { useCrosshair } from "@/components/crosshair";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
@@ -74,6 +75,7 @@ export function OrreryShell({
   reset: { at: number; hourUtc: number } | null;
   children: ReactNode;
 }) {
+  useCrosshair();
   const pathname = usePathname();
   const [palette, setPalette] = useState(false);
   const off = useMemo(() => new Set(disabled), [disabled]);

@@ -435,7 +435,7 @@ function ResearchTable({ lines, traits }: { lines: ResearchLine[]; traits: strin
   );
   return (
     <Card className="overflow-x-auto">
-      <table className="w-full min-w-[36rem] border-collapse text-left text-xs">
+      <table data-crosshair className="w-full min-w-[36rem] border-collapse text-left text-xs">
         <thead>
           <tr className="border-b border-border text-fg-subtle">
             <th className="px-3 py-2 font-medium">

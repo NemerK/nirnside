@@ -425,6 +425,7 @@ function CraftGrid({
 
       <div className="overflow-x-auto">
         <table
+          data-crosshair
           className="table-fixed border-separate border-spacing-0"
           style={{ width: `calc(12rem + ${people.length} * 3.5rem)` }}
         >

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCrosshair } from "@/components/crosshair";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -113,6 +114,7 @@ export function AtlasShell({
   modules?: ModuleDef[];
   children: React.ReactNode;
 }) {
+  useCrosshair();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => {

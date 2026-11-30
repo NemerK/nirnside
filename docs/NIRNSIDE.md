@@ -214,6 +214,9 @@ including a server. Database access lives in `src/lib/db/`.
   blanks stay at the bottom. Use `SortableTable` (server or client pages) or
   `SortHeader` with `useSort` (client boards). A figure sits under its own
   column's header, never at the edge where it reads as the next column's.
+- **Grids light where you are.** In a grid with characters across and
+  lines down, hovering a cell lights its row and column (`data-crosshair`
+  on the table; `useCrosshair` in every shell, `crosshair.css`).
 - Atlas links are mapped to Party pages by the shell (`toPartyHref`).
 
 ### The Orrery look
@@ -297,6 +300,7 @@ Write these once; a new look lays them out.
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |
+| The row-and-column crosshair on grids | `src/components/crosshair.tsx`, `src/app/crosshair.css` |
 
 ---
 
