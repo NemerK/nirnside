@@ -6,7 +6,7 @@ import { SortableTable } from "@/components/sortable-table";
 import { TABLE } from "./table-style";
 import { timeAgo } from "@/lib/format";
 import { qualityColor } from "@/lib/game/quality";
-import type { CompanionProfile, KeepsakeInput } from "@/lib/game/companions";
+import { COMPANION_FILTERS, companionShortName, companionTags, type CompanionProfile, type KeepsakeInput } from "@/lib/game/companions";
 import type { CompanionPageData } from "@/lib/party/companions";
 
 /**
@@ -39,8 +39,9 @@ function AccountTable({ data }: { data: CompanionPageData }) {
   return (
     <div className={`${PANEL} overflow-x-auto`}>
       <SortableTable
-          {...TABLE}
+        {...TABLE}
         caption="Companions, account-wide"
+        filters={COMPANION_FILTERS}
         columns={[
           { label: "Companion" },
           { label: "Level", cellClassName: "whitespace-nowrap tabular-nums" },
@@ -50,6 +51,8 @@ function AccountTable({ data }: { data: CompanionPageData }) {
         ]}
         rows={guide.companions.map((c) => ({
           key: String(c.collectibleId),
+          tags: companionTags(c),
+          text: [c.name, c.perk?.name, c.keepsake?.name, c.race, c.theme].filter(Boolean).join(" "),
           sort: [c.name, c.level, c.perk?.name ?? null, c.keepsake ? (c.keepsake.unlocked ? 0 : 1) : null, c.seenAt == null ? null : -c.seenAt],
           cells: [
             <Link key="n" href={`/companions/${c.collectibleId}`} className="flex items-center gap-2.5 text-fg hover:text-accent">
@@ -95,14 +98,21 @@ function CharacterGrid({ data }: { data: CompanionPageData }) {
           {...TABLE}
           crosshair
           caption="Recruited and rapport, per character"
+          filters={[
+            { id: "recruited", label: "Has recruited", title: "Has done at least one companion's introductory quest" },
+            { id: "rapport", label: "Rapport read", title: "A save has seen a companion out on this character" },
+            { id: "none", label: "None recruited" },
+          ]}
           columns={[
             { label: "Character" },
-            ...companions.map((c) => ({ label: c.name, title: `Sort by ${c.name}: rapport, then recruited`, className: "text-center", cellClassName: "text-center" })),
+            ...companions.map((c) => ({ label: companionShortName(c.name), title: `Sort by ${c.name}: rapport, then recruited`, className: "text-center px-1.5! last:pr-4!", cellClassName: "text-center px-1.5! last:pr-4!" })),
           ]}
           rows={saved.map((ch) => {
             const own = companions.map((c) => c.characters.find((r) => r.characterId === ch.id) ?? null);
             return {
               key: ch.id,
+              tags: [own.some((r) => r?.introQuestDone) ? "recruited" : "none", ...(own.some((r) => r?.rapport) ? ["rapport"] : [])],
+              text: ch.name,
               sort: [ch.name, ...own.map((r) => (!r ? null : r.rapportValue != null ? -100000 - r.rapportValue : r.introQuestDone ? 0 : 1))],
               cells: [
                 <Link key="c" href={`/characters/${encodeURIComponent(ch.id)}`} className="whitespace-nowrap text-fg hover:text-accent">{ch.name}</Link>,
@@ -214,6 +224,12 @@ export function CompanionOwn({ c, data }: { c: CompanionProfile; data: Companion
           <SortableTable
           {...TABLE}
             caption={`${c.name}, per character`}
+            toolsClassName="pb-2"
+            filters={[
+              { id: "recruited", label: "Recruited" },
+              { id: "not", label: "Not yet" },
+              { id: "rapport", label: "Rapport read" },
+            ]}
             columns={[
               { label: "Character" },
               { label: "Recruited", title: "The introductory quest, done on this character" },
@@ -222,6 +238,8 @@ export function CompanionOwn({ c, data }: { c: CompanionProfile; data: Companion
             ]}
             rows={ownOrder(c.characters).map((r) => ({
               key: r.characterId,
+              tags: [...(r.introQuestDone ? ["recruited"] : r.introQuestDone === false ? ["not"] : []), ...(r.rapport ? ["rapport"] : [])],
+              text: r.character,
               sort: [r.character, r.introQuestDone == null ? null : r.introQuestDone ? 0 : 1, r.rapportValue == null ? null : -r.rapportValue, r.seenAt == null ? null : -r.seenAt],
               cells: [
                 <span key="c" className="block">

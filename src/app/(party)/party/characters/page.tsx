@@ -13,7 +13,7 @@ import { listAssignments, listRoles } from "@/lib/db/roles";
 import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
 import { RosterFilters } from "@/components/party/roster-filters";
 import { buildLineGrid } from "@/lib/progress/grid";
-import { account, rosterRows } from "@/lib/party/overview";
+import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/overview";
 
 type View = "cards" | "table" | "skills";
 
@@ -32,6 +32,8 @@ function RosterTable({ ids }: { ids: Set<string> }) {
       <div className="max-h-[calc(100dvh-13rem)] overflow-auto">
         <SortableTable
           caption="Characters"
+          filters={ROSTER_FILTERS}
+          toolsClassName="px-5 py-3"
           className="w-full text-[13px]"
           headClassName="sticky top-0 z-10 bg-surface text-left text-[12px] text-fg-subtle"
           headRowClassName="border-b border-border [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal [&>th:first-child]:pl-5 [&>th:last-child]:pr-5"
@@ -47,6 +49,8 @@ function RosterTable({ ids }: { ids: Set<string> }) {
           ]}
           rows={rows.map((r) => ({
             key: r.id,
+            tags: rosterTags(r),
+            text: `${r.name} ${r.className} ${r.race} ${r.alliance}`,
             sort: [
               r.name,
               r.className,

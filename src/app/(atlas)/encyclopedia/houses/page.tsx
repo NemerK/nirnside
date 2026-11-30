@@ -25,18 +25,15 @@ const LIMIT_HEADS: Record<HouseLimitKey, string> = {
 const WIDE = "hidden min-[1400px]:table-cell";
 const WIDE_ONLY: ReadonlySet<HouseLimitKey> = new Set(["collectible", "specialCollectible"]);
 
-const VIEWS = [
-  { id: "all", label: "All" },
+const HOUSE_FILTERS = [
   { id: "owned", label: "Owned" },
   { id: "missing", label: "Not owned" },
-] as const;
+  { id: "sale", label: "On sale now", title: "In the Crown Store at the last catalog scan" },
+];
 
-export default async function LibraryHousesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const sp = await searchParams;
-  const view = VIEWS.find((v) => v.id === sp.show)?.id ?? "all";
-  const all = houseList();
-  const totals = houseTotals(all);
-  const rows = all.filter((h) => (view === "owned" ? h.owned : view === "missing" ? !h.owned : true));
+export default function LibraryHousesPage() {
+  const rows = houseList();
+  const totals = houseTotals(rows);
   return (
     <PageFrame>
       <Link href="/encyclopedia" className="mb-4 inline-flex shrink-0 items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
@@ -45,20 +42,6 @@ export default async function LibraryHousesPage({ searchParams }: { searchParams
       <PageHeader
         title="Houses"
         subtitle={`${totals.owned} of ${totals.total} owned. Where each is, how the game says you get it, and how much it holds. House banks are never read.`}
-        action={
-          <nav aria-label="Show" className="flex gap-1 text-[13px]">
-            {VIEWS.map((v) => (
-              <Link
-                key={v.id}
-                href={v.id === "all" ? "/encyclopedia/houses" : `/encyclopedia/houses?show=${v.id}`}
-                aria-current={view === v.id ? "page" : undefined}
-                className={`rounded-md border px-2.5 py-1 ${view === v.id ? "border-accent/50 bg-accent-soft text-fg" : "border-border text-fg-muted hover:text-fg"}`}
-              >
-                {v.label}
-              </Link>
-            ))}
-          </nav>
-        }
       />
       {totals.catalogued === 0 ? (
         <p className="mb-4 shrink-0 rounded-xl border border-border bg-surface/70 px-4 py-3 text-[13px] text-fg-muted">
@@ -70,6 +53,8 @@ export default async function LibraryHousesPage({ searchParams }: { searchParams
       <PageScroll className="rounded-xl border border-border bg-surface/70">
         <SortableTable
           caption="Houses"
+          filters={HOUSE_FILTERS}
+          search
           {...TABLE}
           headClassName={`sticky top-0 z-10 bg-surface ${TABLE.headClassName}`}
           columns={[
@@ -82,6 +67,8 @@ export default async function LibraryHousesPage({ searchParams }: { searchParams
           ]}
           rows={rows.map((h) => ({
             key: String(h.collectibleId),
+            tags: [h.owned ? "owned" : "missing", ...(h.purchasable ? ["sale"] : [])],
+            text: [h.name, h.zone, h.type, h.source, h.achievement].filter(Boolean).join(" "),
             sort: [h.name, h.zone, h.type, ...HOUSE_LIMITS.map((l) => h.limits.find((x) => x.key === l.key)?.count ?? null), h.source, h.owned ? (h.primary ? 0 : 1) : 2],
             cells: [
               <span key="n" className="flex items-center gap-2.5" title={[h.description, h.type ? `Class: ${h.type}` : null, ...h.limits.map((l) => `${l.label}: ${l.count}`)].filter(Boolean).join("\n") || undefined}>

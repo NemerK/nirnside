@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assignKeepsakes, keepsakeFor, keepsakeText, readCompanionGuide } from "./companions";
+import { assignKeepsakes, companionProgress, companionTags, keepsakeFor, keepsakeText, readCompanionGuide } from "./companions";
 
 const catalog = [
   { collectibleId: 9001, name: "Bastian Hallix", race: "Imperial", hint: "Complete the quest Competition and Contracts.", perk: { abilityId: 1, name: "Bastian's Insight" }, introQuest: { questId: 6667, name: "Competition and Contracts", zone: "Blackwood" } },
@@ -42,8 +42,7 @@ test("level, skills and gear are the account's; quest and rapport each character
     ],
     maxLevel: 20,
   });
-  const bastian = guide.companions[0];
-  assert.equal(bastian.name, "Bastian Hallix");
+  const bastian = guide.companions.find((c) => c.name === "Bastian Hallix")!;
   assert.equal(bastian.maxed, true);
   assert.equal(bastian.source, "Complete the quest Competition and Contracts.");
   assert.deepEqual(bastian.bar.map((s) => s.slot), [1, 2]);
@@ -117,4 +116,29 @@ test("the surest match is settled first, and an id tie beats any wording", () =>
 test("a hyphenated name's first part only counts in the possessive", () => {
   assert.equal(keepsakeFor({ name: "Sharp-as-Night" }, [{ collectibleId: 1, name: "A Sharp Knife" }]), null);
   assert.equal(keepsakeFor({ name: "Sharp-as-Night" }, [{ collectibleId: 1, name: "Sharp's Handmade Fishing Lure" }])?.collectibleId, 1);
+});
+
+test("what still needs doing leads the list, and the tags say what is missing", () => {
+  const guide = readCompanionGuide({
+    catalog: [],
+    account: [
+      { collectibleId: 1, name: "Azandar", owned: true, level: 20 },
+      { collectibleId: 2, name: "Bastian Hallix", owned: true, level: 20 },
+      { collectibleId: 3, name: "Ember", owned: true },
+      { collectibleId: 4, name: "Mirri Elendis", owned: false },
+    ],
+    keepsakes: [
+      { collectibleId: 10, name: "Azandar's Tea Set", unlocked: true },
+      { collectibleId: 11, name: "Bastian's Medallion", unlocked: false },
+    ],
+    characters: [],
+    maxLevel: 20,
+  });
+  assert.deepEqual(guide.companions.map((c) => [c.name, companionProgress(c)]), [
+    ["Bastian Hallix", "incomplete"],
+    ["Ember", "incomplete"],
+    ["Azandar", "complete"],
+    ["Mirri Elendis", "unrecruited"],
+  ]);
+  assert.deepEqual(guide.companions.map((c) => companionTags(c)), [["incomplete", "keepsake"], ["incomplete", "unread"], ["complete"], ["unrecruited"]]);
 });

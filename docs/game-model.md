@@ -32,7 +32,7 @@ The model lives in `src/lib/game/`:
 | `item-category.ts` | Where every item belongs: the game's inventory tabs and sub-tabs, in the game's order |
 | `learn.ts` | Facts about the game a save carries (a blessing's text), turned into catalog rows |
 | `food.ts` | One food or drink buff at a time; food raises maximums, drink recovery; recipe families and grades |
-| `companions.ts` | Companion levels (20), bar, ultimate at 20, class themes, armor lines needing five pieces; the companion guide (`readCompanionGuide`): what the account shares, what is each character's own, and each companion's keepsake |
+| `companions.ts` | Companion levels (20), bar, ultimate at 20, class themes, armor lines needing five pieces; the companion guide (`readCompanionGuide`): what the account shares, what is each character's own, and each companion's keepsake; where each stands (`companionProgress`: complete is recruited, at the level cap, keepsake unlocked), which orders the list and feeds its filters (`COMPANION_FILTERS`) |
 | `collectibles.ts` | The Collections tree (mounts, pets, costumes, mementos, emotes …) in the game's order, which of it is unlocked, and each collectible's source as the game words it; the Crown Crates view |
 | `houses.ts` | Every house the game lists, with the game's own source line, zone, class and furnishing limits, and which the account owns (`readHouses`) |
 | `understand.ts` | `readCharacter`: one character read through every system at once |
