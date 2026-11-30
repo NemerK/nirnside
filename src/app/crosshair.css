@@ -1,0 +1,26 @@
+/*
+ * The crosshair on grids (components/crosshair.tsx): the hovered cell's row
+ * and column are lit, the cell where they cross a little more. Drawn as a
+ * thin veil over the cell (::after), so it lights colored tiles as well as
+ * the gaps between them, and never takes a click. Every look imports this;
+ * the tint is the look's own accent.
+ */
+table[data-crosshair] :is(.xh-row, .xh-col, .xh-cell):not(.sticky) {
+  position: relative;
+}
+table[data-crosshair] :is(.xh-row, .xh-col, .xh-cell)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+table[data-crosshair] :is(.xh-row.xh-col, .xh-cell)::after {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+/* The names heading the lit row and column read at full strength. */
+table[data-crosshair] th:is(.xh-col, .xh-row) {
+  color: var(--fg);
+}

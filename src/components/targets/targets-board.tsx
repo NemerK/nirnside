@@ -219,6 +219,7 @@ export function TargetsBoard({
           {/* Fixed columns: every character gets the same width and the grid
               keeps to the left, so 13 characters leave room for 20 later. */}
           <table
+            data-crosshair
             className="table-fixed border-separate border-spacing-0"
             style={{ width: `calc(16rem + ${people.length} * 3.5rem)` }}
           >

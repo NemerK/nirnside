@@ -241,7 +241,7 @@ export function ProgressGrid({
         </p>
       ) : (
         <div className="min-h-[320px] flex-1 overflow-auto rounded-xl border border-border bg-surface">
-          <table className="border-separate border-spacing-0 text-sm">
+          <table data-crosshair className="border-separate border-spacing-0 text-sm">
             <thead>
               <tr>
                 <th className="sticky left-0 top-0 z-30 w-[230px] min-w-[230px] border-b border-border bg-surface px-4 pb-2 text-left align-bottom text-[12px] font-normal text-fg-subtle">

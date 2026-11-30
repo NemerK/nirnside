@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./quality.css";
+@import "./crosshair.css";
 @import "./boards.css";
 
 /*
@@ -226,9 +227,12 @@ html.orrery a.party-module:hover {
   filter: drop-shadow(0 0 8px rgb(169 214 255 / 0.55));
 }
 
-/* The strip across the top. */
+/* The strip across the top. Near-opaque with a blur, so the page scrolling under it never shows through its text. */
 .orrery-strip {
-  background: linear-gradient(180deg, rgb(5 7 15 / 0.85), rgb(5 7 15 / 0.55) 70%, transparent);
+  background: rgb(5 7 15 / 0.86);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  border-bottom: 1px solid var(--glass-edge);
 }
 
 /* Floating skill and set cards. */

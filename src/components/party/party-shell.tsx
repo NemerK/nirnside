@@ -1,5 +1,6 @@
 "use client";
 
+import { useCrosshair } from "@/components/crosshair";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -57,6 +58,7 @@ export function PartyShell({
   disabled: string[];
   children: ReactNode;
 }) {
+  useCrosshair();
   const pathname = usePathname();
   const router = useRouter();
   const [palette, setPalette] = useState(false);
