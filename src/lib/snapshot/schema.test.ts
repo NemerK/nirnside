@@ -268,10 +268,14 @@ describe("game rules and caps (snapshot 0.9.47)", () => {
     assert.equal(rules.retraitCost, undefined);
     const c = Character.parse({
       id: "1", name: "T", class: "Sorcerer", race: "Breton", alliance: "Daggerfall Covenant",
-      skillLines: [{ name: "Assault", category: "Alliance War", rank: 6, maxRank: 10 }],
+      skillLines: [
+        { name: "Assault", category: "Alliance War", rank: 6, maxRank: 10 },
+        { name: "Support", category: "Alliance War", rank: 6, lastRank: 10 },
+      ],
       champion: [{ name: "Craft", stars: [], spent: 120, unspent: 7 }],
     });
     assert.equal(c.skillLines[0].maxRank, 10);
+    assert.equal(c.skillLines[1].lastRank, 10);
     assert.equal(c.champion[0].unspent, 7);
     assert.equal(StickerbookSet.parse({ setId: 1, name: "S", reconstructCost: 25 }).reconstructCost, 25);
     assert.equal(StickerbookSet.parse({ setId: 1, name: "S" }).reconstructCost, undefined);

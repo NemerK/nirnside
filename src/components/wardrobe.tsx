@@ -77,7 +77,7 @@ function GearRow({ piece, hrefForSet }: { piece: WardrobeSetup["gear"][number]; 
   const detail = piece.trait || undefined;
   return (
     <SetHover
-      className="block min-w-0"
+      className="nirn-tip-room block min-w-0"
       name={piece.setName}
       setId={piece.setId}
       itemName={piece.name || piece.slot}

@@ -70,7 +70,7 @@ export function LinePlanButton({
             <ul className="divide-y divide-border rounded-lg border border-border">
               {result.skills.map((skill) => (
                 <li key={skill.name} className="flex items-center gap-2 px-3 py-1.5">
-                  <SkillHover name={skill.name} className="flex min-w-0 flex-1 items-center gap-2">
+                  <SkillHover name={skill.name} className="nirn-tip-room flex min-w-0 flex-1 items-center gap-2">
                     <GameIcon name={skill.name} icon={skill.icon} size={28} bare />
                     <span className="min-w-0 flex-1 truncate text-sm text-fg">{skill.name}</span>
                   </SkillHover>

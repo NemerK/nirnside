@@ -223,7 +223,13 @@ export const SkillLine = z.object({
   classMastery: z.boolean().default(false),
   /** The line's class as the game names it: every class line from addon 0.9.44, Class Mastery before that. */
   className: z.string().nullable().optional(),
-  /** The line's last rank, as the game's skill XP bar knows it. Snapshot 0.9.47+. */
+  /** The line's last rank, from the game (GetSkillLineRankXPExtents). Snapshot 0.9.50+. */
+  lastRank: z.number().int().positive().nullable().optional().catch(undefined),
+  /**
+   * Snapshot 0.9.47 to 0.9.49 only: the highest rank that has a next one, so
+   * one short of the last rank (49 on a 50-rank line). Never read it
+   * directly: `reportedLastRank(lastRank, maxRank)` in game/skill-caps.ts.
+   */
   maxRank: z.number().int().positive().nullable().optional().catch(undefined),
   abilities: lenientArray(SkillMorph).default([]),
 });

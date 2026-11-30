@@ -124,10 +124,36 @@
 .nirn-tip-target {
   border-radius: 0.5rem;
 }
+/* The hovered item: a soft fill and one hairline, both inside its own box so
+   a list that clips its rows can never cut them. (The old 2px ring sat on the
+   icon and broke up at fractional display scaling.) */
 .nirn-tip-target:hover,
 .nirn-tip-target:focus-within {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+/* For an item whose content starts at its very edge: the box reaches a few
+   pixels past the content on every side, so the frame never touches an icon
+   or a first letter. The layout doesn't move. Only where the container has
+   that much padding to spare. */
+.nirn-tip-room {
+  padding: 3px 6px;
+  margin: -3px -6px;
+}
+/* A chip already has its own edge and shape: light that edge, no second frame. */
+.nirn-tip-target:has(> .rounded-full) {
+  border-radius: 9999px;
+  width: fit-content;
+}
+.nirn-tip-target:has(> .rounded-full):hover,
+.nirn-tip-target:has(> .rounded-full):focus-within {
+  background: none;
+  box-shadow: none;
+}
+.nirn-tip-target:hover > .rounded-full,
+.nirn-tip-target:focus-within > .rounded-full {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: var(--accent-soft);
 }
 
 /* Gallery dialog. The veil settles first, then the sheet rises into place. */

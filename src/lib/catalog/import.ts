@@ -1,5 +1,5 @@
 import { getDb, setMeta } from "../db";
-import { CatalogBundle, SOURCE_RANK, type CatalogDomain, type CatalogSource } from "./schema";
+import { CatalogBundle, SOURCE_RANK, withLastRank, type CatalogDomain, type CatalogSource } from "./schema";
 import { isExcludedCatalogLineId, isExcludedSkillLine } from "../game/vengeance";
 import { catalogId } from "../game/catalog-ids";
 import { columnsOf, mergeEntry } from "./merge";
@@ -60,7 +60,8 @@ export function importCatalogBundle(
       continue;
     }
     lineIdOf.set(l.id, catalogId("skillline", l));
-    push("skillline", l, l.category, l.className);
+    // A scan from Catalog 0.2.10 to 0.2.12 reported each line one rank short.
+    push("skillline", withLastRank(l), l.category, l.className);
   }
   for (const s of bundle.skills) {
     if (isExcludedCatalogLineId(s.lineId) || excludedIds.has(s.lineId.toLowerCase())) continue;

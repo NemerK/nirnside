@@ -356,6 +356,11 @@ html.lorebook .data-table td {
   vertical-align: middle;
 }
 
+/* The hovered item is a squared plate here, like everything else. */
+html.lorebook .nirn-tip-target:not(:has(> .rounded-full)) {
+  border-radius: 2px;
+}
+
 /* Tooltips: dark plates edged in bronze, as the game's are. */
 html.lorebook .nirn-tip {
   background: #100f0d;

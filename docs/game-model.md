@@ -341,7 +341,7 @@ rules"). Snapshot 0.9.47 and Catalog 0.2.10:
 | Champion bar slots | `GetRequiredChampionDisciplineIdForSlot` over the champion bar | `SLOTS_PER_CONSTELLATION` |
 | Spent and unspent per constellation | `GetNumSpentChampionPoints`, `GetNumUnspentChampionPoints` | the stars' points added up |
 | Ability ranks | `MAX_RANKS_PER_ABILITY` | `MAX_ABILITY_RANK` |
-| Skill line caps | `GetSkillLineRankXPExtents` (Snapshot per character, Catalog per line) | `skill-caps.ts` seed |
+| Skill line caps | `GetSkillLineRankXPExtents` (Snapshot per character, Catalog per line): it answers for every rank that has a next one and returns nil at the last, so the last rank is one past the highest answered. Saved as `lastRank` (Snapshot 0.9.50, Catalog 0.2.13). Older saves' `maxRank` / `gameMaxRank` are one short; `reportedLastRank` reads both | `skill-caps.ts` seed |
 | Skyshards per point | `NUM_PARTIAL_SKILL_POINTS_FOR_FULL` | `SKYSHARDS_PER_POINT` |
 | Companion level cap | `GetNumExperiencePointsInCompanionLevel` | `COMPANION_MAX_LEVEL` |
 | Trait change cost | `GetItemRetraitCost` | `TRAIT_CHANGE_CRYSTALS` |

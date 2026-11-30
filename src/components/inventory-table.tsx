@@ -85,7 +85,7 @@ export function InventoryTable({ items, setHrefs }: { items: Item[]; setHrefs: R
               >
                 <td className="px-4 py-2.5">
                   <SetHover
-                    className="block"
+                    className="nirn-tip-room block"
                     name={it.setName}
                     setId={it.setId}
                     itemName={it.name}

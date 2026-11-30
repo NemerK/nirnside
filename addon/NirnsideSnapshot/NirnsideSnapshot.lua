@@ -1142,17 +1142,20 @@ local function skillLineTraits(skillType, lineIndex, playerClass)
   end, nil)
 end
 
--- A skill line's last rank, as the game's skill XP bar knows it
--- (playerprogressbar.lua): the highest rank GetSkillLineRankXPExtents has.
-local function skillLineMaxRank(skillType, lineIndex)
+-- A skill line's last rank. GetSkillLineRankXPExtents answers for every rank
+-- that has a next one and returns nil at the last rank (the skill XP bar has
+-- nothing to fill there: playerprogressbar.lua, GetLevelSize). So the last
+-- rank is one past the highest rank it answers for. Counting only the
+-- answered ranks (0.9.47 to 0.9.49, saved as `maxRank`) came out one short.
+local function skillLineLastRank(skillType, lineIndex)
   if not GetSkillLineRankXPExtents then return nil end
-  local last = nil
+  local answered = nil
   for r = 1, 100 do
     local startXP = safe(function() return (GetSkillLineRankXPExtents(skillType, lineIndex, r)) end, nil)
     if startXP == nil then break end
-    last = r
+    answered = r
   end
-  return last
+  return answered and (answered + 1) or nil
 end
 
 local function gatherSkills(masteriesOut, classMasteryOut, playerClass)
@@ -1197,7 +1200,7 @@ local function gatherSkills(masteriesOut, classMasteryOut, playerClass)
             name = lineName,
             category = safe(function() return GetString("SI_SKILLTYPE", skillType) end, "Skill"),
             rank = rank or 0,
-            maxRank = (not classMasteryLine) and skillLineMaxRank(skillType, lineIndex) or nil,
+            lastRank = (not classMasteryLine) and skillLineLastRank(skillType, lineIndex) or nil,
             subclassed = (traits and traits.subclassed) or false,
             active = traits and traits.isClass and (traits.classActive == true) or nil,
             ownClass = traits and traits.isClass and (traits.isOwnClass == true) or nil,
