@@ -801,10 +801,146 @@ local function gatherRecipes()
   return out
 end
 
+----------------------------------------------------------------------
+-- Houses and companions: both are collectibles, so the game already
+-- says where each one comes from (its hint) and what it is (its
+-- description). Nothing here is worked out; every field is a return of
+-- the API named beside it. Owned or not is the Snapshot's to say.
+----------------------------------------------------------------------
+local function cleanText(raw)
+  if type(raw) ~= "string" or raw == "" then return nil end
+  local text = zo_strformat("<<1>>", raw)
+  if type(text) ~= "string" or text == "" then return nil end
+  return text
+end
+
+local function zoneNameOf(zoneId)
+  if type(zoneId) ~= "number" or zoneId <= 0 or not GetZoneNameById then return nil end
+  return cleanText(safe(function() return GetZoneNameById(zoneId) end, nil))
+end
+
+-- What a collectible says about itself: the same lines the Collections
+-- window shows (GetCollectibleInfo's description and hint, its category).
+local function collectibleFacts(id, row)
+  row.collectibleId = id
+  row.name = cleanText(safe(function() return GetCollectibleName(id) end, nil))
+  row.description = cleanText(safe(function() return GetCollectibleDescription(id) end, nil))
+  row.hint = GetCollectibleHint and cleanText(safe(function() return GetCollectibleHint(id) end, nil)) or nil
+  row.icon = safe(function() return normIcon(GetCollectibleIcon(id)) end, nil)
+  row.category = GetCollectibleCategoryNameByCollectibleId
+    and cleanText(safe(function() return GetCollectibleCategoryNameByCollectibleId(id) end, nil)) or nil
+  if IsCollectiblePurchasable then
+    row.purchasable = safe(function() return IsCollectiblePurchasable(id) end, nil) and true or nil
+  end
+  if GetCollectibleLinkedAchievement and GetAchievementInfo then
+    local achievementId = safe(function() return GetCollectibleLinkedAchievement(id) end, nil)
+    if type(achievementId) == "number" and achievementId > 0 then
+      row.achievementId = achievementId
+      row.achievement = cleanText(safe(function() return (GetAchievementInfo(achievementId)) end, nil))
+    end
+  end
+  return row
+end
+
+local FURNISHING_LIMITS = {
+  { key = "traditional", const = "HOUSING_FURNISHING_LIMIT_TYPE_LOW_IMPACT_ITEM" },
+  { key = "special", const = "HOUSING_FURNISHING_LIMIT_TYPE_HIGH_IMPACT_ITEM" },
+  { key = "collectible", const = "HOUSING_FURNISHING_LIMIT_TYPE_LOW_IMPACT_COLLECTIBLE" },
+  { key = "specialCollectible", const = "HOUSING_FURNISHING_LIMIT_TYPE_HIGH_IMPACT_COLLECTIBLE" },
+}
+
+local function gatherHouses()
+  local out = {}
+  local catType = COLLECTIBLE_CATEGORY_TYPE_HOUSE
+  if type(catType) ~= "number" or not GetTotalCollectiblesByCategoryType or not GetCollectibleIdFromType then return out end
+  for i = 1, (safe(function() return GetTotalCollectiblesByCategoryType(catType) end, 0) or 0) do
+    safe(function()
+      local id = GetCollectibleIdFromType(catType, i)
+      if type(id) ~= "number" or id <= 0 then return end
+      local row = collectibleFacts(id, { source = "ingame" })
+      if not row.name then return end
+      row.id = "house-" .. id
+      local houseId = GetCollectibleReferenceId and safe(function() return GetCollectibleReferenceId(id) end, nil) or nil
+      if type(houseId) == "number" and houseId > 0 then
+        row.houseId = houseId
+        if GetHouseFoundInZoneId then
+          local zoneId = safe(function() return GetHouseFoundInZoneId(houseId) end, nil)
+          row.zone = zoneNameOf(zoneId)
+          row.zoneId = row.zone and zoneId or nil
+        end
+        if GetHouseCategoryType then
+          local kind = safe(function() return GetHouseCategoryType(houseId) end, nil)
+          if type(kind) == "number" then row.houseType = gameString("SI_HOUSECATEGORYTYPE", kind) end
+        end
+        if GetHousePreviewBackgroundImage then
+          row.image = safe(function() return normIcon(GetHousePreviewBackgroundImage(houseId)) end, nil)
+        end
+        if GetHouseFurnishingPlacementLimit then
+          local limits, any = {}, false
+          for _, l in ipairs(FURNISHING_LIMITS) do
+            local limitType = _G[l.const]
+            if type(limitType) == "number" then
+              local n = safe(function() return GetHouseFurnishingPlacementLimit(houseId, limitType) end, nil)
+              if type(n) == "number" and n > 0 then limits[l.key] = n; any = true end
+            end
+          end
+          if any then row.limits = limits end
+        end
+      end
+      out[#out + 1] = row
+    end)
+  end
+  return out
+end
+
+local function gatherCompanions()
+  local out = {}
+  local catType = COLLECTIBLE_CATEGORY_TYPE_COMPANION
+  if type(catType) ~= "number" or not GetTotalCollectiblesByCategoryType or not GetCollectibleIdFromType then return out end
+  for i = 1, (safe(function() return GetTotalCollectiblesByCategoryType(catType) end, 0) or 0) do
+    safe(function()
+      local id = GetCollectibleIdFromType(catType, i)
+      if type(id) ~= "number" or id <= 0 then return end
+      local row = collectibleFacts(id, { source = "ingame" })
+      if not row.name then return end
+      row.id = "companion-" .. id
+      local defId = GetCollectibleReferenceId and safe(function() return GetCollectibleReferenceId(id) end, nil) or nil
+      if type(defId) == "number" and defId > 0 then
+        row.companionId = defId
+        local gender = GetCompanionGender and safe(function() return GetCompanionGender(defId) end, nil) or nil
+        local raceId = GetCompanionRace and safe(function() return GetCompanionRace(defId) end, nil) or nil
+        if type(raceId) == "number" and raceId > 0 and type(gender) == "number" and GetRaceName then
+          row.race = cleanText(safe(function() return GetRaceName(gender, raceId) end, nil))
+        end
+        if type(gender) == "number" then row.gender = gameString("SI_GENDER", gender) end
+        local perkId = GetCompanionPassivePerkAbilityId and safe(function() return GetCompanionPassivePerkAbilityId(defId) end, nil) or nil
+        if type(perkId) == "number" and perkId > 0 and GetAbilityName then
+          row.perk = {
+            abilityId = perkId,
+            name = cleanText(safe(function() return GetAbilityName(perkId) end, nil)),
+            description = GetAbilityDescription and cleanText(safe(function() return GetAbilityDescription(perkId) end, nil)) or nil,
+            icon = GetAbilityIcon and safe(function() return normIcon(GetAbilityIcon(perkId)) end, nil) or nil,
+          }
+        end
+        local questId = GetCompanionIntroQuestId and safe(function() return GetCompanionIntroQuestId(defId) end, nil) or nil
+        if type(questId) == "number" and questId > 0 then
+          row.introQuest = {
+            questId = questId,
+            name = GetQuestName and cleanText(safe(function() return GetQuestName(questId) end, nil)) or nil,
+            zone = GetQuestZoneId and zoneNameOf(safe(function() return GetQuestZoneId(questId) end, nil)) or nil,
+          }
+        end
+      end
+      out[#out + 1] = row
+    end)
+  end
+  return out
+end
+
 local function reportDone()
   d(string.format(
-    "[Nirnside Catalog] Done: %d CP, %d skill lines, %d abilities, %d sets, %d grimoires, %d scripts, %d Mundus stones, %d dishes, %d recipes and plans. /reloadui or log out to write the file.",
-    #sv.cp, #sv.skillLines, #sv.skills, #sv.sets, #sv.grimoires, #sv.scripts, #sv.mundus, #sv.food, #sv.recipes))
+    "[Nirnside Catalog] Done: %d CP, %d skill lines, %d abilities, %d sets, %d grimoires, %d scripts, %d Mundus stones, %d dishes, %d recipes and plans, %d houses, %d companions. /reloadui or log out to write the file.",
+    #sv.cp, #sv.skillLines, #sv.skills, #sv.sets, #sv.grimoires, #sv.scripts, #sv.mundus, #sv.food, #sv.recipes, #(sv.houses or {}), #(sv.companions or {})))
 end
 
 -- Ask again for the plans whose furniture data the game hadn't loaded yet:
@@ -853,6 +989,8 @@ local function scan()
   sv.mundus = gatherMundus()
   sv.food = gatherFood()
   sv.recipes = gatherRecipes()
+  sv.houses = gatherHouses()
+  sv.companions = gatherCompanions()
   sv.generatedAt = GetTimeStamp()
 
   -- Report when the furniture details have settled (fillLater calls reportDone).
@@ -864,7 +1002,7 @@ local function onLoaded(_, name)
   EVENT_MANAGER:UnregisterForEvent(ADDON_NAME, EVENT_ADD_ON_LOADED)
   sv = ZO_SavedVars:NewAccountWide("NirnsideCatalog", 1, nil, {
     patch = "live", source = "ingame",
-    cp = {}, skillLines = {}, skills = {}, sets = {}, grimoires = {}, scripts = {}, achievements = {}, mundus = {}, food = {}, recipes = {},
+    cp = {}, skillLines = {}, skills = {}, sets = {}, grimoires = {}, scripts = {}, achievements = {}, mundus = {}, food = {}, recipes = {}, houses = {}, companions = {},
   })
   SLASH_COMMANDS["/nirncatalog"] = function() safe(scan) end
 end

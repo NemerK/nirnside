@@ -78,6 +78,12 @@ export const ATLAS_NAV: IaGroup[] = [
         href: "/dailies",
         blurb: "Randoms, writs, pledges, and zone dailies by reset day.",
       },
+      {
+        id: "companions",
+        label: "Companions",
+        href: "/companions",
+        blurb: "Level, skills and keepsakes for the account; recruiting and rapport per character.",
+      },
     ],
   },
   {
@@ -108,7 +114,7 @@ export const ATLAS_NAV: IaGroup[] = [
         id: "encyclopedia",
         label: "Encyclopedia",
         href: "/encyclopedia",
-        blurb: "Sets, skills, Champion Points, and scribing.",
+        blurb: "Sets, skills, Champion Points, scribing, houses, and companions.",
       },
     ],
   },

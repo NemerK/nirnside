@@ -32,7 +32,8 @@ The model lives in `src/lib/game/`:
 | `item-category.ts` | Where every item belongs: the game's inventory tabs and sub-tabs, in the game's order |
 | `learn.ts` | Facts about the game a save carries (a blessing's text), turned into catalog rows |
 | `food.ts` | One food or drink buff at a time; food raises maximums, drink recovery; recipe families and grades |
-| `companions.ts` | Companion levels (20), bar, ultimate at 20, account-wide progress, class themes, armor lines needing five pieces, rapport |
+| `companions.ts` | Companion levels (20), bar, ultimate at 20, class themes, armor lines needing five pieces; the companion guide (`readCompanionGuide`): what the account shares, what is each character's own, and each companion's keepsake |
+| `houses.ts` | Every house the game lists, with the game's own source line, zone, class and furnishing limits, and which the account owns (`readHouses`) |
 | `understand.ts` | `readCharacter`: one character read through every system at once |
 | `skill-caps.ts`, `class-mastery.ts`, `vengeance.ts` | Each skill line's rank cap (never a guessed 50), Class Mastery's rules, and the Vengeance lines Nirnside leaves out |
 | `daily-reset.ts` | The megaserver reset clock (EU 03:00, NA 10:00 UTC; weekly on Tuesday) |
@@ -258,6 +259,32 @@ the game.
   from the collection, and the one out at a save adds its level and
   rapport; the others keep what an earlier save saw (`readAccountCompanions`;
   a companion never seen out has no level yet).
+  **Shared or per character** is the game's own help text: "Your
+  companion's level and combat selections carry across all characters.
+  Quest completion, rapport, costume, and mount overrides are determined
+  separately for each player character." So since Snapshot 0.9.51 the
+  account's row also carries the skill lines with every ability, the
+  action bar, the gear and the outfit of the one that is out, and each
+  character keeps its own rows: the introductory quest for every companion
+  (`HasCompletedQuest(GetCompanionIntroQuestId)`), and rapport, costume
+  and mount for the one out at that character's save. Rapport on the
+  account's row (0.9.43 to 0.9.50) was the last character's and is no
+  longer shown as the account's.
+- **Keepsakes.** Account-wide collectibles the game marks
+  `SPECIALIZED_COLLECTIBLE_TYPE_KEEPSAKE` (Collections, Upgrades), saved
+  with their own description, hint and unlock state (Snapshot 0.9.51). The
+  API has no link from a keepsake to its companion, so `keepsakeFor`
+  matches on the game's text (the companion's name, then its perk's name)
+  and leaves a keepsake unmatched rather than guess.
+- **The catalog's companions and houses** (Catalog 0.2.14). Both are
+  collectibles, so the game says where each comes from
+  (`GetCollectibleHint`) and what it is (`GetCollectibleDescription`). A
+  companion adds race, gender, perk (`GetCompanionPassivePerkAbilityId`,
+  with the ability's text) and recruiting quest with its zone; a house
+  adds its zone, the game's class of house and its four furnishing limits
+  (`GetHouseFurnishingPlacementLimit`). Not encoded: house prices (the API
+  gives them only through the open store) and which activities raise
+  rapport. House banks are never read.
 
 Sources: UESP (Online:Crafting_Motifs, Online:Mundus_Stones,
 Online:Divines, Online:Provisioning, Online:Recipes, Online:Rapport) and the

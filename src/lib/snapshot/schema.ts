@@ -280,11 +280,78 @@ export const EquippedItem = z.object({
   setPerfectedCount: z.number().int().nonnegative().nullable().optional(),
 });
 
+/**
+ * What is this character's own about a companion (addon 0.9.51+): whether
+ * they did the introductory quest, and, once a save has seen the companion
+ * out on this character, rapport and the costume and mount it was given.
+ */
 export const Companion = z.object({
+  collectibleId: z.number().int().nonnegative().nullable().optional(),
   name: z.string(),
   rapport: z.string().nullable().default(null),
+  rapportValue: z.number().int().nullable().optional(),
+  /** The game's sentence for this rapport level. */
+  rapportDescription: z.string().nullable().optional(),
+  introQuestDone: z.boolean().nullable().optional(),
+  costume: z.string().nullable().optional(),
+  mount: z.string().nullable().optional(),
+  seenAt: z.number().int().nonnegative().nullable().optional(),
+  /** Older saves only; the level is the account's. */
   level: z.number().int().nonnegative().default(0),
 });
+export type CharacterCompanion = z.infer<typeof Companion>;
+
+/** One ability in a companion's skill line (addon 0.9.51+). */
+export const CompanionAbility = z.object({
+  abilityId: z.number().int().nonnegative(),
+  name: z.string().nullable().optional(),
+  icon: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  unlocked: z.boolean().nullable().optional(),
+  rankRequired: z.number().int().nonnegative().nullable().optional(),
+});
+
+export const CompanionSkillLine = z.object({
+  lineId: z.number().int().nonnegative(),
+  name: z.string(),
+  /** The game's skill type word (Class, Weapon, Armor, Guild, Racial). */
+  type: z.string().nullable().optional(),
+  rank: z.number().int().nonnegative().nullable().optional(),
+  active: z.boolean().nullable().optional(),
+  discovered: z.boolean().nullable().optional(),
+  abilities: lenientArray(CompanionAbility).default([]),
+});
+
+export const CompanionSlot = z.object({
+  slot: z.number().int().positive(),
+  ultimate: z.boolean().nullable().optional(),
+  abilityId: z.number().int().nonnegative(),
+  name: z.string().nullable().optional(),
+  icon: z.string().nullable().optional(),
+});
+
+export const CompanionGear = z.object({
+  slot: z.string(),
+  itemId: z.number().int().nonnegative().nullable().optional(),
+  name: z.string(),
+  icon: z.string().nullable().optional(),
+  quality: z.string().nullable().optional(),
+  trait: z.string().nullable().optional(),
+});
+
+/** A companion keepsake (Collections, Upgrades). Account-wide. Addon 0.9.51+. */
+export const Keepsake = z.object({
+  collectibleId: z.number().int().nonnegative(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  hint: z.string().nullable().optional(),
+  icon: z.string().nullable().optional(),
+  category: z.string().nullable().optional(),
+  unlocked: z.boolean().default(false),
+  achievementId: z.number().int().nonnegative().nullable().optional(),
+  achievement: z.string().nullable().optional(),
+});
+export type Keepsake = z.infer<typeof Keepsake>;
 
 /**
  * A companion on the account (addon 0.9.43+). Progress is account-wide.
@@ -300,6 +367,14 @@ export const AccountCompanion = z.object({
   rapport: z.string().nullable().optional(),
   rapportValue: z.number().int().nullable().optional(),
   seenAt: z.number().int().nonnegative().nullable().optional(),
+  /** Addon 0.9.51+: the game's companion id, and what the one out carried. */
+  companionId: z.number().int().nonnegative().nullable().optional(),
+  xp: z.number().int().nonnegative().nullable().optional(),
+  xpForLevel: z.number().int().nonnegative().nullable().optional(),
+  skillLines: lenientArray(CompanionSkillLine).optional(),
+  bar: lenientArray(CompanionSlot).optional(),
+  gear: lenientArray(CompanionGear).optional(),
+  outfit: z.string().nullable().optional(),
 });
 export type AccountCompanion = z.infer<typeof AccountCompanion>;
 
@@ -921,6 +996,8 @@ export const AccountSnapshot = z.object({
   items: lenientArray(Item).default([]),
   /** Companions on the account. Addon 0.9.43+. */
   companions: lenientArray(AccountCompanion).default([]),
+  /** Companion keepsakes, unlocked or not. Addon 0.9.51+. */
+  keepsakes: lenientArray(Keepsake).default([]),
   /** Bank and ESO Plus bank together. Addon 0.9.43+. */
   bankSpace: BagSpace.nullable().optional().catch(null),
   /** The game's own numbers for its caps, timers and costs. Snapshot 0.9.47+. */

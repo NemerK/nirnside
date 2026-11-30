@@ -12,6 +12,7 @@ import {
   Feather,
   Layers,
   Library,
+  Handshake,
   ListChecks,
   Search,
   Settings,
@@ -39,11 +40,12 @@ const ICONS: Record<PartyIcon, LucideIcon> = {
   users: Users,
   book: BookOpen,
   library: Library,
+  companion: Handshake,
   list: ListChecks,
   swords: Swords,
   settings: Settings,
 };
-const LIBRARY_PAGES: Record<string, string> = { sets: "Sets", skills: "Skills", "champion-points": "Champion Points", scribing: "Scribing" };
+const LIBRARY_PAGES: Record<string, string> = { sets: "Sets", skills: "Skills", "champion-points": "Champion Points", scribing: "Scribing", houses: "Houses", companions: "Companions" };
 
 const MembersContext = createContext<PartyMember[]>([]);
 export function useLorebookMembers(): PartyMember[] {

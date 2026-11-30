@@ -14,7 +14,7 @@ import { StatEffect } from "../snapshot/schema";
 export const CatalogSource = z.enum(["ingame", "community", "reference"]);
 export type CatalogSource = z.infer<typeof CatalogSource>;
 
-export const CatalogDomain = z.enum(["set", "skillline", "skill", "cp", "grimoire", "script", "achievement", "mundus", "food", "recipe"]);
+export const CatalogDomain = z.enum(["set", "skillline", "skill", "cp", "grimoire", "script", "achievement", "mundus", "food", "recipe", "house", "companion"]);
 export type CatalogDomain = z.infer<typeof CatalogDomain>;
 
 const base = {
@@ -148,6 +148,80 @@ export const CatalogMundus = z.object({
 });
 export type CatalogMundus = z.infer<typeof CatalogMundus>;
 
+/**
+ * What a collectible says about itself in the Collections window: its
+ * description, its hint (the game's own line on where it comes from), its
+ * category and the achievement it is tied to. Catalog 0.2.14+.
+ */
+const collectibleFacts = {
+  collectibleId: z.number().int().nonnegative(),
+  description: z.string().nullable().default(null),
+  /** GetCollectibleHint: how the game says you get it. */
+  hint: z.string().nullable().default(null),
+  icon: z.string().nullable().default(null),
+  /** The Collections category the game files it under. */
+  category: z.string().nullable().default(null),
+  /** IsCollectiblePurchasable: on sale in the Crown Store at the scan. */
+  purchasable: z.boolean().nullable().optional(),
+  achievementId: z.number().int().nonnegative().nullable().optional(),
+  achievement: z.string().nullable().optional(),
+};
+
+/** How many furnishings a house takes, per the game's four limits. */
+export const HouseLimits = z.object({
+  traditional: z.number().int().nonnegative().optional(),
+  special: z.number().int().nonnegative().optional(),
+  collectible: z.number().int().nonnegative().optional(),
+  specialCollectible: z.number().int().nonnegative().optional(),
+});
+export type HouseLimits = z.infer<typeof HouseLimits>;
+
+/** A house, owned or not, as the game lists it. Catalog 0.2.14+. */
+export const CatalogHouse = z.object({
+  ...base,
+  ...collectibleFacts,
+  houseId: z.number().int().nonnegative().nullable().default(null),
+  /** GetHouseFoundInZoneId, by name. */
+  zone: z.string().nullable().default(null),
+  zoneId: z.number().int().nonnegative().nullable().optional(),
+  /** The game's own word for its class of house (SI_HOUSECATEGORYTYPE). */
+  houseType: z.string().nullable().default(null),
+  image: z.string().nullable().optional(),
+  limits: HouseLimits.nullable().optional().catch(null),
+});
+export type CatalogHouse = z.infer<typeof CatalogHouse>;
+
+/** A companion as the game describes them. Catalog 0.2.14+. */
+export const CatalogCompanion = z.object({
+  ...base,
+  ...collectibleFacts,
+  companionId: z.number().int().nonnegative().nullable().default(null),
+  race: z.string().nullable().default(null),
+  gender: z.string().nullable().default(null),
+  /** The non-combat perk (GetCompanionPassivePerkAbilityId), in the game's words. */
+  perk: z
+    .object({
+      abilityId: z.number().int().nonnegative(),
+      name: z.string().nullable().optional(),
+      description: z.string().nullable().optional(),
+      icon: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional()
+    .catch(null),
+  /** The quest that recruits them (GetCompanionIntroQuestId) and its zone. */
+  introQuest: z
+    .object({
+      questId: z.number().int().nonnegative(),
+      name: z.string().nullable().optional(),
+      zone: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional()
+    .catch(null),
+});
+export type CatalogCompanion = z.infer<typeof CatalogCompanion>;
+
 /** A provisioning dish and the buff it gives, from the game's tooltip. Catalog 0.2.5+. */
 export const CatalogFood = z.object({
   ...base,
@@ -230,6 +304,9 @@ export const CatalogBundle = z.object({
   mundus: z.array(CatalogMundus).default([]),
   food: z.array(CatalogFood).default([]),
   recipes: z.array(CatalogRecipe).default([]).catch([]),
+  /** Catalog 0.2.14+. */
+  houses: z.array(CatalogHouse).default([]).catch([]),
+  companions: z.array(CatalogCompanion).default([]).catch([]),
 });
 export type CatalogBundle = z.infer<typeof CatalogBundle>;
 
