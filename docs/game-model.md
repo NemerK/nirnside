@@ -282,7 +282,10 @@ the game.
   every look) puts the game's text in one place: description, perk,
   keepsake, racial passive, the recruiting quest and its zone, and every
   ability of every skill line with the game's own tooltip. Skills exist
-  only for a companion a save has seen out. `COMPANION_BASICS` is the one
+  only for a companion a save has seen out. The page leads with the perk,
+  then your progress if recruited or how to get them if not; tooltips,
+  the story and the general rules are folded away. `keepsakeText` splits a
+  keepsake's description into what it grants and its story. `COMPANION_BASICS` is the one
   copy of how companions work in general; `COMPANION_THEME` (reference,
   UESP Online:Companions) covers all eight, Tanlorin and Zerith-var
   included. Not encoded: what raises or lowers rapport (long,

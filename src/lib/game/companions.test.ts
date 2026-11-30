@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keepsakeFor, readCompanionGuide } from "./companions";
+import { keepsakeFor, keepsakeText, readCompanionGuide } from "./companions";
 
 const catalog = [
   { collectibleId: 9001, name: "Bastian Hallix", race: "Imperial", hint: "Complete the quest Competition and Contracts.", perk: { abilityId: 1, name: "Bastian's Insight" }, introQuest: { questId: 6667, name: "Competition and Contracts", zone: "Blackwood" } },
@@ -64,4 +64,13 @@ test("the game's own sentence on a keepsake wins over a name in its story", () =
   const medal = { collectibleId: 2, name: "Medallion", description: 'Permanently grants the passive "Bastian\'s Insight" to the bearer.' };
   assert.equal(keepsakeFor({ name: "Bastian Hallix", perk: { name: "Bastian's Insight" } }, [idol, medal])?.collectibleId, 2);
   assert.equal(keepsakeFor({ name: "Mirri Elendis", perk: { name: "Mirri's Expertise" } }, [idol, medal])?.collectibleId, 1);
+});
+
+test("a keepsake's text splits into what it grants and its story", () => {
+  assert.deepEqual(keepsakeText('A jade bell.\n\nPermanently grants the passive "Zerith\'s Guidance" to the bearer.'), {
+    grants: 'Permanently grants the passive "Zerith\'s Guidance" to the bearer.',
+    story: "A jade bell.",
+  });
+  assert.deepEqual(keepsakeText("Just a story."), { grants: null, story: "Just a story." });
+  assert.deepEqual(keepsakeText(null), { grants: null, story: null });
 });
