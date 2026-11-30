@@ -209,6 +209,11 @@ including a server. Database access lives in `src/lib/db/`.
   per-character. Give it character, not just modernization.
 - **Easy to read:** little scrolling, one click to what you need, no walls
   of repeated text. Prefer grids and visual tiles.
+- **Every table sorts like a spreadsheet.** Click a column header to sort
+  by it, again to reverse, a third time to go back to the page's own order;
+  blanks stay at the bottom. Use `SortableTable` (server or client pages) or
+  `SortHeader` with `useSort` (client boards). A figure sits under its own
+  column's header, never at the edge where it reads as the next column's.
 - Atlas links are mapped to Party pages by the shell (`toPartyHref`).
 
 ### The Orrery look
@@ -287,7 +292,8 @@ Write these once; a new look lays them out.
 | Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
 | The frame's account and roster read | `src/lib/party/shell.ts` |
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
-| Roster rows and their sort orders | `src/lib/party/overview.ts` |
+| Roster rows | `src/lib/party/overview.ts` |
+| A table whose columns sort on click (`SortableTable`); `SortHeader` and `lib/ui/column-sort.ts` for client boards | `src/components/sortable-table.tsx` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |

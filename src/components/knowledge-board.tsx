@@ -267,7 +267,7 @@ export interface CellTally {
 
 function ProgressCell({ label, tally }: { label: string; tally: CellTally }) {
   return (
-    <div className="col-span-2 min-w-0 pl-10 sm:col-span-1 sm:pl-0">
+    <div className="col-span-2 min-w-0 pl-10 sm:col-span-1 sm:pl-0 sm:pr-6">
       <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-fg-subtle sm:hidden">{label}</p>
       <Bar tally={tally} />
     </div>
@@ -279,11 +279,12 @@ function Bar({ tally }: { tally: CellTally }) {
   if (tally.total <= 0) return <span className="text-xs text-fg-subtle">—</span>;
   const pct = Math.round((tally.known / tally.total) * 100);
   return (
-    <div className="flex min-w-0 items-center gap-2" title={`${tally.known}/${tally.total}`}>
+    // The figure leads, under its column's header; the bar follows and stops short of the next column.
+    <div className="flex min-w-0 items-center gap-2" title={`${tally.known.toLocaleString("en-US")} of ${tally.total.toLocaleString("en-US")}`}>
+      <span className="w-9 shrink-0 text-xs tabular-nums text-fg-muted">{pct}%</span>
       <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-2">
         <div className="h-full rounded-full bg-ok" style={{ width: `${pct}%` }} />
       </div>
-      <span className="w-9 shrink-0 text-right text-xs tabular-nums text-fg-muted">{pct}%</span>
     </div>
   );
 }

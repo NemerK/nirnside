@@ -10,6 +10,7 @@ import { HoverTip } from "@/components/party/hover-tip";
 import { EsoText } from "@/components/eso-text";
 import { ResetCountdown } from "@/components/reset-countdown";
 import { RolePicker } from "@/components/role-picker";
+import { SortableTable } from "@/components/sortable-table";
 import { countDown } from "@/lib/game/addons";
 import { idleSlots } from "@/lib/game/research";
 import { getCharacter } from "@/lib/db/queries";
@@ -21,6 +22,9 @@ import { constellationColor, tradeskillColor } from "@/lib/ui/game-colors";
 import { formatTimeLeft } from "@/lib/today/present";
 
 export const dynamic = "force-dynamic";
+
+/** Targets sort mandatory first. */
+const TIER_ORDER = { essential: 0, optional: 1, completionist: 2 } as const;
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {
@@ -139,40 +143,36 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
             </div>
           ) : (
             <div className="max-h-[25rem] overflow-y-auto">
-              <table className="data-table">
-                <thead className="sticky top-0 bg-surface">
-                  <tr>
-                    <th>Line</th>
-                    <th>Target</th>
-                    <th className="num">Rank</th>
-                    <th className="w-[30%]">
-                      <span className="sr-only">Progress</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leveling.map((l) => (
-                    <tr key={l.name}>
-                      <td>
-                        <Link href={`${base}/skills?line=${encodeURIComponent(l.name)}`} className="text-fg hover:text-accent">
-                          {l.name}
-                        </Link>
-                        <span className="block text-[12.5px] text-fg-subtle">{l.category}</span>
-                      </td>
-                      <td className="text-[14px]" style={{ color: l.tier ? TIER_COLOR[l.tier] : undefined }}>
-                        {l.tier ? TIER_LABEL[l.tier] : <span className="text-fg-subtle">—</span>}
-                      </td>
-                      <td className="num">
-                        {l.rank}
-                        <span className="text-fg-subtle"> / {l.cap}</span>
-                      </td>
-                      <td>
-                        <Meter value={l.rank} max={l.cap ?? 1} color={l.tier ? TIER_COLOR[l.tier] : undefined} label={`${l.name} rank`} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <SortableTable
+                caption="Skill lines still leveling"
+                headClassName="sticky top-0 z-10 bg-surface"
+                columns={[
+                  { label: "Line" },
+                  { label: "Target" },
+                  { label: "Rank", num: true },
+                  { label: "Progress", hideLabel: true, className: "w-[30%]", title: "Sort by how far along the line is" },
+                ]}
+                rows={leveling.map((l) => ({
+                  key: l.name,
+                  sort: [l.name, l.tier ? TIER_ORDER[l.tier] : null, l.rank, l.cap ? l.rank / l.cap : null],
+                  cells: [
+                    <>
+                      <Link href={`${base}/skills?line=${encodeURIComponent(l.name)}`} className="text-fg hover:text-accent">
+                        {l.name}
+                      </Link>
+                      <span className="block text-[12.5px] text-fg-subtle">{l.category}</span>
+                    </>,
+                    <span key="tier" className="text-[14px]" style={{ color: l.tier ? TIER_COLOR[l.tier] : undefined }}>
+                      {l.tier ? TIER_LABEL[l.tier] : <span className="text-fg-subtle">—</span>}
+                    </span>,
+                    <>
+                      {l.rank}
+                      <span className="text-fg-subtle"> / {l.cap}</span>
+                    </>,
+                    <Meter key="meter" value={l.rank} max={l.cap ?? 1} color={l.tier ? TIER_COLOR[l.tier] : undefined} label={`${l.name} rank`} />,
+                  ],
+                }))}
+              />
             </div>
           )}
         </Panel>
@@ -192,46 +192,45 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
               <Quiet>No research captured yet.</Quiet>
             </div>
           ) : (
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Craft</th>
-                  <th className="num">Traits</th>
-                  <th>Slots</th>
-                </tr>
-              </thead>
-              <tbody>
-                {research.crafts.map((cr) => {
-                  const mine = running.filter((r) => r.craftName === cr.name);
-                  const idle = idleSlots(cr);
-                  return (
-                    <tr key={cr.name}>
-                      <td style={{ color: tradeskillColor(cr.craft) }}>{cr.name}</td>
-                      <td className="num text-fg-muted">
-                        {cr.known}
-                        <span className="text-fg-subtle"> / {cr.total}</span>
-                      </td>
-                      <td className="text-[14px]">
-                        {mine.map((r) => (
-                          <span key={`${r.line}-${r.trait}`} className="block">
-                            <span className={r.left === 0 ? "text-ok" : "text-fg-muted"}>
-                              {r.line}, {r.trait}
-                            </span>{" "}
-                            <span className="text-fg-subtle">{r.left === 0 ? "done" : r.left == null ? "" : formatTimeLeft(r.left)}</span>
-                          </span>
-                        ))}
-                        {idle > 0 ? (
-                          <span className="block text-info">
-                            {idle} of {cr.maxSlots} idle
-                          </span>
-                        ) : null}
-                        {mine.length === 0 && idle === 0 ? <span className="text-fg-subtle">—</span> : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <SortableTable
+              caption="Research"
+              columns={[{ label: "Craft" }, { label: "Traits", num: true }, { label: "Slots", title: "Sort by idle slots, then soonest finish" }]}
+              rows={research.crafts.map((cr) => {
+                const mine = running.filter((r) => r.craftName === cr.name);
+                const idle = idleSlots(cr);
+                const soonest = mine.reduce<number | null>((m, r) => (r.left == null ? m : m == null ? r.left : Math.min(m, r.left)), null);
+                return {
+                  key: cr.name,
+                  // Idle slots first (they need you), then the research finishing soonest.
+                  sort: [cr.name, cr.known, idle > 0 ? -idle * 1e9 : soonest],
+                  cells: [
+                    <span key="craft" style={{ color: tradeskillColor(cr.craft) }}>
+                      {cr.name}
+                    </span>,
+                    <span key="known" className="text-fg-muted">
+                      {cr.known}
+                      <span className="text-fg-subtle"> / {cr.total}</span>
+                    </span>,
+                    <span key="slots" className="block text-[14px]">
+                      {mine.map((r) => (
+                        <span key={`${r.line}-${r.trait}`} className="block">
+                          <span className={r.left === 0 ? "text-ok" : "text-fg-muted"}>
+                            {r.line}, {r.trait}
+                          </span>{" "}
+                          <span className="text-fg-subtle">{r.left === 0 ? "done" : r.left == null ? "" : formatTimeLeft(r.left)}</span>
+                        </span>
+                      ))}
+                      {idle > 0 ? (
+                        <span className="block text-info">
+                          {idle} of {cr.maxSlots} idle
+                        </span>
+                      ) : null}
+                      {mine.length === 0 && idle === 0 ? <span className="text-fg-subtle">—</span> : null}
+                    </span>,
+                  ],
+                };
+              })}
+            />
           )}
         </Panel>
 
@@ -282,24 +281,26 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
 
         {sheet.setups.length > 0 ? (
           <Panel title="Wizard's Wardrobe setups" meta="plans, not what's worn" action={{ href: `${base}/gear#setups`, label: "Gear and setups" }} className="xl:col-span-12" flush>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Zone</th>
-                  <th>Page</th>
-                  <th>Setups</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sheet.setups.map((st) => (
-                  <tr key={`${st.zone}-${st.page}`}>
-                    <td className="text-fg-muted">{st.zone}</td>
-                    <td className="text-fg">{st.page}</td>
-                    <td className="text-fg-muted">{st.setups.filter((n) => n && n.toLowerCase() !== "empty").join(", ") || "empty"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <SortableTable
+              caption="Wizard's Wardrobe setups"
+              columns={[{ label: "Zone" }, { label: "Page" }, { label: "Setups" }]}
+              rows={sheet.setups.map((st) => {
+                const names = st.setups.filter((n) => n && n.toLowerCase() !== "empty").join(", ");
+                return {
+                  key: `${st.zone}-${st.page}`,
+                  sort: [st.zone, st.page, names || null],
+                  cells: [
+                    <span key="zone" className="text-fg-muted">
+                      {st.zone}
+                    </span>,
+                    st.page,
+                    <span key="setups" className="text-fg-muted">
+                      {names || "empty"}
+                    </span>,
+                  ],
+                };
+              })}
+            />
           </Panel>
         ) : null}
       </div>

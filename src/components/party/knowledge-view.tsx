@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
+import { useSort } from "@/components/sort-header";
+import { compareSort } from "@/lib/ui/column-sort";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { classColor } from "@/lib/classes";
 import type { CatalogRecipe } from "@/lib/catalog/schema";
@@ -24,11 +27,12 @@ const KINDS: { key: KnowledgeTab; label: string; tally: (c: KnowledgeCharacterVi
 function Meter({ tally, label }: { tally: CellTally; label: string }) {
   if (!tally.scanned) return <span className="text-[11px] text-fg-subtle">{label} ?</span>;
   const pct = tally.total > 0 ? Math.round((tally.known / tally.total) * 100) : 0;
+  // The figure sits right after its own label, so it can't be read as the next cell's.
   return (
-    <span className="block min-w-0" title={`${label}: ${tally.known} of ${tally.total}`}>
-      <span className="flex items-baseline justify-between gap-1 text-[11px]">
+    <span className="block min-w-0" title={`${label}: ${tally.known.toLocaleString("en-US")} of ${tally.total.toLocaleString("en-US")}`}>
+      <span className="flex items-baseline gap-1.5 text-[11px]">
         <span className="truncate text-fg-subtle">{label}</span>
-        <span className="tabular-nums text-fg-muted">{pct}%</span>
+        <span className="tabular-nums text-fg">{pct}%</span>
       </span>
       <span className="mt-0.5 block h-[3px] rounded-full bg-meter-track" aria-hidden>
         <span
@@ -38,6 +42,13 @@ function Meter({ tally, label }: { tally: CellTally; label: string }) {
       </span>
     </span>
   );
+}
+
+type ListSort = "name" | KnowledgeTab;
+
+/** Share known, for sorting. Unscanned characters have none and sort last. */
+function share(t: CellTally): number | null {
+  return t.scanned && t.total > 0 ? t.known / t.total : null;
 }
 
 /**
@@ -64,6 +75,13 @@ export function PartyKnowledge({
     characters.find((c) => c.id === initialCharId)?.id ?? characters.find((c) => c.scanned)?.id ?? characters[0]?.id,
   );
   const open = characters.find((c) => c.id === openId);
+  const { sort, onSort } = useSort<ListSort>();
+  const listed = useMemo(() => {
+    if (!sort) return characters;
+    const value = (c: KnowledgeCharacterView) =>
+      sort.key === "name" ? c.name : share(KINDS.find((k) => k.key === sort.key)!.tally(c));
+    return [...characters].sort((a, b) => compareSort(value(a), value(b), sort.dir));
+  }, [characters, sort]);
 
   function choose(id: string) {
     setOpenId(id);
@@ -81,8 +99,36 @@ export function PartyKnowledge({
         aria-label="Characters"
         className="max-h-72 overflow-y-auto pr-1 lg:sticky lg:top-4 lg:max-h-[calc(100vh-8rem)] lg:self-start"
       >
+        {/* Sort the list like a table's columns: click once, again to reverse, a third time for the roster's order. */}
+        <div role="group" aria-label="Sort characters by" className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3 text-[11.5px] text-fg-subtle">
+          <span>Sort</span>
+          {([{ key: "name", label: "Name" } as const, ...KINDS.map((k) => ({ key: k.key, label: k.label }))]).map((col) => {
+            const active = sort?.key === col.key;
+            return (
+              <button
+                key={col.key}
+                type="button"
+                onClick={() => onSort(col.key)}
+                aria-pressed={active}
+                title={`Sort by ${col.label}`}
+                className={`group/sort inline-flex items-center gap-0.5 ${active ? "text-fg" : "hover:text-fg"}`}
+              >
+                {col.label}
+                {active ? (
+                  sort.dir === "asc" ? (
+                    <ChevronUp className="h-3 w-3" aria-hidden />
+                  ) : (
+                    <ChevronDown className="h-3 w-3" aria-hidden />
+                  )
+                ) : (
+                  <ChevronsUpDown className="h-3 w-3 opacity-30 group-hover/sort:opacity-80" aria-hidden />
+                )}
+              </button>
+            );
+          })}
+        </div>
         <ul className="space-y-1">
-          {characters.map((c) => {
+          {listed.map((c) => {
             const on = c.id === openId;
             return (
               <li key={c.id}>
@@ -100,7 +146,7 @@ export function PartyKnowledge({
                     {!c.scanned ? <span className="shrink-0 text-[11px] text-fg-subtle">not scanned</span> : null}
                   </span>
                   {c.scanned ? (
-                    <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 pl-4">
+                    <span className="mt-1.5 grid grid-cols-2 gap-x-5 gap-y-1 pl-4">
                       {KINDS.map((k) => (
                         <Meter key={k.key} label={k.label} tally={k.tally(c)} />
                       ))}
