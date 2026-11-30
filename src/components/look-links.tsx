@@ -67,6 +67,7 @@ export function LookMenu({
   itemClassName = "rounded-md",
   align = "right",
   up = false,
+  anchored = false,
 }: {
   current: LookId;
   summaryClassName?: string;
@@ -75,6 +76,12 @@ export function LookMenu({
   align?: "left" | "right";
   /** Open upward (for a menu at the foot of a sidebar). */
   up?: boolean;
+  /**
+   * Place the panel against the nearest positioned ancestor instead of the
+   * button, so a menu in a narrow sidebar can line up with the sidebar's
+   * edge rather than hang off the window.
+   */
+  anchored?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -92,12 +99,12 @@ export function LookMenu({
     };
   }, []);
   return (
-    <details ref={ref} className="relative">
+    <details ref={ref} className={anchored ? "" : "relative"}>
       <summary className={`flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden ${summaryClassName}`}>
         Look
         <ChevronDown className={`h-3.5 w-3.5 ${up ? "rotate-180" : ""}`} aria-hidden />
       </summary>
-      <div className={`absolute z-50 w-72 ${align === "right" ? "right-0" : "left-0"} ${up ? "bottom-full mb-2" : "mt-2"} ${panelClassName}`}>
+      <div className={`absolute z-50 w-72 max-w-[calc(100vw-1rem)] ${align === "right" ? "right-0" : "left-0"} ${up ? "bottom-full mb-2" : "mt-2"} ${panelClassName}`}>
         {LOOKS.map((l) =>
           l.id === current ? (
             <p key={l.id} className={`bg-accent-soft px-3 py-2 text-[13px] ${itemClassName}`}>

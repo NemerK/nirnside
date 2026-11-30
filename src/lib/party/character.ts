@@ -1,6 +1,6 @@
 /**
  * A character's overview, presented for a look's character page: the worn
- * gear as tiles and the dailies they track. Party and Ledger both use it; the
+ * gear as tiles and the dailies they track. Every look uses it; the
  * set links point into whichever look asks (`toHref`).
  */
 import { ARMOR_SLOTS, SLOT_LABEL, type WornSlot } from "@/lib/game/equipment";
@@ -175,7 +175,7 @@ export function todayRows(dailies: ReturnType<typeof presentCharacterDailies>): 
 /**
  * Everything a look's character overview shows, read once: the model's
  * reading, the worn gear, today's dailies, the skill lines still to level
- * (those with a target first), research, and what's on a timer. Ledger,
+ * (those with a target first), research, and what's on a timer.
  * Orrery and Lorebook lay this out; none of them works any of it out.
  */
 export function characterOverview(c: Character, root: string) {

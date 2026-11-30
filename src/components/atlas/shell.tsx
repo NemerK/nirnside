@@ -134,12 +134,6 @@ export function AtlasShell({
             Try the new Party look
           </a>
           <a
-            href="/ledger"
-            className="block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
-          >
-            Try the Ledger look
-          </a>
-          <a
             href="/orrery"
             className="block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
           >

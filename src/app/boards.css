@@ -1,5 +1,5 @@
 /*
- * Styles for the boards Party and Ledger share (globals.css keeps Atlas's
+ * Styles for the boards Party, Orrery and Lorebook share (globals.css keeps Atlas's
  * own copy). Colors come from each look's tokens; a look that is dark sets
  * `.craft-station-icon { filter: none }` itself.
  */
@@ -244,7 +244,7 @@
 }
 
 
-/* Data tables (Ledger, Lorebook): right-aligned figures, hairline rows, a quiet header. */
+/* Data tables (Lorebook): right-aligned figures, hairline rows, a quiet header. */
 .data-table {
   width: 100%;
   border-collapse: collapse;

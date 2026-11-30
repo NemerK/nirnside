@@ -135,7 +135,7 @@ export function OrreryShell({
               <span className="hidden sm:inline">Search</span>
               <kbd className="hidden rounded border border-border px-1 text-[11px] md:inline">Ctrl K</kbd>
             </button>
-            <LookMenu current="orrery" summaryClassName="rounded-full px-2.5 py-1 text-[13px] text-fg-muted hover:bg-surface-2/60 hover:text-fg" panelClassName="orrery-glass p-1.5" itemClassName="rounded-xl" />
+            <LookMenu current="orrery" summaryClassName="rounded-full px-2.5 py-1 text-[13px] text-fg-muted hover:bg-surface-2/60 hover:text-fg" panelClassName="rounded-2xl border border-[var(--glass-edge)] bg-[rgb(11_16_32/0.94)] p-1.5 shadow-[var(--shadow-pop)] backdrop-blur-xl" itemClassName="rounded-xl" />
           </div>
         </div>
       </header>

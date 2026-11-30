@@ -1,6 +1,6 @@
 /**
  * What a look's frame needs on every page: the account line and the light
- * roster (Party and Ledger layouts both read it). Never throws: a missing or
+ * roster (every look's layout reads it). Never throws: a missing or
  * empty database gives an empty frame.
  */
 import type { PartyAccount, PartyMember } from "@/components/party/types";

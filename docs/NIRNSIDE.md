@@ -18,11 +18,12 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Five looks, one app.** *Party* (character first, under `/party`),
-  *Ledger* (calm and tabular, `/ledger`), *Orrery* (the night sky, time as
-  its axis, `/orrery`), *Lorebook* (stone, iron and bronze, `/lorebook`)
-  and *Atlas* (the original). They share one database and one game model,
-  and each links to the others (`src/lib/looks.ts`).
+- **Four looks, one app.** *Party* (character first, under `/party`),
+  *Orrery* (the night sky, time as its axis, `/orrery`), *Lorebook* (stone,
+  iron and bronze, `/lorebook`) and *Atlas* (the original). They share one
+  database and one game model, and each links to the others
+  (`src/lib/looks.ts`). A fifth, *Ledger*, was removed in November 2026;
+  its `/ledger` addresses redirect to Party's.
 - **Later: a web version** with profiles, friends and sharing chosen
   modules. The owner approved the direction; details come first. See §9.
 
@@ -210,28 +211,6 @@ including a server. Database access lives in `src/lib/db/`.
   of repeated text. Prefer grids and visual tiles.
 - Atlas links are mapped to Party pages by the shell (`toPartyHref`).
 
-### The Ledger look
-
-Ledger (`src/app/(ledger)/ledger`, `src/components/ledger`, `src/app/ledger.css`)
-is the professional, low-strain look. It has its own frame and pages, and
-reuses the deep tools (inventory, Library, Planner, Setup, craft knowledge,
-a character's sub-pages) as Party does.
-
-- Light by day, graphite by night, following Windows (`prefers-color-scheme`);
-  never pure white on pure black. Every token has a value in both.
-- Fonts: Atkinson Hyperlegible Next for reading, Literata for page titles;
-  figures in tabular numerals.
-- Layout: sections across the top with a second row for their pages;
-  character pages keep the roster beside them (`[` and `]` step through it).
-  One container (`Panel`), tables before tiles (`.data-table`).
-- Color keeps the same meanings as Party: one teal accent, grey meters,
-  gold only for gold and legendary. On paper the game's item colors and text
-  colors are deepened toward the ink (`--q-*`, `.eso-run`), keeping each hue.
-- Addresses mirror Party's under `/ledger`; `toLedgerHref` maps Atlas and
-  Party links, so a click never switches look. The frame's roster read is
-  shared with Party (`lib/party/shell.ts`), as are the character overview
-  builders (`lib/party/character.ts`) and the board styles (`boards.css`).
-
 ### The Orrery look
 
 Orrery (`src/app/(orrery)/orrery`, `src/components/orrery`, `src/app/orrery.css`)
@@ -259,7 +238,8 @@ its clocks (the Mundus stones and Champion constellations are stars).
   pages show the roster as a constellation of crests (`[` and `]` step
   along), their Champion Points as a ring by discipline.
 - Addresses mirror Party's under `/orrery`; `toOrreryHref` maps Atlas and
-  Party links. The deep tools are re-exported as in Ledger.
+  Party links. The deep tools (inventory, Library, Planner, Setup, Craft, a
+  character's sub-pages) are Party's pages, re-exported in the Orrery frame.
 
 ### The Lorebook look
 
@@ -373,7 +353,6 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Snapshot shape | `src/lib/snapshot/schema.ts` |
 | Database | `src/lib/db/index.ts` (schema), `import.ts`, `queries.ts`, `game-items.ts`, `game-knowledge.ts` |
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
-| Ledger pages | `src/app/(ledger)/ledger/`, `src/components/ledger/` |
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
