@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { getSkillLines, getSkills } from "@/lib/db/catalog-queries";
-import { charactersWithSkillLine } from "@/lib/db/overlay";
+import { getSkills } from "@/lib/db/catalog-queries";
+import { librarySkillLines } from "@/lib/party/library";
 import { PageFrame, PageHeader } from "@/components/ui";
 import { getCatalogMeta } from "@/lib/catalog/import";
 import { CatalogScanCallout } from "@/components/catalog-scan-callout";
@@ -21,23 +21,21 @@ export default function SkillsPage() {
       const icon = entry.icon?.trim() || resolveSkillIcon(entry.name, entry.morphs.map((morph) => morph.name));
       if (icon) abilityIcon.set(entry.lineId, icon);
     }
-    items = getSkillLines().map(({ entry }) => {
-      const chars = charactersWithSkillLine(entry.name);
-      return {
-        id: entry.id,
+    items = librarySkillLines().map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      href: `/encyclopedia/skills/${encodeURIComponent(entry.id)}`,
+      category: entry.category,
+      className: entry.className,
+      icon: plannerLineIcon({
         name: entry.name,
-        href: `/encyclopedia/skills/${encodeURIComponent(entry.id)}`,
-        category: entry.category,
         className: entry.className,
-        icon: plannerLineIcon({
-          name: entry.name,
-          className: entry.className,
-          catalogIcon: entry.icon,
-          abilityIcon: abilityIcon.get(entry.id),
-        }),
-        owned: chars.length > 0,
-      };
-    });
+        catalogIcon: entry.icon,
+        abilityIcon: abilityIcon.get(entry.id),
+      }),
+      characters: entry.characters,
+      state: entry.state,
+    }));
   } catch {
     items = [];
   }
@@ -56,7 +54,7 @@ export default function SkillsPage() {
       </Link>
       <PageHeader
         title="Skills & Morphs"
-        subtitle="Grouped the way the skill window groups them. A green dot means a character has discovered the line."
+        subtitle="Grouped the way the skill window groups them. A check is a line at least one character has discovered, with how many; an empty ring is one nobody has yet."
       />
       <CatalogScanCallout source={source} />
       <SkillCatalog items={items} />

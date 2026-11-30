@@ -1,3 +1,5 @@
+import { HaveMark } from "@/components/have";
+import { ownedState } from "@/lib/ui/have";
 import Link from "next/link";
 import { GameIcon } from "@/components/game-icon";
 import {
@@ -48,14 +50,17 @@ function Tile({ c, second }: { c: CollectibleReading; second: "hint" | "place" }
   const line = second === "hint" ? c.hint : [c.category, c.subcategory].filter(Boolean).join(", ");
   return (
     <li
-      className={`flex items-start gap-2.5 rounded-lg border border-border/60 px-2.5 py-2 ${c.owned === false ? "opacity-55" : ""}`}
+      className="flex items-start gap-2.5 rounded-lg border border-border/60 px-2.5 py-2"
       title={[c.description, c.owned === true ? "Unlocked" : c.owned === false ? "Not unlocked" : null].filter(Boolean).join("\n\n") || undefined}
     >
-      <GameIcon name={c.name} icon={c.icon} size={36} />
-      <div className="min-w-0">
-        <p className="text-[13px] leading-snug text-fg">{c.name}</p>
+      <span className={c.owned === false ? "opacity-45 grayscale" : undefined}>
+        <GameIcon name={c.name} icon={c.icon} size={36} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={`text-[13px] leading-snug ${c.owned === false ? "text-fg-muted" : "text-fg"}`}>{c.name}</p>
         {line ? <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-fg-subtle">{line}</p> : null}
       </div>
+      {c.owned != null ? <HaveMark state={ownedState(c.owned)} size={16} title={c.owned ? "Unlocked" : "Not unlocked"} /> : null}
     </li>
   );
 }

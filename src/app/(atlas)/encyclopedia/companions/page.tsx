@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Check } from "lucide-react";
+import { HaveMark } from "@/components/have";
+import { ArrowLeft } from "lucide-react";
 import { PageFrame, PageHeader, PageScroll } from "@/components/ui";
 import { GameIcon } from "@/components/game-icon";
 import { COMPANION_FILTERS, companionTags } from "@/lib/game/companions";
@@ -69,11 +70,13 @@ export default async function LibraryCompanionsPage({ searchParams }: { searchPa
                       </Link>
                     </h2>
                     {c.owned ? (
-                      <Link href={`/companions/${c.collectibleId}`} className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
-                        <Check className="h-3.5 w-3.5" /> Recruited{c.level != null ? `, level ${c.level}` : ""}
+                      <Link href={`/companions/${c.collectibleId}`} className="inline-flex items-center gap-1.5 text-[13px] text-fg hover:text-accent">
+                        <HaveMark state="all" size={16} title="Recruited" /> Recruited{c.level != null ? `, level ${c.level}` : ""}
                       </Link>
                     ) : (
-                      <span className="text-[13px] text-fg-subtle">Not recruited</span>
+                      <span className="inline-flex items-center gap-1.5 text-[13px] text-fg-subtle">
+                        <HaveMark state="none" size={16} title="Not recruited" /> Not recruited
+                      </span>
                     )}
                   </div>
                   <p className="text-[13px] text-fg-muted">{[c.race, c.gender, c.theme ? `${c.theme} themed` : null].filter(Boolean).join(" · ")}</p>

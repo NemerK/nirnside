@@ -225,6 +225,14 @@ including a server. Database access lives in `src/lib/db/`.
   chips as links. The filters themselves are defined once, beside the
   data they describe (`COMPANION_FILTERS`, `ROSTER_FILTERS`), and a list's
   own order puts what still needs doing first.
+- **The Library says what you have.** One mark everywhere (`HaveMark`): a
+  filled green check is had, a ring filled part-way is in progress, an
+  empty ring is not had, a dotted ring is "no save says". Each page
+  groups things the way the game does, heads every group with "x of y",
+  and offers the same have and missing chips (`haveFilters`); the front
+  page counts each part (`libraryTallies`). "Have" is always the game's
+  answer (pieces in the set collection, a line a character discovered, a
+  script a character knows), never a guess.
 - **Everything fits its space.** No table or panel scrolls sideways or
   cuts its text at any window width from 1180px up. When a grid has more
   characters than lines, put the characters down the side. A wide table
@@ -340,6 +348,7 @@ Write these once; a new look lays them out.
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
 | Roster rows | `src/lib/party/overview.ts` |
 | A table whose columns sort on click and whose rows filter by chips and search (`SortableTable`, `lib/ui/row-filter.ts`); `SortHeader`, `lib/ui/column-sort.ts` and `FilterBar` for client boards | `src/components/sortable-table.tsx`, `filter-bar.tsx` |
+| "Do I have it?": states, tallies, groups and filters (`lib/ui/have.ts`), the mark and the count (`HaveMark`, `HaveCount`), and the Library's reads (`librarySets`, `librarySkillLines`, `libraryTallies`) | `src/components/have.tsx`, `src/lib/party/library.ts`, `src/components/library/` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery and Lorebook; its own page in Atlas) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |

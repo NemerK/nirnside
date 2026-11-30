@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getGrimoires, getScripts } from "@/lib/db/catalog-queries";
 import { knownScriptNames } from "@/lib/db/overlay";
+import { getCharactersFull } from "@/lib/db/queries";
 import { getCatalogMeta } from "@/lib/catalog/import";
 import { PageFrame, PageHeader } from "@/components/ui";
 import { SourceBadge } from "@/components/source-badge";
@@ -35,6 +36,8 @@ export default function ScribingPage() {
   }));
 
   const known = Array.from(safe(() => knownScriptNames()) ?? new Set<string>());
+  const saved = (safe(() => getCharactersFull().length) ?? 0) > 0;
+  const knownInBook = book.filter((b) => known.includes(b.name.toLowerCase())).length;
 
   return (
     <PageFrame>
@@ -43,14 +46,14 @@ export default function ScribingPage() {
       </Link>
       <PageHeader
         title="Scribing"
-        subtitle="The live script book, grouped by slot. Scripts your account knows are marked. A grimoire lists only the scripts it is known to accept."
+        subtitle={`${saved && book.length > 0 ? `${knownInBook} of ${book.length} scripts known. ` : ""}The live script book, grouped by slot: a check is a script a character knows, an empty ring is one nobody knows yet. A grimoire lists only the scripts it is known to accept.`}
         action={meta ? <SourceBadge source={meta.source as CatalogSource} /> : undefined}
       />
       <CatalogScanCallout source={meta?.source as CatalogSource | undefined} />
       {grimoires.length === 0 ? (
         <p className="text-sm text-fg-muted">No grimoires in the catalog yet.</p>
       ) : (
-        <ScribingMatrix grimoires={grimoires} knownScripts={known} book={book} />
+        <ScribingMatrix grimoires={grimoires} knownScripts={known} book={book} saved={saved} />
       )}
     </PageFrame>
   );
