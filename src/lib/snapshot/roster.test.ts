@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import type { Character } from "./schema";
 import { loadSnapshotFromFile } from "./load";
-import { accountAlliancePoints, accountGold, accountTelVar, archivedCharacters, goldBreakdown, liveCharacters } from "./roster";
+import { accountWallet, archivedCharacters, liveCharacters } from "./roster";
 
 function char(partial: Partial<Character> & { id: string; name: string }): Character {
   return {
@@ -60,13 +60,14 @@ describe("roster gold and archive", () => {
       char({ id: "b", name: "Broke", gold: 0 }),
       char({ id: "c", name: "Deleted", gold: 999999, archivedAt: 1 }),
     ];
-    assert.equal(accountGold({ characters, bankGold: 1000, legacyGold: 0 }), 45000);
+    assert.equal(accountWallet(characters, { gold: 0, currencies: { bankGold: 1000 } }).gold.total, 45000);
   });
 
   it("falls back to legacy account gold when no per-character wallets exist yet", () => {
     const characters = [char({ id: "a", name: "Old", gold: 0 })];
-    assert.equal(accountGold({ characters, bankGold: 0, legacyGold: 44000 }), 44000);
-    assert.equal(goldBreakdown({ characters, bankGold: 0, legacyGold: 44000 }).usedLegacy, true);
+    const gold = accountWallet(characters, { gold: 44000, currencies: { bankGold: 0 } }).gold;
+    assert.equal(gold.total, 44000);
+    assert.equal(gold.legacy, true);
   });
 
   it("reports wallet and bank parts separately for the account total", () => {
@@ -74,12 +75,8 @@ describe("roster gold and archive", () => {
       char({ id: "a", name: "Rich", gold: 44000 }),
       char({ id: "b", name: "Broke", gold: 0 }),
     ];
-    assert.deepEqual(goldBreakdown({ characters, bankGold: 1000, legacyGold: 99 }), {
-      wallets: 44000,
-      bank: 1000,
-      total: 45000,
-      usedLegacy: false,
-    });
+    const gold = accountWallet(characters, { gold: 99, currencies: { bankGold: 1000 } }).gold;
+    assert.deepEqual([gold.wallets, gold.bank, gold.total, gold.legacy], [44000, 1000, 45000, false]);
   });
 
   it("sample snapshot sums live wallets plus bank and keeps the deleted toon in archive", () => {
@@ -87,40 +84,15 @@ describe("roster gold and archive", () => {
     assert.equal(liveCharacters(snap.characters).length, 3);
     assert.equal(archivedCharacters(snap.archivedCharacters).length, 1);
     assert.equal(archivedCharacters(snap.archivedCharacters)[0].name, "Whispers-of-Moon");
-    assert.equal(
-      accountGold({
-        characters: [...snap.characters, ...snap.archivedCharacters],
-        bankGold: snap.currencies.bankGold,
-        legacyGold: snap.gold,
-      }),
-      4218764,
-    );
-    assert.equal(
-      goldBreakdown({
-        characters: [...snap.characters, ...snap.archivedCharacters],
-        bankGold: snap.currencies.bankGold,
-        legacyGold: snap.gold,
-      }).bank,
-      500000,
-    );
+    const wallet = accountWallet([...snap.characters, ...snap.archivedCharacters], { gold: snap.gold, currencies: snap.currencies });
+    assert.equal(wallet.gold.total, 4218764);
+    assert.equal(wallet.gold.bank, 500000);
     assert.ok(snap.items.some((it) => it.ownerCharacter === "Whispers-of-Moon"));
-    assert.equal(
-      accountTelVar({
-        characters: [...snap.characters, ...snap.archivedCharacters],
-        legacyTelVar: snap.currencies.telVar,
-      }),
-      15230,
-    );
+    assert.equal(wallet.telVar.total, 15230);
     assert.equal(snap.currencies.alliancePoints, 402118);
     assert.equal(snap.currencies.tradeBars, 11156);
     assert.equal(snap.currencies.tomePoints, 4923);
-    assert.equal(
-      accountAlliancePoints({
-        characters: [...snap.characters, ...snap.archivedCharacters],
-        legacyAlliancePoints: 0,
-      }),
-      402118,
-    );
+    assert.equal(wallet.alliancePoints.total, 402118);
     assert.equal(snap.houses.length, 6);
     assert.equal(snap.houses.filter((h) => h.primary).length, 1);
     assert.equal(snap.houses.find((h) => h.primary)?.name, "Grand Psijic Villa");
@@ -141,7 +113,7 @@ describe("roster gold and archive", () => {
       char({ id: "b", name: "Broke", telVar: 20 }),
       char({ id: "c", name: "Deleted", telVar: 9999, archivedAt: 1 }),
     ];
-    assert.equal(accountTelVar({ characters, legacyTelVar: 1 }), 120);
+    assert.equal(accountWallet(characters, { currencies: { telVar: 1 } }).telVar.total, 120);
   });
 
   it("sums live Alliance Points instead of the account-location zero", () => {
@@ -150,6 +122,22 @@ describe("roster gold and archive", () => {
       char({ id: "b", name: "PvE", alliancePoints: 150 }),
       char({ id: "c", name: "Deleted", alliancePoints: 999999, archivedAt: 1 }),
     ];
-    assert.equal(accountAlliancePoints({ characters, legacyAlliancePoints: 0 }), 80150);
+    assert.equal(accountWallet(characters, { currencies: { alliancePoints: 0 } }).alliancePoints.total, 80150);
+  });
+
+  it("adds what the bank holds of every carried currency, and each character's vouchers", () => {
+    const characters = [
+      char({ id: "a", name: "Crafter", alliancePoints: 100, wallet: { gold: 5, telVar: 7, alliancePoints: 100, writVouchers: 320 } }),
+      char({ id: "b", name: "Alt", alliancePoints: 50, wallet: { gold: 0, telVar: 0, alliancePoints: 50, writVouchers: 40 } }),
+      char({ id: "c", name: "Deleted", wallet: { writVouchers: 9999 }, archivedAt: 1 }),
+    ];
+    const wallet = accountWallet(characters, {
+      currencies: { writVouchers: 0 },
+      bankCurrencies: { gold: 1000, telVar: 30, alliancePoints: 2000, writVouchers: 600 },
+    });
+    assert.deepEqual([wallet.writVouchers.wallets, wallet.writVouchers.bank, wallet.writVouchers.total], [360, 600, 960]);
+    assert.equal(wallet.alliancePoints.total, 2150);
+    assert.equal(wallet.telVar.total, 37);
+    assert.equal(wallet.gold.total, 1005);
   });
 });

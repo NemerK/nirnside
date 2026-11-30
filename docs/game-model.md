@@ -40,7 +40,7 @@ The model lives in `src/lib/game/`:
 | `daily-reset.ts` | The megaserver reset clock (EU 03:00, NA 10:00 UTC; weekly on Tuesday) |
 | `writs.ts` | The seven crafting writs in crafting order, and what the game calls each |
 | `pledges.ts`, `pledge-objectives.ts`, `world-bosses.ts`, `zone-dailies.ts` | Undaunted givers and the community rotation, how a pledge journal shows its difficulty, world-boss and zone dailies by quest id |
-| `currencies.ts` | The wallet: which currencies are character-bound and which account-wide |
+| `currencies.ts` | The wallet: which currencies each character carries (gold, Tel Var, Alliance Points, Writ Vouchers) and which the account keeps; `carriedTotals` adds every character's own to the bank's, the one total every page shows |
 | `pithka.ts` | Trial, dungeon and arena achievements by id, as Pithka's tracker lists them |
 | `champion-bar.ts` | The Champion bar: equipped, off-bar and passive stars per constellation |
 | `outfits.ts`, `mythics.ts` | Outfit styles by weight and slot as the outfit station filters them; mythics by name |
@@ -276,9 +276,19 @@ the game.
   with their own description, hint and unlock state (Snapshot 0.9.51). The
   API has no link from a keepsake to its companion, so `keepsakeFor`
   matches on the game's text (the companion's name, then its perk's name)
-  and leaves a keepsake unmatched rather than guess. The first thing it
-  looks for is the game's own sentence on every keepsake, "Permanently
-  grants the passive "<perk>" to the bearer", which names the perk exactly.
+  and leaves a keepsake unmatched rather than guess. `keepsakeMatch`
+  goes by the surest thing the game says: the perk's ability id if the
+  keepsake's reference id is that; then the perk quoted in the game's own
+  sentence on every keepsake ("Permanently grants the passive "<perk>" to
+  the bearer"); then the companion's name as a word; then the first part
+  of a hyphenated name in the possessive ("Sharp's"). `assignKeepsakes`
+  settles the surest matches first. From Snapshot 0.9.53 the save carries
+  every companion's perk, so none of this needs a catalog scan.
+- **One companion per save.** Level, skills, bar, gear, and a character's
+  rapport exist in the API only for the companion that is summoned, and
+  the addon reads at a save (logout, /reloadui) or on `/nirnside`. So a
+  session that summons several records the last one, unless `/nirnside`
+  is typed after each. The pages say so wherever a level is missing.
 - **A companion's profile** (`/companions/<collectible id>`, one page for
   every look) puts the game's text in one place: description, perk,
   keepsake, racial passive, the recruiting quest and its zone, and every
@@ -291,6 +301,21 @@ the game.
   UESP Online:Companions) covers all eight, Tanlorin and Zerith-var
   included. Not encoded: what raises or lowers rapport (long,
   community-collected lists that change with patches).
+- **The wallet** (`currencies.ts`). The game keeps a currency either on
+  the account or on the character, and says which
+  (`GetCurrencyPlayerStoredLocation`); the ones a character carries can
+  also sit in the bank (`CanCurrencyBeStoredInLocation`). In the live
+  game those are gold, Tel Var, Alliance Points and Writ Vouchers. From
+  Snapshot 0.9.53 each character saves its whole `wallet` and the account
+  saves `bankCurrencies`, both by asking the game those two questions for
+  every currency type. An account total is every living character's own
+  amount, as of that character's last save, plus the bank's:
+  `carriedTotals`, reached through `accountWallet` (snapshot/roster.ts),
+  which every page and the import use. Before 0.9.53 the addon asked a
+  function that does not exist, so Writ Vouchers were read from the
+  account's wallet, where the game keeps none, and banked Tel Var,
+  Alliance Points and vouchers were never read: on those saves a
+  character's vouchers are unknown (shown as a dash), not zero.
 - **Collectibles** (Catalog 0.2.15, Snapshot 0.9.52). The catalog scan
   walks the Collections tree (`GetCollectibleCategoryInfo`,
   `GetCollectibleSubCategoryInfo`, `GetCollectibleId`) and keeps each

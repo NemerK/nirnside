@@ -3357,7 +3357,20 @@ local function gatherCompanions(previous)
         row.icon = normIcon(GetCollectibleIcon(id))
         row.owned = IsCollectibleUnlocked(id) and true or false
         local defId = GetCollectibleReferenceId and GetCollectibleReferenceId(id) or nil
-        if type(defId) == "number" and defId > 0 then row.companionId = defId end
+        if type(defId) == "number" and defId > 0 then
+          row.companionId = defId
+          -- The perk is part of what the companion is, so it is known for
+          -- every one of them, out or not; a keepsake names it.
+          local perkId = GetCompanionPassivePerkAbilityId and GetCompanionPassivePerkAbilityId(defId) or nil
+          if type(perkId) == "number" and perkId > 0 then
+            row.perk = {
+              abilityId = perkId,
+              name = Readers.companionText(GetAbilityName(perkId)),
+              description = abilityDescription(perkId),
+              icon = abilityIcon(perkId),
+            }
+          end
+        end
         byId[id] = row
       end
     end
@@ -3483,6 +3496,8 @@ function Readers.gatherKeepsakes()
     if not name then return end
     local achievementId = GetCollectibleLinkedAchievement and GetCollectibleLinkedAchievement(id) or nil
     if type(achievementId) ~= "number" or achievementId <= 0 then achievementId = nil end
+    local referenceId = GetCollectibleReferenceId and GetCollectibleReferenceId(id) or nil
+    if type(referenceId) ~= "number" or referenceId <= 0 then referenceId = nil end
     out[#out + 1] = {
       collectibleId = id,
       name = name,
@@ -3491,6 +3506,8 @@ function Readers.gatherKeepsakes()
       icon = normIcon(GetCollectibleIcon(id)),
       category = GetCollectibleCategoryNameByCollectibleId and Readers.companionText(GetCollectibleCategoryNameByCollectibleId(id)) or nil,
       unlocked = IsCollectibleUnlocked(id) and true or false,
+      -- Whatever the game ties this collectible to; kept as the game gives it.
+      referenceId = referenceId,
       achievementId = achievementId,
       achievement = achievementId and GetAchievementInfo and Readers.companionText((GetAchievementInfo(achievementId))) or nil,
     }
@@ -3683,6 +3700,8 @@ local function gatherCharacter()
     gold = safe(function() return GetCurrencyAmount(CURT_MONEY, CURRENCY_LOCATION_CHARACTER) end, 0),
     telVar = safe(function() return GetCurrencyAmount(CURT_TELVAR_STONES, CURRENCY_LOCATION_CHARACTER) end, 0),
     alliancePoints = safe(function() return GetCurrencyAmount(CURT_ALLIANCE_POINTS, CURRENCY_LOCATION_CHARACTER) end, 0),
+    -- Everything this character carries, Writ Vouchers included (0.9.53+).
+    wallet = safe(function() return Readers.carriedWallet() end, nil),
     dailies = safe(function() return gatherDailies(charId) end, nil),
     archivedAt = nil,
     wardrobe = gatherWardrobe(charId),
@@ -3787,16 +3806,16 @@ local CHARACTER_ONLY_CURRENCY_KEYS = {
   telVar = true,
 }
 
+-- Where the game keeps a currency for the player (the account's wallet or
+-- the character's own) is the game's to say: GetCurrencyPlayerStoredLocation,
+-- as its own windows ask (interactwindow_shared.lua). A currency the
+-- character carries (gold, Tel Var, Alliance Points, Writ Vouchers) is read
+-- on the character and never here, where it would only ever be the amount of
+-- whoever saved last.
 local function accountCurrencyAmount(curt)
   if not curt then return 0 end
-  if CURRENCY_LOCATION_ACCOUNT and DoesCurrencyLocationHaveCurrencyType
-    and DoesCurrencyLocationHaveCurrencyType(CURRENCY_LOCATION_ACCOUNT, curt) then
-    return GetCurrencyAmount(curt, CURRENCY_LOCATION_ACCOUNT) or 0
-  end
-  -- Character-only types are gathered on the toon, not here.
-  if CURRENCY_LOCATION_CHARACTER and DoesCurrencyLocationHaveCurrencyType
-    and DoesCurrencyLocationHaveCurrencyType(CURRENCY_LOCATION_CHARACTER, curt)
-    and not DoesCurrencyLocationHaveCurrencyType(CURRENCY_LOCATION_ACCOUNT, curt) then
+  local where = GetCurrencyPlayerStoredLocation and GetCurrencyPlayerStoredLocation(curt) or nil
+  if type(where) == "number" and type(CURRENCY_LOCATION_CHARACTER) == "number" and where == CURRENCY_LOCATION_CHARACTER then
     return nil
   end
   return GetCurrencyAmount(curt, CURRENCY_LOCATION_ACCOUNT) or 0
@@ -3850,8 +3869,8 @@ local function gatherCurrencies()
 
   -- Catch anything the live patch added that we don't have a constant for.
   safe(function()
-    local beginT = CURRENCY_TYPE_ITERATION_BEGIN or 1
-    local endT = CURRENCY_TYPE_ITERATION_END or 40
+    local beginT = CURT_ITERATION_BEGIN or CURRENCY_TYPE_ITERATION_BEGIN or 1
+    local endT = CURT_ITERATION_END or CURRENCY_TYPE_ITERATION_END or 40
     for t = beginT, endT do
       if t ~= (CURT_NONE or 0) and t ~= CURT_MONEY and t ~= CURT_TELVAR_STONES and t ~= CURT_ALLIANCE_POINTS then
         if not seenTypes[t] then
@@ -3871,6 +3890,56 @@ local function gatherCurrencies()
   end)
 
   return out
+end
+
+-- The currencies a character carries and the ones the bank holds, each as
+-- { key = amount }. Which those are is asked of the game, the way its bank
+-- window does (inventory.lua: CanCurrencyBeStoredInLocation over every
+-- currency type), so a currency made bankable by a patch is picked up.
+function Readers.currencyKey(curt)
+  if curt == CURT_MONEY then return "gold" end
+  if curt == CURT_TELVAR_STONES then return "telVar" end
+  if curt == CURT_ALLIANCE_POINTS then return "alliancePoints" end
+  if curt == CURT_WRIT_VOUCHERS then return "writVouchers" end
+  for key, known in pairs(currencyTypeByKey) do
+    if known == curt then return key end
+  end
+  local raw = GetCurrencyName and (GetCurrencyName(curt, true) or GetCurrencyName(curt, false)) or nil
+  return currencyKeyFromName(cleanCurrencyName(raw) or "")
+end
+
+function Readers.walletWhere(holds)
+  local out = {}
+  if not GetCurrencyAmount then return out end
+  local first = CURT_ITERATION_BEGIN or CURRENCY_TYPE_ITERATION_BEGIN or 1
+  local last = CURT_ITERATION_END or CURRENCY_TYPE_ITERATION_END or 40
+  for curt = first, last do
+    safe(function()
+      if curt == (CURT_NONE or 0) then return end
+      local location = holds(curt)
+      if type(location) ~= "number" then return end
+      local key = Readers.currencyKey(curt)
+      local amount = GetCurrencyAmount(curt, location)
+      if key and type(amount) == "number" then out[key] = amount end
+    end)
+  end
+  return out
+end
+
+-- What this character carries.
+function Readers.carriedWallet()
+  if not GetCurrencyPlayerStoredLocation or type(CURRENCY_LOCATION_CHARACTER) ~= "number" then return nil end
+  return Readers.walletWhere(function(curt)
+    return GetCurrencyPlayerStoredLocation(curt) == CURRENCY_LOCATION_CHARACTER and CURRENCY_LOCATION_CHARACTER or nil
+  end)
+end
+
+-- What the bank holds, for the whole account.
+function Readers.bankWallet()
+  if not CanCurrencyBeStoredInLocation or type(CURRENCY_LOCATION_BANK) ~= "number" then return nil end
+  return Readers.walletWhere(function(curt)
+    return CanCurrencyBeStoredInLocation(curt, CURRENCY_LOCATION_BANK) and CURRENCY_LOCATION_BANK or nil
+  end)
 end
 
 -- The game's own numbers for its caps, timers and costs, read where the
@@ -4681,6 +4750,7 @@ local function takeSnapshot(reason)
   sv.keepsakes = safe(Readers.gatherKeepsakes, sv.keepsakes or {})
   sv.collectibles = safe(Readers.gatherCollectibles, sv.collectibles)
   sv.crownCrates = safe(Readers.gatherCrownCrates, sv.crownCrates)
+  sv.bankCurrencies = safe(function() return Readers.bankWallet() end, sv.bankCurrencies)
   sv.bankSpace = safe(function()
     local bank, plus = bagSpace(BAG_BANK), bagSpace(BAG_SUBSCRIBER_BANK)
     if not bank then return nil end

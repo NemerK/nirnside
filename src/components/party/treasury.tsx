@@ -19,6 +19,7 @@ export function TreasuryStrip({ t, perCharacterHref }: { t: Treasury; perCharact
               {formatNumber(c.value)}
               {c.cap != null ? <span className="ml-1 font-sans text-[13px] text-fg-subtle">/ {formatNumber(c.cap)}</span> : null}
             </dd>
+            {c.note ? <dd className="text-[12px] text-fg-subtle">{c.note}</dd> : null}
           </div>
         ))}
         {perCharacterHref ? (

@@ -1,3 +1,4 @@
+import { carriedAmount } from "@/lib/game/currencies";
 import { esoPlainText } from "@/lib/text/eso-markup";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -308,6 +309,7 @@ export default async function CharacterPage({ params, searchParams }: PageProps<
                 {formatGold(c.gold ?? 0)}
                 {(c.alliancePoints ?? 0) > 0 ? ` · ${formatNumber(c.alliancePoints ?? 0)} AP` : ""}
                 {(c.telVar ?? 0) > 0 ? ` · ${formatNumber(c.telVar ?? 0)} TV` : ""}
+                {(carriedAmount(c, "writVouchers") ?? 0) > 0 ? ` · ${formatNumber(carriedAmount(c, "writVouchers") ?? 0)} Writ Vouchers` : ""}
               </div>
             ) : null}
           </div>

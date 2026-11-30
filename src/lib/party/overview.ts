@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import "server-only";
 import { countDown } from "../game/addons";
 import { idleSlots } from "../game/research";
@@ -9,8 +10,8 @@ import {
   getOutfitStyles,
   getStickerbookStats,
 } from "../db/queries";
-import { ACCOUNT_CURRENCIES, canonicalizeCurrencies } from "../game/currencies";
-import { accountAlliancePoints, accountTelVar, goldBreakdown } from "../snapshot/roster";
+import { ACCOUNT_CURRENCIES, withCarriedTotals, isCarriedCurrency, type CarriedTotal } from "../game/currencies";
+import { accountWallet } from "../snapshot/roster";
 import { presentOutfitStyles, presentResearch } from "../knowledge/present";
 import { currentUnix, type EsoRegion } from "../game/daily-reset";
 import { communityPledgesForUnix } from "../game/pledges";
@@ -45,22 +46,27 @@ export interface Treasury {
   gold: number;
   bankGold: number;
   /** `cap`: the most the game lets the account hold (GetMaxPossibleCurrency, snapshot 0.9.47+), when it's small enough to matter. */
-  currencies: { key: string; label: string; value: number; cap: number | null }[];
+  currencies: { key: string; label: string; value: number; cap: number | null; note: string | null }[];
+}
+
+/** How a carried currency's total is made up, in a few words; null when there is nothing to add. */
+function carriedNote(t: CarriedTotal): string | null {
+  if (t.legacy) return "from an older save";
+  const parts: string[] = [];
+  if ((t.bank ?? 0) > 0) parts.push(`${formatNumber(t.bank ?? 0)} in the bank`);
+  if (t.unread > 0) parts.push(`${t.unread} ${t.unread === 1 ? "character" : "characters"} not read yet`);
+  return parts.length ? parts.join(", ") : null;
 }
 
 /** A cap above this is never close (gold's is 2.1 billion), so it isn't shown. */
 const CAP_WORTH_SHOWING = 1_000_000;
 
 export function treasury(a: Account, characters: Character[]): Treasury {
-  const gold = goldBreakdown({ characters, bankGold: a.currencies?.bankGold ?? 0, legacyGold: a.gold });
-  const wallet: Record<string, number> = {
-    ...canonicalizeCurrencies(a.currencies),
-    alliancePoints: accountAlliancePoints({ characters, legacyAlliancePoints: a.currencies?.alliancePoints }),
-    telVar: accountTelVar({ characters, legacyTelVar: a.currencies?.telVar }),
-  };
+  const carried = accountWallet(characters, a);
+  const wallet = withCarriedTotals(a.currencies, carried);
   return {
-    gold: gold.total,
-    bankGold: gold.bank,
+    gold: carried.gold.total,
+    bankGold: carried.gold.bank ?? 0,
     currencies: ACCOUNT_CURRENCIES.filter((c) => c.always || (wallet[c.key] ?? 0) > 0).map((c) => {
       const cap = a.rules?.currencyCaps?.[c.key] ?? null;
       return {
@@ -68,6 +74,7 @@ export function treasury(a: Account, characters: Character[]): Treasury {
         label: c.label,
         value: wallet[c.key] ?? 0,
         cap: cap != null && cap <= CAP_WORTH_SHOWING ? cap : null,
+        note: isCarriedCurrency(c.key) ? carriedNote(carried[c.key]) : null,
       };
     }),
   };

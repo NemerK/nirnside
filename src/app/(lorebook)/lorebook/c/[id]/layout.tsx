@@ -1,3 +1,4 @@
+import { carriedAmount } from "@/lib/game/currencies";
 import { Droplet, Moon } from "lucide-react";
 import { CharacterTabs } from "@/components/lorebook/character-tabs";
 import { Banner } from "@/components/lorebook/ui";
@@ -56,6 +57,7 @@ export default async function LorebookCharacterLayout({ children, params }: Layo
             {c.level >= 50 ? figure("Champion Points", formatNumber(c.championPoints)) : figure("level", String(c.level))}
             {c.lastSeen != null ? figure("gold", formatNumber(c.gold ?? 0), "text-gold") : null}
             {c.lastSeen != null && (c.alliancePoints ?? 0) > 0 ? figure("Alliance Points", formatNumber(c.alliancePoints ?? 0)) : null}
+            {(carriedAmount(c, "writVouchers") ?? 0) > 0 ? figure("Writ Vouchers", formatNumber(carriedAmount(c, "writVouchers") ?? 0)) : null}
           </dl>
         </header>
       ) : null}

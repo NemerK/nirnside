@@ -1,3 +1,4 @@
+import { carriedTotals, type CarriedKey, type CarriedTotal } from "../game/currencies";
 import type { AccountSnapshot, Character } from "./schema";
 
 export function isArchived(c: Character): boolean {
@@ -41,60 +42,30 @@ export function withoutDeletedCharacters(snap: AccountSnapshot): { snap: Account
   return { snap: { ...snap, characters: live, archivedCharacters: [], items }, deleted };
 }
 
-export interface GoldBreakdown {
-  /** Sum of live character wallets as of each toon's last snapshot. */
-  wallets: number;
-  bank: number;
-  total: number;
-  /** True when we had to use the old single account gold field (no per-toon wallets yet). */
-  usedLegacy: boolean;
+export type AccountWallet = Record<CarriedKey, CarriedTotal>;
+
+/** As much of the account's record as the wallet needs. */
+export interface WalletAccount {
+  /** Older saves: one account figure for gold. */
+  gold?: number | null;
+  currencies?: Record<string, number> | null;
+  /** What the bank holds, by currency key (Snapshot 0.9.53+). */
+  bankCurrencies?: Record<string, number> | null;
 }
 
 /**
- * Gold on the home screen must not be "whoever logged out last".
- * Live roster wallets + bank (Inventory Insight style), with a fallback to
- * older snapshots that only stored a single overwritten account gold field.
- * Deleted (archived) characters are excluded from the total.
+ * The account's gold, Tel Var, Alliance Points and Writ Vouchers: every
+ * living character's own amount as of its last save, plus the bank's
+ * (`carriedTotals`). Deleted characters are left out. This is the one
+ * place pages get these totals, so they never show "whoever saved last".
  */
-export function goldBreakdown(opts: {
-  characters: Character[];
-  bankGold?: number;
-  legacyGold?: number;
-}): GoldBreakdown {
-  const wallets = liveCharacters(opts.characters).reduce((sum, c) => sum + (c.gold ?? 0), 0);
-  const bank = opts.bankGold ?? 0;
-  if (wallets > 0 || bank > 0) {
-    return { wallets, bank, total: wallets + bank, usedLegacy: false };
-  }
-  const legacy = opts.legacyGold ?? 0;
-  return { wallets: 0, bank: 0, total: legacy, usedLegacy: legacy > 0 };
-}
-
-export function accountGold(opts: {
-  characters: Character[];
-  bankGold?: number;
-  legacyGold?: number;
-}): number {
-  return goldBreakdown(opts).total;
-}
-
-/** Live roster Tel Var. Same last-logout trap as gold if stored only on the account. */
-export function accountTelVar(opts: { characters: Character[]; legacyTelVar?: number }): number {
-  const fromChars = liveCharacters(opts.characters).reduce((sum, c) => sum + (c.telVar ?? 0), 0);
-  if (fromChars > 0) return fromChars;
-  return opts.legacyTelVar ?? 0;
-}
-
-/**
- * Alliance Points are character-bound. Sum live toons so Home is not whoever
- * logged out last. Fall back to an older account-wide field when no per-toon
- * AP has been scanned yet.
- */
-export function accountAlliancePoints(opts: {
-  characters: Character[];
-  legacyAlliancePoints?: number;
-}): number {
-  const fromChars = liveCharacters(opts.characters).reduce((sum, c) => sum + (c.alliancePoints ?? 0), 0);
-  if (fromChars > 0) return fromChars;
-  return opts.legacyAlliancePoints ?? 0;
+export function accountWallet(characters: Character[], account: WalletAccount | null | undefined): AccountWallet {
+  const c = account?.currencies ?? {};
+  return carriedTotals(liveCharacters(characters), account?.bankCurrencies, {
+    gold: account?.gold,
+    bankGold: c.bankGold,
+    telVar: c.telVar,
+    alliancePoints: c.alliancePoints ?? c.alliancePoint,
+    writVouchers: c.writVouchers ?? c.writVoucher,
+  });
 }
