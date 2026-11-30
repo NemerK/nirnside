@@ -11,6 +11,7 @@ const PARTY_ROUTES: [RegExp, string][] = [
   [/^\/(?:stickerbook|collections)(?=$|[/?#])/, "/party/collections"],
   [/^\/styles(?=$|[?#])/, "/party/collections?tab=styles"],
   [/^\/houses(?=$|[?#])/, "/party/collections?tab=houses"],
+  [/^\/collectibles(?=$|[?#])/, "/party/collections?tab=collectibles"],
   [/^\/companions(?=$|[/?#])/, "/party/companions"],
   [/^\/achievements(?=$|[/?#])/, "/party/achievements"],
   [/^\/knowledge(?=$|[/?#])/, "/party/knowledge"],

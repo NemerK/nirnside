@@ -1,14 +1,8 @@
 import { LoreHead, Views } from "@/components/lorebook/ui";
-import { COLLECTION_TABS, type CollectionTab } from "@/components/party/areas";
-import { HousesSection, SetsSection, StylesSection } from "@/components/party/scope-sections";
+import { COLLECTION_LEAD, COLLECTION_TABS, type CollectionTab } from "@/components/party/areas";
+import { CollectionBody } from "@/components/party/scope-sections";
 
 export const dynamic = "force-dynamic";
-
-const LEAD: Record<CollectionTab, string> = {
-  sets: "Set pieces and mythics collected on the account.",
-  styles: "Outfit styles unlocked, as the game's Collections tree lists them.",
-  houses: "Houses this account owns. House banks are never collected.",
-};
 
 /** What the account has collected, one view per kind. */
 export default async function LorebookCollections({ searchParams }: PageProps<"/lorebook/collections">) {
@@ -18,7 +12,7 @@ export default async function LorebookCollections({ searchParams }: PageProps<"/
     <div>
       <LoreHead
         title="Collections"
-        lead={LEAD[tab]}
+        lead={COLLECTION_LEAD[tab]}
         aside={
           <Views
             label="Collections"
@@ -26,7 +20,7 @@ export default async function LorebookCollections({ searchParams }: PageProps<"/
           />
         }
       />
-      {tab === "sets" ? <SetsSection sp={sp} /> : tab === "styles" ? <StylesSection sp={sp} /> : <HousesSection />}
+      <CollectionBody tab={tab} sp={sp} />
     </div>
   );
 }

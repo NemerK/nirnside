@@ -26,6 +26,8 @@ export type AccountMeta = Pick<
   | "mythics"
   | "companions"
   | "keepsakes"
+  | "collectibles"
+  | "crownCrates"
   | "bankSpace"
   | "rules"
 >;

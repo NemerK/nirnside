@@ -937,10 +937,66 @@ local function gatherCompanions()
   return out
 end
 
+----------------------------------------------------------------------
+-- Collectibles: the Collections tree as the game lays it out (mounts,
+-- pets, costumes, mementos, emotes and the rest), each with its own
+-- description and hint. Outfit styles, houses and companions are read
+-- elsewhere and left out here. Owned or not is the Snapshot's to say.
+----------------------------------------------------------------------
+local function gatherCollectibles()
+  local out = {}
+  if not GetNumCollectibleCategories or not GetCollectibleCategoryInfo or not GetCollectibleId then return out end
+  local skip = {}
+  for _, const in ipairs({ "COLLECTIBLE_CATEGORY_TYPE_OUTFIT_STYLE", "COLLECTIBLE_CATEGORY_TYPE_HOUSE", "COLLECTIBLE_CATEGORY_TYPE_COMPANION" }) do
+    if type(_G[const]) == "number" then skip[_G[const]] = true end
+  end
+  local seen, order = {}, 0
+  local function read(id, category, subcategory)
+    if type(id) ~= "number" or id <= 0 or seen[id] then return end
+    seen[id] = true
+    local categoryType = GetCollectibleCategoryType and safe(function() return GetCollectibleCategoryType(id) end, nil) or nil
+    if categoryType and skip[categoryType] then return end
+    local hideMode = GetCollectibleHideMode and safe(function() return GetCollectibleHideMode(id) end, nil) or nil
+    -- The game never lists these, owned or not.
+    if hideMode ~= nil and hideMode == COLLECTIBLE_HIDE_MODE_ALWAYS then return end
+    local row = collectibleFacts(id, { source = "ingame" })
+    if not row.name then return end
+    order = order + 1
+    row.id = "collectible-" .. id
+    row.category = category
+    row.subcategory = subcategory
+    row.order = order
+    if type(categoryType) == "number" then row.kind = gameString("SI_COLLECTIBLECATEGORYTYPE", categoryType) end
+    -- Shown in the game's list only once unlocked.
+    if hideMode ~= nil and hideMode ~= COLLECTIBLE_HIDE_MODE_NONE then row.hiddenWhenLocked = true end
+    out[#out + 1] = row
+  end
+  for cat = 1, (safe(GetNumCollectibleCategories, 0) or 0) do
+    safe(function()
+      local name, numSub, numTop = GetCollectibleCategoryInfo(cat)
+      local category = cleanText(name)
+      if not category then return end
+      for index = 1, (numTop or 0) do
+        safe(function() read(GetCollectibleId(cat, nil, index), category, nil) end)
+      end
+      for sub = 1, (numSub or 0) do
+        safe(function()
+          local subName, numInSub = GetCollectibleSubCategoryInfo(cat, sub)
+          local subcategory = cleanText(subName)
+          for index = 1, (numInSub or 0) do
+            safe(function() read(GetCollectibleId(cat, sub, index), category, subcategory) end)
+          end
+        end)
+      end
+    end)
+  end
+  return out
+end
+
 local function reportDone()
   d(string.format(
-    "[Nirnside Catalog] Done: %d CP, %d skill lines, %d abilities, %d sets, %d grimoires, %d scripts, %d Mundus stones, %d dishes, %d recipes and plans, %d houses, %d companions. /reloadui or log out to write the file.",
-    #sv.cp, #sv.skillLines, #sv.skills, #sv.sets, #sv.grimoires, #sv.scripts, #sv.mundus, #sv.food, #sv.recipes, #(sv.houses or {}), #(sv.companions or {})))
+    "[Nirnside Catalog] Done: %d CP, %d skill lines, %d abilities, %d sets, %d grimoires, %d scripts, %d Mundus stones, %d dishes, %d recipes and plans, %d houses, %d companions, %d collectibles. /reloadui or log out to write the file.",
+    #sv.cp, #sv.skillLines, #sv.skills, #sv.sets, #sv.grimoires, #sv.scripts, #sv.mundus, #sv.food, #sv.recipes, #(sv.houses or {}), #(sv.companions or {}), #(sv.collectibles or {})))
 end
 
 -- Ask again for the plans whose furniture data the game hadn't loaded yet:
@@ -991,6 +1047,7 @@ local function scan()
   sv.recipes = gatherRecipes()
   sv.houses = gatherHouses()
   sv.companions = gatherCompanions()
+  sv.collectibles = gatherCollectibles()
   sv.generatedAt = GetTimeStamp()
 
   -- Report when the furniture details have settled (fillLater calls reportDone).
@@ -1002,7 +1059,7 @@ local function onLoaded(_, name)
   EVENT_MANAGER:UnregisterForEvent(ADDON_NAME, EVENT_ADD_ON_LOADED)
   sv = ZO_SavedVars:NewAccountWide("NirnsideCatalog", 1, nil, {
     patch = "live", source = "ingame",
-    cp = {}, skillLines = {}, skills = {}, sets = {}, grimoires = {}, scripts = {}, achievements = {}, mundus = {}, food = {}, recipes = {}, houses = {}, companions = {},
+    cp = {}, skillLines = {}, skills = {}, sets = {}, grimoires = {}, scripts = {}, achievements = {}, mundus = {}, food = {}, recipes = {}, houses = {}, companions = {}, collectibles = {},
   })
   SLASH_COMMANDS["/nirncatalog"] = function() safe(scan) end
 end

@@ -79,6 +79,7 @@ export function importCatalogBundle(
   for (const r of bundle.recipes) push("recipe", r, r.kind, r.craft);
   for (const h of bundle.houses) push("house", h, h.zone, h.houseType);
   for (const c of bundle.companions) push("companion", c, null, null);
+  for (const c of bundle.collectibles) push("collectible", c, c.category, c.subcategory);
 
   const selectStmt = db.prepare("SELECT source, json FROM catalog WHERE domain = ? AND id = ?");
   const upsertStmt = db.prepare(`

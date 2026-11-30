@@ -96,9 +96,18 @@ export function navItemActive(item: PartyNavItem, pathname: string): boolean {
 export const COLLECTION_TABS = [
   { id: "sets", label: "Set collection" },
   { id: "styles", label: "Outfit styles" },
+  { id: "collectibles", label: "Mounts, pets and more" },
   { id: "houses", label: "Houses" },
 ] as const;
 export type CollectionTab = (typeof COLLECTION_TABS)[number]["id"];
+
+/** The line under the Collections heading, per tab; one copy for every look. */
+export const COLLECTION_LEAD: Record<CollectionTab, string> = {
+  sets: "Set pieces and mythics collected on the account.",
+  styles: "Outfit styles unlocked, as the game's Collections tree lists them.",
+  collectibles: "Mounts, pets, costumes, mementos and the rest of the Collections window, with where the game says each comes from.",
+  houses: "Houses this account owns. House banks are never collected.",
+};
 
 /** Every section the shared section module renders. */
 export type VaultSection = "inventory" | "sets" | "achievements" | "dailies" | "crafting" | "styles" | "houses" | "";

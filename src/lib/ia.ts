@@ -79,6 +79,12 @@ export const ATLAS_NAV: IaGroup[] = [
         blurb: "Randoms, writs, pledges, and zone dailies by reset day.",
       },
       {
+        id: "collectibles",
+        label: "Collectibles",
+        href: "/collectibles",
+        blurb: "Mounts, pets, costumes and mementos, with each one's source and the Crown Crates view.",
+      },
+      {
         id: "companions",
         label: "Companions",
         href: "/companions",
