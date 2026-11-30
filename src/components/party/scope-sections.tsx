@@ -2,6 +2,7 @@
 // Account pages (inventory, sets, styles, houses, achievements) and the
 // Across characters pages (dailies, crafting).
 import Link from "next/link";
+import { GameIcon } from "@/components/game-icon";
 import type { CollectionTab, VaultSection } from "@/components/party/areas";
 import { CollectiblesSection } from "@/components/collectibles/section";
 import { Empty } from "@/components/party/module";
@@ -616,15 +617,18 @@ export function HousesSection() {
       {library}
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {houses.map((h) => (
-        <li key={h.collectibleId} className="party-module px-5 py-4">
-          <p className="font-display text-[22px] text-fg">{h.name}</p>
-          <p className="mt-1 text-[14px] text-fg-muted">
-            {h.location ?? "Location unknown"}
-            {h.primary ? <span className="ml-2 text-accent">Primary residence</span> : null}
-          </p>
-          <a href={`/houses/${h.collectibleId}`} className="mt-3 inline-block text-[13px] text-accent hover:underline">
-            Photos
-          </a>
+        <li key={h.collectibleId} className="party-module flex items-start gap-4 px-5 py-4">
+          <GameIcon name={h.name} icon={h.icon ?? undefined} size={56} />
+          <div className="min-w-0">
+            <p className="font-display text-[22px] leading-tight text-fg">{h.name}</p>
+            <p className="mt-1 text-[14px] text-fg-muted">
+              {h.location ?? "Location unknown"}
+              {h.primary ? <span className="ml-2 text-accent">Primary residence</span> : null}
+            </p>
+            <a href={`/houses/${h.collectibleId}`} className="mt-3 inline-block text-[13px] text-accent hover:underline">
+              Photos
+            </a>
+          </div>
         </li>
       ))}
       </ul>
