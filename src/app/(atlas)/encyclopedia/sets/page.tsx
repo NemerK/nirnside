@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { getSets } from "@/lib/db/catalog-queries";
-import { setOwnership } from "@/lib/db/overlay";
-import { CatalogBrowser, type BrowserItem } from "@/components/catalog-browser";
+import { SetLibrary, type SetTile } from "@/components/library/set-library";
 import { PageFrame, PageHeader } from "@/components/ui";
 import { getCatalogMeta } from "@/lib/catalog/import";
 import { CatalogScanCallout } from "@/components/catalog-scan-callout";
+import { SourceBadge } from "@/components/source-badge";
+import { librarySets } from "@/lib/party/library";
 import type { CatalogSource } from "@/lib/catalog/schema";
 
 export const dynamic = "force-dynamic";
@@ -14,47 +14,35 @@ export default async function SetsPage({ searchParams }: PageProps<"/encyclopedi
   const sp = await searchParams;
   const initialSearch = typeof sp.search === "string" ? sp.search : "";
 
-  let items: BrowserItem[] = [];
-  try {
-    items = getSets().map(({ entry, source }) => {
-      const own = setOwnership(entry.name);
-      const owned = own.inventoryCount > 0 || (own.sticker?.collected ?? 0) > 0;
-      const subtitle = own.sticker
-        ? `${own.sticker.collected}/${own.sticker.total} collected`
-        : own.inventoryCount > 0
-          ? `${own.inventoryCount} in bags`
-          : entry.dropSource ?? undefined;
-      return {
-        id: entry.id,
-        name: entry.name,
-        category: entry.category,
-        source,
-        href: `/encyclopedia/sets/${encodeURIComponent(entry.id)}`,
-        subtitle,
-        icon: entry.icon,
-        owned,
-      };
-    });
-  } catch {
-    items = [];
-  }
-
-  function safeSource(): CatalogSource | undefined {
-    try {
-      return getCatalogMeta()?.source as CatalogSource | undefined;
-    } catch {
-      return undefined;
-    }
-  }
+  const sets: SetTile[] = safe(() => librarySets(), []).map(({ source, ...s }) => ({ ...s, unverified: source !== "ingame" }));
+  const source = safe(() => getCatalogMeta()?.source as CatalogSource | undefined, undefined);
+  const inCollection = sets.filter((s) => s.state !== "unknown");
+  const complete = inCollection.filter((s) => s.state === "all").length;
 
   return (
     <PageFrame>
       <Link href="/encyclopedia" className="mb-4 inline-flex shrink-0 items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
         <ArrowLeft className="h-4 w-4" /> Encyclopedia
       </Link>
-      <PageHeader title="Item Sets" subtitle="Every set in the catalog, with your ownership shown inline." />
-      <CatalogScanCallout source={safeSource()} />
-      <CatalogBrowser items={items} searchPlaceholder="Search sets…" initialSearch={initialSearch} ownedLabel="Owned" />
+      <PageHeader
+        title="Item Sets"
+        subtitle={
+          inCollection.length > 0
+            ? `${complete} of ${inCollection.length} sets complete in your set collection. Grouped as the game groups them; a check is a complete set, a ring is how far along it is.`
+            : "Every set in the catalog. What you have collected shows here after a logout with the addon on."
+        }
+        action={source ? <SourceBadge source={source} /> : undefined}
+      />
+      <CatalogScanCallout source={source} />
+      <SetLibrary sets={sets} initialSearch={initialSearch} />
     </PageFrame>
   );
+}
+
+function safe<T>(fn: () => T, fallback: T): T {
+  try {
+    return fn();
+  } catch {
+    return fallback;
+  }
 }

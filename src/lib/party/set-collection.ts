@@ -3,6 +3,9 @@
  * can search every category on the server and land on the right one.
  */
 
+/** Where the Library files a set the game's set collection does not hold (crafted sets are not in it). */
+export const OUTSIDE_COLLECTION = "Not in the set collection";
+
 export interface CollectionSet {
   setId: number;
   name: string;

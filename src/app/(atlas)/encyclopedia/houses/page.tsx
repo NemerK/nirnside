@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { HaveMark } from "@/components/have";
 import { PageFrame, PageHeader, PageScroll } from "@/components/ui";
 import { GameIcon } from "@/components/game-icon";
 import { SortableTable } from "@/components/sortable-table";
@@ -83,11 +84,13 @@ export default function LibraryHousesPage() {
                 {h.achievement ? <span className="block text-[12px] text-fg-subtle">Achievement: {h.achievement}</span> : null}
               </span>,
               h.owned ? (
-                <span key="o" className="inline-flex items-center gap-1 whitespace-nowrap text-fg">
-                  <Check className="h-3.5 w-3.5 text-emerald-500" /> {h.primary ? "Primary" : "Owned"}
+                <span key="o" className="inline-flex items-center gap-1.5 whitespace-nowrap text-fg">
+                  <HaveMark state="all" size={16} title="Owned" /> {h.primary ? "Primary" : "Owned"}
                 </span>
               ) : (
-                <span key="o" className="text-fg-subtle">–</span>
+                <span key="o" className="inline-flex items-center gap-1.5 whitespace-nowrap text-fg-subtle">
+                  <HaveMark state="none" size={16} title="Not owned" /> Not owned
+                </span>
               ),
             ],
           }))}

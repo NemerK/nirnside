@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
+import { HaveMark } from "@/components/have";
 import { EsoText } from "@/components/eso-text";
 import { GameIcon } from "@/components/game-icon";
 import { SortHeader, useSort } from "@/components/sort-header";
@@ -31,9 +32,12 @@ export function ScribingMatrix({
   grimoires,
   knownScripts,
   book = [],
+  saved = true,
 }: {
   grimoires: GrimoireLite[];
   knownScripts: string[];
+  /** False when no character has been saved yet, so "known" cannot be told. */
+  saved?: boolean;
   /** Every script in the catalog. Used when a grimoire has no recorded compatibility. */
   book?: ScriptLite[];
 }) {
@@ -142,9 +146,9 @@ export function ScribingMatrix({
 
       {/* Builder */}
       <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <ScriptPicker title="Focus Script" scripts={focusList} value={focus} onChange={setFocus} known={known} />
-        <ScriptPicker title="Signature Script" scripts={sigList} value={sig} onChange={setSig} known={known} />
-        <ScriptPicker title="Affix Script" scripts={affixList} value={affix} onChange={setAffix} known={known} />
+        <ScriptPicker title="Focus Script" scripts={focusList} value={focus} onChange={setFocus} known={known} saved={saved} />
+        <ScriptPicker title="Signature Script" scripts={sigList} value={sig} onChange={setSig} known={known} saved={saved} />
+        <ScriptPicker title="Affix Script" scripts={affixList} value={affix} onChange={setAffix} known={known} saved={saved} />
       </div>
 
       {(selF || selS || selA) && (
@@ -222,16 +226,26 @@ function ScriptPicker({
   value,
   onChange,
   known,
+  saved,
 }: {
   title: string;
   scripts: ScriptLite[];
   value: string;
   onChange: (v: string) => void;
   known: Set<string>;
+  saved: boolean;
 }) {
+  const have = scripts.filter((s) => known.has(s.name.toLowerCase())).length;
   return (
     <div className="rounded-xl border border-border bg-surface/70 p-3">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">{title}</div>
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+        {title}
+        {saved && scripts.length > 0 ? (
+          <span className="font-normal normal-case tracking-normal text-fg-muted">
+            <span className="tabular-nums text-fg">{have}</span> of <span className="tabular-nums">{scripts.length}</span> known
+          </span>
+        ) : null}
+      </div>
       <div className="space-y-1">
         {scripts.map((s) => {
           const isKnown = known.has(s.name.toLowerCase());
@@ -242,14 +256,14 @@ function ScriptPicker({
               className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors ${
                 value === s.id
                   ? "border-accent bg-accent-soft text-accent"
-                  : "border-border text-fg hover:bg-surface-2"
+                  : `border-border hover:bg-surface-2 ${saved && !isKnown ? "text-fg-muted" : "text-fg"}`
               }`}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <GameIcon name={s.name} icon={s.icon ?? plannerScriptIcon(s.name)} size={22} bare />
-                <span className="truncate">{s.name}</span>
+                <span className="leading-snug">{s.name}</span>
               </span>
-              {isKnown && <Check className="h-3.5 w-3.5 shrink-0 text-ok" />}
+              <HaveMark state={!saved ? "unknown" : isKnown ? "all" : "none"} size={16} title={!saved ? "No character saved yet" : isKnown ? "Known" : "Not known by any character"} />
             </button>
           );
         })}

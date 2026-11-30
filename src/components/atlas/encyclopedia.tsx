@@ -4,6 +4,7 @@ import { Boxes } from "lucide-react";
 import type { CatalogSource } from "@/lib/catalog/schema";
 import { CatalogScanCallout } from "@/components/catalog-scan-callout";
 import { SourceBadge } from "@/components/source-badge";
+import { HaveCount } from "@/components/have";
 import { AtlasPage, AtlasPanel } from "./ui";
 
 export interface AtlasEncyclopediaDomain {
@@ -13,6 +14,8 @@ export interface AtlasEncyclopediaDomain {
   icon: LucideIcon;
   count: number;
   unit: string;
+  /** How much of it the account has; left out where no save says or nothing can be had. */
+  have?: { have: number; total: number; word: string } | null;
 }
 
 /**
@@ -55,7 +58,7 @@ export function AtlasEncyclopediaHub({
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent-soft text-accent">
               <d.icon className="h-5 w-5" />
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="atlas-display text-lg text-fg group-hover:text-accent">{d.title}</span>
                 <span className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-[11px] text-accent">
@@ -63,6 +66,7 @@ export function AtlasEncyclopediaHub({
                 </span>
               </span>
               <span className="mt-0.5 block text-sm text-fg-muted">{d.desc}</span>
+              {d.have ? <HaveCount {...d.have} className="mt-3 max-w-sm" /> : null}
             </span>
           </Link>
         ))}
