@@ -4,10 +4,26 @@ import { PageFrame, PageHeader, PageScroll } from "@/components/ui";
 import { GameIcon } from "@/components/game-icon";
 import { SortableTable } from "@/components/sortable-table";
 import { TABLE } from "@/components/companions/table-style";
-import { HOUSE_LIMITS, houseTotals } from "@/lib/game/houses";
+import { HOUSE_LIMITS, houseTotals, type HouseLimitKey } from "@/lib/game/houses";
 import { houseList } from "@/lib/party/companions";
 
 export const dynamic = "force-dynamic";
+
+/** Column heads short enough for a figure column; the full name is the head's title. */
+const LIMIT_HEADS: Record<HouseLimitKey, string> = {
+  traditional: "Furnishings",
+  special: "Special",
+  collectible: "Collectibles",
+  specialCollectible: "Sp. coll.",
+};
+
+/**
+ * Nine columns need about 1,100px. In a narrower window the class and the
+ * two collectible limits step aside, so the table fits its panel instead
+ * of scrolling sideways; they stay in each row's title.
+ */
+const WIDE = "hidden min-[1400px]:table-cell";
+const WIDE_ONLY: ReadonlySet<HouseLimitKey> = new Set(["collectible", "specialCollectible"]);
 
 const VIEWS = [
   { id: "all", label: "All" },
@@ -59,8 +75,8 @@ export default async function LibraryHousesPage({ searchParams }: { searchParams
           columns={[
             { label: "House" },
             { label: "Zone" },
-            { label: "Class", title: "The game's class of house" },
-            ...HOUSE_LIMITS.map((l) => ({ label: l.label.replace(" furnishings", ""), title: `${l.label} it holds`, num: true, className: "text-right", cellClassName: "text-right tabular-nums text-fg-muted" })),
+            { label: "Class", title: "The game's class of house", className: WIDE, cellClassName: `${WIDE} text-fg-muted` },
+            ...HOUSE_LIMITS.map((l) => ({ label: LIMIT_HEADS[l.key], title: `${l.label} it holds`, num: true, className: `text-right ${WIDE_ONLY.has(l.key) ? WIDE : ""}`, cellClassName: `text-right tabular-nums text-fg-muted ${WIDE_ONLY.has(l.key) ? WIDE : ""}` })),
             { label: "Source", title: "The game's own line on how to get it" },
             { label: "Owned" },
           ]}
@@ -68,14 +84,14 @@ export default async function LibraryHousesPage({ searchParams }: { searchParams
             key: String(h.collectibleId),
             sort: [h.name, h.zone, h.type, ...HOUSE_LIMITS.map((l) => h.limits.find((x) => x.key === l.key)?.count ?? null), h.source, h.owned ? (h.primary ? 0 : 1) : 2],
             cells: [
-              <span key="n" className="flex items-center gap-2.5" title={h.description ?? undefined}>
+              <span key="n" className="flex items-center gap-2.5" title={[h.description, h.type ? `Class: ${h.type}` : null, ...h.limits.map((l) => `${l.label}: ${l.count}`)].filter(Boolean).join("\n") || undefined}>
                 <GameIcon name={h.name} icon={h.icon} size={28} />
-                <span className="whitespace-nowrap text-fg">{h.name}</span>
+                <span className="min-w-[9rem] text-fg">{h.name}</span>
               </span>,
-              <span key="z" className="whitespace-nowrap text-fg-muted">{h.zone ?? "–"}</span>,
-              <span key="t" className="text-fg-muted">{h.type ?? "–"}</span>,
+              <span key="z" className="text-fg-muted">{h.zone ?? "–"}</span>,
+              <span key="t">{h.type ?? "–"}</span>,
               ...HOUSE_LIMITS.map((l) => <span key={l.key}>{h.limits.find((x) => x.key === l.key)?.count ?? "–"}</span>),
-              <span key="s" className="block max-w-md text-fg-muted">
+              <span key="s" className="block min-w-[11rem] text-fg-muted">
                 {h.source ?? "–"}
                 {h.achievement ? <span className="block text-[12px] text-fg-subtle">Achievement: {h.achievement}</span> : null}
               </span>,

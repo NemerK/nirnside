@@ -50,6 +50,7 @@ export function SortableTable({
   bodyRowClassName,
   initial = null,
   caption,
+  crosshair,
 }: {
   columns: SortableColumn[];
   rows: SortableRow[];
@@ -61,6 +62,8 @@ export function SortableTable({
   /** Start sorted by a column (its index), ascending or descending. */
   initial?: SortState<string>;
   caption?: string;
+  /** Light the hovered cell's row and column (crosshair.css). */
+  crosshair?: boolean;
 }) {
   const [sort, setSort] = useState<SortState<string>>(initial);
   const shown = useMemo(() => {
@@ -70,7 +73,7 @@ export function SortableTable({
   }, [rows, sort]);
 
   return (
-    <table className={className}>
+    <table className={className} data-crosshair={crosshair ? "" : undefined}>
       {caption ? <caption className="sr-only">{caption}</caption> : null}
       <thead className={headClassName}>
         <tr className={headRowClassName}>

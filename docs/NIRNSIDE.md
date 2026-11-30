@@ -215,6 +215,11 @@ including a server. Database access lives in `src/lib/db/`.
   blanks stay at the bottom. Use `SortableTable` (server or client pages) or
   `SortHeader` with `useSort` (client boards). A figure sits under its own
   column's header, never at the edge where it reads as the next column's.
+- **Everything fits its space.** No table or panel scrolls sideways or
+  cuts its text at any window width from 1180px up. When a grid has more
+  characters than lines, put the characters down the side. A wide table
+  drops its least-needed columns in a narrow window (`hidden
+  min-[…]:table-cell`) and keeps them in the row's title.
 - **Grids light where you are.** In a grid with characters across and
   lines down, hovering a cell lights its row and column (`data-crosshair`
   on the table; `useCrosshair` in every shell, `crosshair.css`).
