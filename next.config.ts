@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
   // No next/image in the app, so the image library never needs to ship.
   outputFileTracingExcludes: { "*": ["node_modules/@img/**", "node_modules/sharp/**"] },
   serverExternalPackages: ["better-sqlite3"],
-  // Party's earlier addresses, so bookmarks and open tabs keep working.
+  // Earlier addresses, so bookmarks and open tabs keep working.
   async redirects() {
     const to = (source: string, destination: string) => ({ source, destination, permanent: false });
     return [
@@ -56,6 +56,9 @@ const nextConfig: NextConfig = {
       to("/party/compare", "/party/characters?view=skills"),
       to("/party/across/targets", "/party/planner"),
       to("/party/targets", "/party/planner"),
+      // The Ledger look was removed (November 2026); its addresses mirrored Party's.
+      to("/ledger", "/party"),
+      to("/ledger/:path*", "/party/:path*"),
     ];
   },
 

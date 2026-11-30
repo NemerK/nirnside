@@ -235,13 +235,15 @@ export function LorebookShell({
           <div className="flex-1" />
         )}
 
-        <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-2.5 text-[12.5px] text-fg-muted">
+        <div className="relative flex items-center justify-between gap-2 border-t border-border px-5 py-2.5 text-[12.5px] text-fg-muted">
           <span>Local and private</span>
           <LookMenu
             current="lorebook"
             up
+            anchored
+            align="left"
             summaryClassName="px-1.5 py-0.5 text-[13px] text-fg-muted hover:text-fg"
-            panelClassName="border border-bronze bg-[#100f0d] p-1 shadow-[var(--shadow-pop)]"
+            panelClassName="ml-2 border border-bronze bg-[#100f0d] p-1 shadow-[var(--shadow-pop)]"
             itemClassName=""
           />
         </div>

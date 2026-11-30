@@ -176,10 +176,7 @@ export function PartyShell({
             <Link href="/orrery" data-look="orrery" className="hover:text-fg" title="Switch to the Orrery look">
               Orrery
             </Link>
-            {" · "}
-            <Link href="/ledger" data-look="ledger" className="hover:text-fg" title="Switch to the Ledger look">
-              Ledger
-            </Link>
+
             {" · "}
             <Link href="/" data-look="atlas" className="hover:text-fg" title="Switch back to the Atlas look">
               Atlas

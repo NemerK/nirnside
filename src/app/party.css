@@ -116,7 +116,7 @@ a.party-module:hover {
   outline-offset: 2px;
 }
 
-/* Board styles shared with Ledger: boards.css. Craft station pins are white silhouettes on this dark look. */
+/* Board styles shared with the other looks: boards.css. Craft station pins are white silhouettes on this dark look. */
 html.party .craft-station-icon {
   filter: none;
 }
