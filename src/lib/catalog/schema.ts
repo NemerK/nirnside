@@ -14,7 +14,7 @@ import { StatEffect } from "../snapshot/schema";
 export const CatalogSource = z.enum(["ingame", "community", "reference"]);
 export type CatalogSource = z.infer<typeof CatalogSource>;
 
-export const CatalogDomain = z.enum(["set", "skillline", "skill", "cp", "grimoire", "script", "achievement", "mundus", "food", "recipe", "house", "companion"]);
+export const CatalogDomain = z.enum(["set", "skillline", "skill", "cp", "grimoire", "script", "achievement", "mundus", "food", "recipe", "house", "companion", "collectible"]);
 export type CatalogDomain = z.infer<typeof CatalogDomain>;
 
 const base = {
@@ -222,6 +222,25 @@ export const CatalogCompanion = z.object({
 });
 export type CatalogCompanion = z.infer<typeof CatalogCompanion>;
 
+/**
+ * One collectible in the game's Collections tree (a mount, a pet, a
+ * costume, a memento …), owned or not. Outfit styles, houses and
+ * companions have their own rows. Catalog 0.2.15+.
+ */
+export const CatalogCollectible = z.object({
+  ...base,
+  ...collectibleFacts,
+  /** The tree's sub-category under `category`, when it has one. */
+  subcategory: z.string().nullable().default(null),
+  /** The game's word for its type (SI_COLLECTIBLECATEGORYTYPE): Mount, Non-Combat Pet, Costume … */
+  kind: z.string().nullable().default(null),
+  /** Its place in the game's own listing. */
+  order: z.number().int().nonnegative().nullable().optional(),
+  /** The game lists it only once unlocked (GetCollectibleHideMode). */
+  hiddenWhenLocked: z.boolean().nullable().optional(),
+});
+export type CatalogCollectible = z.infer<typeof CatalogCollectible>;
+
 /** A provisioning dish and the buff it gives, from the game's tooltip. Catalog 0.2.5+. */
 export const CatalogFood = z.object({
   ...base,
@@ -307,6 +326,8 @@ export const CatalogBundle = z.object({
   /** Catalog 0.2.14+. */
   houses: z.array(CatalogHouse).default([]).catch([]),
   companions: z.array(CatalogCompanion).default([]).catch([]),
+  /** Catalog 0.2.15+. */
+  collectibles: z.array(CatalogCollectible).default([]).catch([]),
 });
 export type CatalogBundle = z.infer<typeof CatalogBundle>;
 

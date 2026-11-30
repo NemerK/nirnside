@@ -2,7 +2,8 @@
 // Account pages (inventory, sets, styles, houses, achievements) and the
 // Across characters pages (dailies, crafting).
 import Link from "next/link";
-import type { VaultSection } from "@/components/party/areas";
+import type { CollectionTab, VaultSection } from "@/components/party/areas";
+import { CollectiblesSection } from "@/components/collectibles/section";
 import { Empty } from "@/components/party/module";
 import { InventoryFilters } from "@/components/inventory-filters";
 import { InventoryCategories } from "@/components/inventory-categories";
@@ -638,6 +639,14 @@ export function HousesSection() {
       </ul>
     </>
   );
+}
+
+/** The body of a Collections tab; every look's Collections page renders this under its own heading. */
+export function CollectionBody({ tab, sp }: { tab: CollectionTab; sp: Params }) {
+  if (tab === "styles") return <StylesSection sp={sp} />;
+  if (tab === "collectibles") return <CollectiblesSection sp={sp} />;
+  if (tab === "houses") return <HousesSection />;
+  return <SetsSection sp={sp} />;
 }
 
 export const SECTION_TITLES: Record<Exclude<VaultSection, "">, { title: string; lead: string }> = {

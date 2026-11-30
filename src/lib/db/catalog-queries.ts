@@ -16,6 +16,7 @@ import type {
   CatalogMundus,
   CatalogHouse,
   CatalogCompanion,
+  CatalogCollectible,
   CatalogSource,
 } from "../catalog/schema";
 
@@ -81,6 +82,11 @@ export function getHouses() {
 /** Every companion the game lists (catalog scan 0.2.14+). */
 export function getCompanions() {
   return query<CatalogCompanion>("companion");
+}
+
+/** Every collectible in the Collections tree (catalog scan 0.2.15+). */
+export function getCollectibles() {
+  return query<CatalogCollectible>("collectible");
 }
 
 /** Every provisioning dish and its buff, from the catalog scan. */

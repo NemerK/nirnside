@@ -33,6 +33,7 @@ The model lives in `src/lib/game/`:
 | `learn.ts` | Facts about the game a save carries (a blessing's text), turned into catalog rows |
 | `food.ts` | One food or drink buff at a time; food raises maximums, drink recovery; recipe families and grades |
 | `companions.ts` | Companion levels (20), bar, ultimate at 20, class themes, armor lines needing five pieces; the companion guide (`readCompanionGuide`): what the account shares, what is each character's own, and each companion's keepsake |
+| `collectibles.ts` | The Collections tree (mounts, pets, costumes, mementos, emotes …) in the game's order, which of it is unlocked, and each collectible's source as the game words it; the Crown Crates view |
 | `houses.ts` | Every house the game lists, with the game's own source line, zone, class and furnishing limits, and which the account owns (`readHouses`) |
 | `understand.ts` | `readCharacter`: one character read through every system at once |
 | `skill-caps.ts`, `class-mastery.ts`, `vengeance.ts` | Each skill line's rank cap (never a guessed 50), Class Mastery's rules, and the Vengeance lines Nirnside leaves out |
@@ -290,6 +291,25 @@ the game.
   UESP Online:Companions) covers all eight, Tanlorin and Zerith-var
   included. Not encoded: what raises or lowers rapport (long,
   community-collected lists that change with patches).
+- **Collectibles** (Catalog 0.2.15, Snapshot 0.9.52). The catalog scan
+  walks the Collections tree (`GetCollectibleCategoryInfo`,
+  `GetCollectibleSubCategoryInfo`, `GetCollectibleId`) and keeps each
+  collectible's description, hint, category and the game's word for its
+  type. Outfit styles, houses and companions are left to their own
+  models. A collectible the game lists only once unlocked
+  (`GetCollectibleHideMode`) is left out until the account has it. The
+  save carries only the unlocked ids. **Sources** are the game's hint and
+  nothing else: `sourceKind` sorts hints into a few kinds by their words
+  (Crown Crates, Crown Store, achievements, quests, events), and
+  `bySourceHint` gathers collectibles that share a sentence.
+- **Crown Crates.** The save lists the crates held unopened and the season
+  on sale (`GetNextOwnedCrownCrateId`, `GetOnSaleCrownCrateId`). Not
+  encoded, because the API keeps it from addons: what a crate holds, its
+  reward tiers and Crown Gem prices (the store's listing functions are
+  private, and rewards are readable only while a crate is being opened).
+  The Crown Crates view is therefore every collectible whose hint names
+  crates. Whether the hint names the season is the game's doing, to be
+  checked against a real scan.
 - **The catalog's companions and houses** (Catalog 0.2.14). Both are
   collectibles, so the game says where each comes from
   (`GetCollectibleHint`) and what it is (`GetCollectibleDescription`). A
