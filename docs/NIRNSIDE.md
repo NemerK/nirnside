@@ -218,8 +218,8 @@ including a server. Database access lives in `src/lib/db/`.
 - **Everything fits its space.** No table or panel scrolls sideways or
   cuts its text at any window width from 1180px up. When a grid has more
   characters than lines, put the characters down the side. A wide table
-  drops its least-needed columns in a narrow window (`hidden
-  min-[…]:table-cell`) and keeps them in the row's title.
+  drops its least-needed columns in a narrow window (as the Library's
+  Houses table does) and keeps them in the row's title.
 - **Grids light where you are.** In a grid with characters across and
   lines down, hovering a cell lights its row and column (`data-crosshair`
   on the table; `useCrosshair` in every shell, `crosshair.css`).
@@ -294,6 +294,29 @@ introduced. Dark only (torchlit).
 - The first page leads with **Needs your hand** (what's ready, idle
   research, dailies left, most urgent first) and **The day ahead**, Orrery's
   model (`readSky`) ruled flat as a line from reset to reset (`day-line.tsx`).
+
+### Art
+
+Nirnside's art is drawn for Nirnside (`src/components/art/`, `src/app/art.css`):
+small night landscapes built from plain silhouettes, one for each part of
+the app (`sceneFor` maps an address to its scene: two moons over the
+mountains, a camp for Companions, a manor for houses and collections, a
+summit for Achievements, a road at dawn for Dailies, standards for the
+roster, a forge for Craft, a tower for the Library, a star chart for
+planning, a hoard for the inventory).
+
+- **It never takes room or clicks.** A scene stands behind a page's
+  heading, in the top corner of the content (`AreaScene` in the Party,
+  Orrery and Lorebook shells), and in the empty foot of Party's sidebar
+  when the window is tall enough (`SideScene`). Orrery also has the land
+  under its sky along the foot of the window (`Horizon`). Atlas stays
+  plain: its headings carry controls where a scene would stand.
+- **A scene has no colors of its own.** Its ink is `currentColor` and its
+  lights are `--art-glow`; each look tints it in art.css (violet dusk,
+  starlight, bronze etching). Gold is never used.
+- **Never copy the game's artwork** or ZeniMax's marks, and never ship
+  them. A new scene is original shapes only, added to `scenes.tsx` and
+  `area.ts`.
 
 ### What the looks share
 

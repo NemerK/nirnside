@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrosshair } from "@/components/crosshair";
+import { AreaScene, SideScene } from "@/components/art/area-scene";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -121,38 +122,42 @@ export function PartyShell({
             <span className="hidden lg:inline">NIRNSIDE</span>
           </span>
         </Link>
-        <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pb-4 lg:px-3">
-          {PARTY_NAV.map((g) => {
-            const items = g.items.filter((i) => navItemVisible(i, off));
-            if (items.length === 0) return null;
-            return (
-              <div key={g.label} className="mt-3 first:mt-1">
-                <p className="hidden px-2 pb-1 text-[11px] text-fg-subtle lg:block">{g.label}</p>
-                <ul className="space-y-0.5">
-                  {items.map((i) => {
-                    const Icon = ICONS[i.icon];
-                    const on = navItemActive(i, pathname);
-                    return (
-                      <li key={i.id}>
-                        <Link
-                          href={i.href}
-                          aria-current={on ? "page" : undefined}
-                          title={i.label}
-                          className={`flex items-center justify-center gap-2.5 rounded-lg px-2 py-1.5 text-[14px] transition-colors lg:justify-start ${
-                            on ? "bg-accent-soft text-fg" : "text-fg-muted hover:bg-surface hover:text-fg"
-                          }`}
-                        >
-                          <Icon className={`h-4 w-4 shrink-0 ${on ? "text-accent" : ""}`} aria-hidden />
-                          <span className="hidden truncate lg:inline">{i.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
-        </nav>
+        {/* The part of the rail above the search box: the scene stands at its foot. */}
+        <div className="side-art-host flex min-h-0 flex-1 flex-col">
+          <SideScene />
+          <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pb-4 lg:px-3">
+            {PARTY_NAV.map((g) => {
+              const items = g.items.filter((i) => navItemVisible(i, off));
+              if (items.length === 0) return null;
+              return (
+                <div key={g.label} className="mt-3 first:mt-1">
+                  <p className="hidden px-2 pb-1 text-[11px] text-fg-subtle lg:block">{g.label}</p>
+                  <ul className="space-y-0.5">
+                    {items.map((i) => {
+                      const Icon = ICONS[i.icon];
+                      const on = navItemActive(i, pathname);
+                      return (
+                        <li key={i.id}>
+                          <Link
+                            href={i.href}
+                            aria-current={on ? "page" : undefined}
+                            title={i.label}
+                            className={`flex items-center justify-center gap-2.5 rounded-lg px-2 py-1.5 text-[14px] transition-colors lg:justify-start ${
+                              on ? "bg-accent-soft text-fg" : "text-fg-muted hover:bg-surface hover:text-fg"
+                            }`}
+                          >
+                            <Icon className={`h-4 w-4 shrink-0 ${on ? "text-accent" : ""}`} aria-hidden />
+                            <span className="hidden truncate lg:inline">{i.label}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </nav>
+        </div>
         <div className="space-y-2 border-t border-border/70 p-2 lg:p-3">
           <button
             type="button"
@@ -190,7 +195,10 @@ export function PartyShell({
       </aside>
 
       <MembersContext.Provider value={members}>
-        <main className="min-w-0 flex-1 px-4 pb-12 pt-5 md:px-8">{children}</main>
+        <main className="area-art-host min-w-0 flex-1 px-4 pb-12 pt-5 md:px-8">
+          <AreaScene />
+          {children}
+        </main>
       </MembersContext.Provider>
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} pages={pages} characters={members} />

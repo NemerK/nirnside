@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrosshair } from "@/components/crosshair";
+import { AreaScene } from "@/components/art/area-scene";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -297,7 +298,8 @@ export function LorebookShell({
         </div>
 
         <MembersContext.Provider value={members}>
-          <main id="page" className="mx-auto w-full max-w-[1400px] flex-1 px-5 pb-16 pt-7 md:px-9">
+          <main id="page" className="area-art-host mx-auto w-full max-w-[1400px] flex-1 px-5 pb-16 pt-7 md:px-9">
+            <AreaScene />
             {children}
           </main>
         </MembersContext.Provider>

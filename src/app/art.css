@@ -1,0 +1,122 @@
+/*
+ * Scenes drawn for Nirnside (components/art). A scene is tinted by the
+ * look it stands in: its ink is the text color, its lights the accent.
+ * Gold stays for gold amounts and legendary items, so no look lights a
+ * scene with it.
+ */
+.area-art-host,
+.side-art-host {
+  position: relative;
+  isolation: isolate;
+}
+
+.area-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
+  width: min(38%, 400px);
+  pointer-events: none;
+  user-select: none;
+  color: var(--art-ink, var(--fg));
+  --art-glow: var(--art-light, var(--accent));
+  opacity: var(--art-strength, 0.5);
+  /* Fade toward the heading on the left and into the page below. */
+  -webkit-mask-image: linear-gradient(to left, #000 30%, transparent 96%), linear-gradient(to bottom, #000 62%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to left, #000 30%, transparent 96%), linear-gradient(to bottom, #000 62%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.area-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Party: violet dusk. */
+html.party .area-art {
+  --art-ink: #b9a9e8;
+  --art-strength: 0.42;
+}
+
+/* Orrery: the land under the sky, in starlight. */
+html.orrery .area-art {
+  --art-ink: #9db4e6;
+  --art-strength: 0.5;
+}
+
+/* Lorebook: an etching in the frame's bronze. */
+html.lorebook .area-art {
+  --art-ink: var(--bronze, #a17e4b);
+  --art-light: var(--bronze-bright, #d2ad72);
+  --art-strength: 0.6;
+}
+
+/*
+ * In a sidebar: the scene fills the empty foot of the rail (its host is
+ * the part above the search box), and only when the window is tall
+ * enough to leave it room below the navigation.
+ */
+.side-art {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: -1;
+  display: none;
+  height: 168px;
+  pointer-events: none;
+  user-select: none;
+  color: var(--art-ink, var(--fg));
+  --art-glow: var(--art-light, var(--accent));
+  opacity: var(--art-strength, 0.5);
+  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 55%, transparent 100%);
+}
+
+.side-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 1024px) and (min-height: 900px) {
+  .side-art {
+    display: block;
+  }
+}
+
+html.party .side-art {
+  --art-ink: #b9a9e8;
+  --art-strength: 0.6;
+}
+
+/*
+ * Orrery: the land under the sky. A dark range along the foot of the
+ * window, in front of the horizon glow and behind everything else.
+ */
+.orrery-land {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: -1;
+  height: 112px;
+  pointer-events: none;
+  color: #04060f;
+  --art-glow: var(--accent);
+  opacity: 0.9;
+}
+
+.orrery-land svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media print {
+  .orrery-land,
+  .side-art,
+  .area-art {
+    display: none;
+  }
+}

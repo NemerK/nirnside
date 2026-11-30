@@ -1,6 +1,8 @@
 "use client";
 
 import { useCrosshair } from "@/components/crosshair";
+import { AreaScene } from "@/components/art/area-scene";
+import { Horizon } from "@/components/art/scenes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
@@ -97,6 +99,9 @@ export function OrreryShell({
   return (
     <div className="flex min-h-full flex-col">
       <div className="orrery-sky" aria-hidden />
+      <div className="orrery-land" aria-hidden>
+        <Horizon />
+      </div>
       <header className="orrery-strip sticky top-0 z-30">
         <div className="mx-auto flex h-16 max-w-[1480px] items-center gap-6 px-5 md:px-8">
           <Link href="/orrery" className="flex shrink-0 items-baseline gap-2" title="The sky">
@@ -145,7 +150,10 @@ export function OrreryShell({
       </header>
 
       <MembersContext.Provider value={members}>
-        <main className="mx-auto w-full max-w-[1480px] flex-1 px-5 pb-32 pt-4 md:px-8">{children}</main>
+        <main className="area-art-host mx-auto w-full max-w-[1480px] flex-1 px-5 pb-32 pt-4 md:px-8">
+          <AreaScene />
+          {children}
+        </main>
       </MembersContext.Provider>
 
       <nav aria-label="Main" className="orrery-dock">
