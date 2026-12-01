@@ -13,6 +13,7 @@ const PARTY_ROUTES: [RegExp, string][] = [
   [/^\/houses(?=$|[?#])/, "/party/collections?tab=houses"],
   [/^\/collectibles(?=$|[?#])/, "/party/collections?tab=collectibles"],
   [/^\/companions(?=$|[/?#])/, "/party/companions"],
+  [/^\/skill-points(?=$|[/?#])/, "/party/skill-points"],
   [/^\/achievements(?=$|[/?#])/, "/party/achievements"],
   [/^\/knowledge(?=$|[/?#])/, "/party/knowledge"],
   [/^\/dailies(?=$|[/?#])/, "/party/dailies"],

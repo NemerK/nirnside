@@ -3639,6 +3639,10 @@ local function gatherBars()
 end
 
 local function gatherCharacter()
+  -- The game's skyshard list is read once per save: the account keeps it
+  -- (sv.skyshards) and this character's row says which of them it has.
+  Readers.skyshardList = safe(Readers.skyshardIndex, nil)
+  Readers.shardsAcquired, Readers.shardsSeen = Readers.characterSkyshards(Readers.skyshardList)
   local previousCompanions = nil
   safe(function()
     local myId = zo_strformat("<<1>>", GetCurrentCharacterId())
@@ -3671,6 +3675,10 @@ local function gatherCharacter()
     riding = safe(function() return gatherRiding() end, nil),
     skillPoints = safe(function() return GetAvailableSkillPoints() end, nil),
     skyshards = safe(function() return GetNumSkyShards() end, nil),
+    skyshardsAcquired = Readers.shardsAcquired,
+    skyshardsSeen = Readers.shardsSeen,
+    completedQuests = safe(Readers.completedQuests, nil),
+    avaRank = GetUnitAvARank and safe(function() return GetUnitAvARank("player") end, nil) or nil,
     backpack = safe(function() return bagSpace(BAG_BACKPACK) end, nil),
     stats = safe(function() return gatherStats() end, nil),
     bars = safe(function() return gatherBars() end, nil),
@@ -3922,6 +3930,74 @@ function Readers.walletWhere(holds)
   return out
 end
 
+-- Skyshards. The game's own list: every zone that has skyshards, and each
+-- one's hint, read the way the world map reads them (worldmap.lua:
+-- GetNumSkyshardsInZone, GetZoneSkyshardId, GetSkyshardHint). A skyshard is
+-- filed under its zone's story zone (GetZoneStoryZoneIdForZoneId), the zone
+-- the map and the Zone Guide count it for. Same for every character.
+function Readers.skyshardIndex()
+  if not (GetNumZones and GetZoneId and GetNumSkyshardsInZone and GetZoneSkyshardId) then return nil end
+  local zones, byZone, seen = {}, {}, {}
+  local numZones = safe(function() return GetNumZones() end, 0) or 0
+  for zoneIndex = 1, numZones do
+    local zoneId = safe(function() return GetZoneId(zoneIndex) end, nil)
+    local count = type(zoneId) == "number" and zoneId > 0 and safe(function() return GetNumSkyshardsInZone(zoneId) end, 0) or 0
+    if type(count) == "number" and count > 0 then
+      local storyId = GetZoneStoryZoneIdForZoneId and safe(function() return GetZoneStoryZoneIdForZoneId(zoneId) end, nil) or nil
+      local key = (type(storyId) == "number" and storyId > 0) and storyId or zoneId
+      for i = 1, count do
+        local id = safe(function() return GetZoneSkyshardId(zoneId, i) end, nil)
+        if type(id) == "number" and id > 0 and not seen[id] then
+          seen[id] = true
+          local zone = byZone[key]
+          if not zone then
+            local name = GetZoneNameById and safe(function() return GetZoneNameById(key) end, nil) or nil
+            zone = { zoneId = key, zone = (type(name) == "string" and name ~= "") and zo_strformat("<<1>>", name) or nil, shards = {} }
+            byZone[key] = zone
+            zones[#zones + 1] = zone
+          end
+          local hint = GetSkyshardHint and safe(function() return GetSkyshardHint(id) end, nil) or nil
+          zone.shards[#zone.shards + 1] = { id = id, hint = (type(hint) == "string" and hint ~= "") and zo_strformat("<<1>>", hint) or nil }
+        end
+      end
+    end
+  end
+  return zones
+end
+
+-- Which of those this character has absorbed, and which it has only seen
+-- (GetSkyshardDiscoveryStatus). Nil when the game's list could not be read,
+-- so the app shows "not read" rather than "none".
+function Readers.characterSkyshards(index)
+  if type(index) ~= "table" or not GetSkyshardDiscoveryStatus or type(SKYSHARD_DISCOVERY_STATUS_ACQUIRED) ~= "number" then return nil, nil end
+  local acquired, found = {}, {}
+  for _, zone in ipairs(index) do
+    for _, shard in ipairs(zone.shards) do
+      local status = safe(function() return GetSkyshardDiscoveryStatus(shard.id) end, nil)
+      if status == SKYSHARD_DISCOVERY_STATUS_ACQUIRED then
+        acquired[#acquired + 1] = shard.id
+      elseif type(SKYSHARD_DISCOVERY_STATUS_DISCOVERED) == "number" and status == SKYSHARD_DISCOVERY_STATUS_DISCOVERED then
+        found[#found + 1] = shard.id
+      end
+    end
+  end
+  return acquired, found
+end
+
+-- The ids of every quest this character has completed (GetNextCompletedQuestId).
+-- Skill points from quests are the character's own, and this is the game's
+-- only record of them.
+function Readers.completedQuests()
+  if not GetNextCompletedQuestId then return nil end
+  local ids, id, guard = {}, nil, 0
+  repeat
+    id = safe(function() return GetNextCompletedQuestId(id) end, nil)
+    if type(id) == "number" then ids[#ids + 1] = id end
+    guard = guard + 1
+  until type(id) ~= "number" or guard > 20000
+  return ids
+end
+
 -- What this character carries.
 function Readers.carriedWallet()
   if not GetCurrencyPlayerStoredLocation or type(CURRENCY_LOCATION_CHARACTER) ~= "number" then return nil end
@@ -3952,6 +4028,14 @@ local function gatherRules()
   r.championPerConstellation = num(function() return GetMaxSpendableChampionPointsInAttribute() end)
   r.maxAbilityRank = type(MAX_RANKS_PER_ABILITY) == "number" and MAX_RANKS_PER_ABILITY or nil
   r.skyshardsPerPoint = type(NUM_PARTIAL_SKILL_POINTS_FOR_FULL) == "number" and NUM_PARTIAL_SKILL_POINTS_FOR_FULL or nil
+  -- Skill points the game awards on reaching each level.
+  if GetSkillPointsAwardedForLevel and type(r.maxLevel) == "number" then
+    local perLevel = {}
+    for level = 1, r.maxLevel do
+      perLevel[level] = num(function() return GetSkillPointsAwardedForLevel(level) end) or 0
+    end
+    r.skillPointsByLevel = perLevel
+  end
   r.rapportMin = num(function() return GetMinimumRapport() end)
   r.rapportMax = num(function() return GetMaximumRapport() end)
 
@@ -4756,6 +4840,8 @@ local function takeSnapshot(reason)
   end, nil)
 
   upsertCharacter(gatherCharacter())
+  -- The game's skyshard list, read while building the character's row.
+  if type(Readers.skyshardList) == "table" and #Readers.skyshardList > 0 then sv.skyshards = Readers.skyshardList end
   syncRosterWithGame()
   -- Account gold / Tel Var are live wallets (+ bank for gold), never last logout.
   sv.gold = totalLiveGold()

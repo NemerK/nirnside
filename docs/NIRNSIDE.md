@@ -148,6 +148,7 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Mundus, food | `mundus.ts`, `food.ts` | Blessings with the game's own text, buffs |
 | Collectibles | `collectibles.ts` | The Collections tree and what is unlocked; each collectible's source in the game's words, where the game gives one |
 | Companions, houses | `companions.ts`, `houses.ts` | Each companion: what the account shares, what is each character's own, its keepsake; every house with the game's source line, and which are owned |
+| Skyshards | `skyshards.ts` | Every zone's skyshards with the game's hint, which each character has absorbed or only seen, and the skill points they make |
 | Buffs, riding, stats | `buffs.ts`, `riding.ts`, `stats.ts` | Lasting buffs and riding lessons, counted down from the save; the character sheet and every value, worded as the game shows it |
 | Where items belong | `item-category.ts` | The game's inventory tabs; `itemPlace` files every item |
 | Skills | `skills.ts`, `skill-caps.ts`, `class-mastery.ts`, `vengeance.ts` | Categories and order, rank caps, Class Mastery, lines left out |
@@ -368,6 +369,7 @@ Write these once; a new look lays them out.
 | A table whose columns sort on click and whose rows filter by chips and search (`SortableTable`, `lib/ui/row-filter.ts`); `SortHeader`, `lib/ui/column-sort.ts` and `FilterBar` for client boards | `src/components/sortable-table.tsx`, `filter-bar.tsx` |
 | "Do I have it?": states, tallies, groups and filters (`lib/ui/have.ts`), the mark and the count (`HaveMark`, `HaveCount`), and the Library's reads (`librarySets`, `librarySkillLines`, `libraryTallies`) | `src/components/have.tsx`, `src/lib/party/library.ts`, `src/components/library/` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
+| The Skill points page (skyshards by character, then one character's zones; one page, re-exported by every look) | `src/components/skyshards/`, `src/lib/party/skyshards.ts`, `src/app/(atlas)/skill-points` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery and Lorebook, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |

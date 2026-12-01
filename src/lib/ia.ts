@@ -90,6 +90,12 @@ export const ATLAS_NAV: IaGroup[] = [
         href: "/companions",
         blurb: "Level, skills and keepsakes for the account; recruiting and rapport per character.",
       },
+      {
+        id: "skill-points",
+        label: "Skill points",
+        href: "/skill-points",
+        blurb: "Skyshards each character has absorbed, zone by zone, with the game's hint to the rest.",
+      },
     ],
   },
   {

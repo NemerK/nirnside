@@ -14,6 +14,7 @@ const BY_AREA: Record<string, SceneKind> = {
   achievements: "summit",
   dailies: "road",
   companions: "camp",
+  "skill-points": "moons",
   characters: "banners",
   c: "banners",
   roster: "banners",

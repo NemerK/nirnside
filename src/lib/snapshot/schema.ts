@@ -339,6 +339,14 @@ export const CompanionGear = z.object({
   trait: z.string().nullable().optional(),
 });
 
+/** One zone's skyshards as the game lists them. Addon 0.9.56+. */
+export const SkyshardZone = z.object({
+  zoneId: z.number().int(),
+  zone: z.string().nullable().optional(),
+  shards: lenientArray(z.object({ id: z.number().int(), hint: z.string().nullable().optional() })).default([]),
+});
+export type SkyshardZone = z.infer<typeof SkyshardZone>;
+
 /** A companion keepsake (Collections, Upgrades). Account-wide. Addon 0.9.51+. */
 export const Keepsake = z.object({
   collectibleId: z.number().int().nonnegative(),
@@ -778,6 +786,14 @@ export const Character = z.object({
   skillPoints: z.number().int().nonnegative().nullable().optional().catch(null),
   /** Skyshard pieces toward the next point. */
   skyshards: z.number().int().nonnegative().nullable().optional().catch(null),
+  /** Ids of the skyshards this character has absorbed (GetSkyshardDiscoveryStatus). Absent when not read. Addon 0.9.56+. */
+  skyshardsAcquired: z.array(z.number().int()).nullable().optional().catch(null),
+  /** Ids of the skyshards this character has seen but not absorbed. Addon 0.9.56+. */
+  skyshardsSeen: z.array(z.number().int()).nullable().optional().catch(null),
+  /** Ids of every quest this character has completed (GetNextCompletedQuestId). Addon 0.9.56+. */
+  completedQuests: z.array(z.number().int()).nullable().optional().catch(null),
+  /** Alliance War rank, 0 to 50 (GetUnitAvARank). Addon 0.9.56+. */
+  avaRank: z.number().int().nonnegative().nullable().optional().catch(null),
   backpack: BagSpace.nullable().optional().catch(null),
   stats: CharacterStats.nullable().optional().catch(null),
   bars: lenientArray(CharacterBar).optional(),
@@ -929,6 +945,8 @@ export const SavedRules = z.object({
     .catch(undefined),
   maxAbilityRank: optNum,
   skyshardsPerPoint: optNum,
+  /** Skill points awarded on reaching each level, level 1 first (GetSkillPointsAwardedForLevel). Addon 0.9.56+. */
+  skillPointsByLevel: z.array(z.number().int().nonnegative()).optional().catch(undefined),
   companionMaxLevel: optNum,
   companionSlotsByLevel: z.array(z.number().int().nonnegative()).optional().catch(undefined),
   rapportMin: optNum,
@@ -1030,6 +1048,11 @@ export const AccountSnapshot = z.object({
   items: lenientArray(Item).default([]),
   /** Companions on the account. Addon 0.9.43+. */
   companions: lenientArray(AccountCompanion).default([]),
+  /**
+   * The game's skyshards: each zone that has any, and each skyshard's hint,
+   * as the world map reads them. Addon 0.9.56+.
+   */
+  skyshards: lenientArray(SkyshardZone).optional(),
   /** Companion keepsakes, unlocked or not. Addon 0.9.51+. */
   keepsakes: lenientArray(Keepsake).default([]),
   /** What the bank holds, by currency key (CanCurrencyBeStoredInLocation). Addon 0.9.53+. */
