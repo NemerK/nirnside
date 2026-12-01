@@ -7,6 +7,7 @@ import { isClassMasteryLineName } from "@/lib/game/class-mastery";
 import { houseTotals } from "@/lib/game/houses";
 import { omitClasslessDuplicates } from "@/lib/planner/skill-groups";
 import { collectiblesPageData } from "@/lib/party/collectibles";
+import { outfitBookData } from "@/lib/party/outfit-book";
 import { OUTSIDE_COLLECTION } from "@/lib/party/set-collection";
 import { companionPageData, houseList } from "@/lib/party/companions";
 import type { CatalogSkillLine, CatalogSource } from "@/lib/catalog/schema";
@@ -164,7 +165,7 @@ export interface LibraryTally {
 }
 
 /** For the Library's front page: how much of each part the account has. Null where no save says. */
-export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "houses" | "companions" | "collectibles", LibraryTally | null> {
+export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "houses" | "companions" | "collectibles" | "outfits", LibraryTally | null> {
   const tally = (have: number, total: number, word: string): LibraryTally | null => (total > 0 ? { have, total, word } : null);
 
   const sets = librarySets().filter((s) => s.state !== "unknown");
@@ -174,7 +175,9 @@ export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "house
   const hasCharacters = safe(() => getCharactersFull().length, 0) > 0;
   const houses = safe(() => houseTotals(houseList()), null);
   const companions = safe(() => companionPageData().guide.companions, []);
-  const collection = safe(() => collectiblesPageData().collection, null);
+  // The Library counts everything the scan read, hidden-until-owned included.
+  const collection = safe(() => collectiblesPageData({ everything: true }).collection, null);
+  const outfits = safe(() => outfitBookData().book, null);
 
   return {
     sets: tally(sets.filter((s) => s.state === "all").length, sets.length, "sets complete"),
@@ -183,5 +186,6 @@ export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "house
     houses: houses ? tally(houses.owned, houses.total, "owned") : null,
     companions: tally(companions.filter((c) => c.owned).length, companions.length, "recruited"),
     collectibles: collection?.ownershipKnown ? tally(collection.owned, collection.total, "unlocked") : null,
+    outfits: outfits ? tally(outfits.unlocked, outfits.total, "unlocked") : null,
   };
 }

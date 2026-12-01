@@ -43,7 +43,7 @@ The model lives in `src/lib/game/`:
 | `currencies.ts` | The wallet: which currencies each character carries (gold, Tel Var, Alliance Points, Writ Vouchers) and which the account keeps; `carriedTotals` adds every character's own to the bank's, the one total every page shows |
 | `pithka.ts` | Trial, dungeon and arena achievements by id, as Pithka's tracker lists them |
 | `champion-bar.ts` | The Champion bar: equipped, off-bar and passive stars per constellation |
-| `outfits.ts`, `mythics.ts` | Outfit styles by weight and slot as the outfit station filters them; mythics by name |
+| `outfits.ts`, `mythics.ts` | Outfit styles filed as the game's outfit window files them (`readOutfitBook`): Armor or Weapon Styles, the slot, then the game's headings (Light, Medium, Heavy, Undaunted, Clothing, Signature; Axe, Hammer, Sword, Dagger, Bow, Staff, Shield, Rune) in the game's order, unlocked first; mythics by name |
 | `transmute.ts` | Transmute crystal costs: reconstruction and trait change |
 | `item-index.ts` | Every item the account holds, plus the set collection's pieces, filed in its place (below) |
 
@@ -323,7 +323,12 @@ the game.
   type. Outfit styles, houses and companions are left to their own
   models. A collectible the game lists only once unlocked
   (`GetCollectibleHideMode`) is left out until the account has it. The
-  save carries only the unlocked ids. **Sources** are the game's hint and
+  save carries only the unlocked ids. **Order** is the game's: categories
+  and sub-categories by index; inside one, unlocked first, then
+  `GetCollectibleSortOrder` (Catalog 0.2.16+; an older scan keeps the
+  order it was read in), then name. One-item sub-categories are gathered
+  (`foldSingles`). The Library reads the same tree with `everything`,
+  which keeps what the window hides until owned. **Sources** are the game's hint and
   nothing else, and the game gives a hint for a minority (905 of 4,810 on
   a live scan, API 101051, December 2026). `readHint` sets the game's
   notes apart from the source (a note is a paragraph wholly inside color
@@ -342,6 +347,19 @@ the game.
   read the crates and a Crown Crates view was built on the guess that
   hints name them. The scan showed otherwise, so the view, the Library
   tile and the addon read were removed (Snapshot 0.9.54).
+- **Outfit styles.** The game's outfit window files a style under its
+  visual armor type or weapon model type (`GetOutfitStyleVisualArmorType`,
+  `GetOutfitStyleWeaponModelType`, named by `SI_VISUALARMORTYPE` and
+  `SI_WEAPONMODELTYPE`), walking each enumeration in order, and sorts
+  inside a heading by unlocked, item style name, sort order, name (ESOUI
+  `outfitstylespanel_keyboard.lua`, `collectibledatamanager.lua`).
+  Snapshot 0.9.55 saves the game's word and number for each style and the
+  category's parent ("Armor Styles", "Weapon Styles"). Until 0.9.55 the
+  addon grouped by item style and, when the game named none, used the
+  outfit style's own id as an item style id, which filed styles under
+  wrong names; that fallback is gone. A save from before 0.9.55 is filed
+  by the weight it saved and, for weapons, the weapon in the name;
+  Undaunted and Clothing cannot be told from it and wait unsorted.
 - **The catalog's companions and houses** (Catalog 0.2.14). Both are
   collectibles, so the game says where each comes from
   (`GetCollectibleHint`) and what it is (`GetCollectibleDescription`). A

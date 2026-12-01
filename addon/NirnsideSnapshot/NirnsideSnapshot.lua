@@ -2964,13 +2964,40 @@ local function collectibleReferenceId(id)
   return nil
 end
 
+-- Readers added after the file reached Lua's limit of 200 locals live here.
+local Readers = {}
+
+-- The item style an outfit style belongs to, only when the game names one.
+-- (Before 0.9.55 this fell back to the outfit style's own id, which is not
+-- an item style and filed styles under the wrong names.)
 local function outfitStyleItemStyleId(id)
   local ref = collectibleReferenceId(id)
   if ref and GetOutfitStyleItemStyleId then
     local styleId = safe(function() return GetOutfitStyleItemStyleId(ref) end, nil)
     if type(styleId) == "number" and styleId > 0 then return styleId end
   end
-  return ref
+  return nil
+end
+
+-- The heading the game's outfit window files a style under: its visual
+-- armor type (Light, Medium, Heavy, Undaunted, Clothing, Signature) or its
+-- weapon model type (Axe, Hammer, Sword, Dagger, Bow, Staff, Shield, Rune),
+-- in the game's own words, with the type's number for the game's order
+-- (outfitstylespanel_keyboard.lua walks both enumerations in order). A
+-- style of no type has no word; the game shows it under every type.
+function Readers.outfitGearType(id)
+  local ref = collectibleReferenceId(id)
+  if not ref then return nil, nil end
+  local prefix, value
+  if IsOutfitStyleArmor and GetOutfitStyleVisualArmorType and safe(function() return IsOutfitStyleArmor(ref) end, false) then
+    prefix, value = "SI_VISUALARMORTYPE", safe(function() return GetOutfitStyleVisualArmorType(ref) end, nil)
+  elseif IsOutfitStyleWeapon and GetOutfitStyleWeaponModelType and safe(function() return IsOutfitStyleWeapon(ref) end, false) then
+    prefix, value = "SI_WEAPONMODELTYPE", safe(function() return GetOutfitStyleWeaponModelType(ref) end, nil)
+  end
+  if type(value) ~= "number" then return nil, nil end
+  local word = safe(function() return GetString(prefix, value) end, nil)
+  if type(word) ~= "string" or word == "" then return nil, value end
+  return zo_strformat("<<1>>", word), value
 end
 
 local function itemStyleDisplayName(styleId)
@@ -3028,14 +3055,20 @@ local function readOutfitCollectible(id)
   if not id or id == 0 then return nil end
   local namePacked = { pcall(GetCollectibleName, id) }
   if not namePacked[1] or not namePacked[2] or namePacked[2] == "" then return nil end
+  local gearType, gearTypeOrder = Readers.outfitGearType(id)
+  local itemStyleId = outfitStyleItemStyleId(id)
   return {
     collectibleId = id,
     name = zo_strformat("<<1>>", namePacked[2]),
     icon = safe(function() return normIcon(GetCollectibleIcon(id)) end, nil),
     unlocked = safe(function() return IsCollectibleUnlocked(id) == true end, false),
-    itemStyleId = outfitStyleItemStyleId(id),
+    itemStyleId = itemStyleId,
+    itemStyle = itemStyleDisplayName(itemStyleId),
     weight = outfitStyleWeight(id),
     slot = outfitStyleSlot(id),
+    gearType = gearType,
+    gearTypeOrder = gearTypeOrder,
+    sortOrder = GetCollectibleSortOrder and safe(function() return GetCollectibleSortOrder(id) end, nil) or nil,
   }
 end
 
@@ -3128,6 +3161,8 @@ local function gatherOutfitStyles()
               if #styles > 0 then
                 categories[#categories + 1] = {
                   name = collectibleCategoryName(cat, sub) or "Outfit Styles",
+                  -- "Armor Styles" or "Weapon Styles", the heading it sits under.
+                  parent = collectibleCategoryName(cat, nil),
                   groups = groupOutfitStyles(styles),
                 }
               end
@@ -3235,7 +3270,6 @@ end
 
 -- One table for the newer readers (companions, collectibles, crates): the
 -- file is at Lua's limit of 200 locals.
-local Readers = {}
 
 function Readers.companionText(raw)
   if type(raw) ~= "string" or raw == "" then return nil end

@@ -153,7 +153,7 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Skills | `skills.ts`, `skill-caps.ts`, `class-mastery.ts`, `vengeance.ts` | Categories and order, rank caps, Class Mastery, lines left out |
 | Crafts, recipes | `tradeskills.ts`, `recipes.ts` | The seven crafts in the game's order; every recipe and plan, known and craftable per character |
 | Dailies | `daily-reset.ts`, `pledges.ts`, `pledge-objectives.ts`, `world-bosses.ts`, `zone-dailies.ts`, `writs.ts`, `riding.ts` | The reset clock, pledges, world bosses, zone dailies, crafting writs, riding lessons |
-| Account | `currencies.ts`, `pithka.ts`, `mythics.ts`, `outfits.ts`, `transmute.ts` | Wallet, content achievements, mythics, outfit styles, crystal costs |
+| Account | `currencies.ts`, `pithka.ts`, `mythics.ts`, `outfits.ts`, `transmute.ts` | Wallet, content achievements, mythics, outfit styles filed as the game's outfit window files them, crystal costs |
 | Game rules | `rules.ts` | The game's caps, timers and costs from the save; reference values only until a save carries them |
 | Addons | `addons.ts`, `setups.ts` | What addons are, sources and freshness, Wizard's Wardrobe setups |
 | Everything at once | `understand.ts` | `readCharacter(c, classLines(), abilityLines())` |
@@ -233,6 +233,24 @@ including a server. Database access lives in `src/lib/db/`.
   page counts each part (`libraryTallies`). "Have" is always the game's
   answer (pieces in the set collection, a line a character discovered, a
   script a character knows), never a guess.
+- **Collections is the account; the Library is the game.** Collections
+  shows the player's own Collections window as the game does: the set
+  collection, outfit styles, collectibles (what the game hides until
+  owned stays hidden) and the houses owned, unlocked first. The Library
+  shows everything a scan read, with what the account has marked on it,
+  the hidden-until-owned collectibles included. A thing with a page in
+  both is one component given a different scope (`CollectiblesSection`'s
+  `everything`, `OutfitBook`), never two copies.
+- **Sort as the game sorts, and gather the strays.** Categories and
+  sub-categories keep the game's index order; inside one, unlocked first,
+  then the game's sort order, then name. Sub-categories holding a single
+  thing are gathered into one group at the end (`foldSingles`), each tile
+  saying where it is from.
+- **Outfit styles are a book of icons** (`OutfitBook`): Armor Styles and
+  Weapon Styles down the side with their slots, the chosen slot as a grid
+  under the game's headings (Light, Medium, Heavy, Undaunted, Signature;
+  Axe, Sword…). Pointing at an icon names it in the bar above the grid;
+  clicking lights it and keeps it there.
 - **Everything fits its space.** No table or panel scrolls sideways or
   cuts its text at any window width from 1180px up. When a grid has more
   characters than lines, put the characters down the side. A wide table
@@ -351,7 +369,8 @@ Write these once; a new look lays them out.
 | "Do I have it?": states, tallies, groups and filters (`lib/ui/have.ts`), the mark and the count (`HaveMark`, `HaveCount`), and the Library's reads (`librarySets`, `librarySkillLines`, `libraryTallies`) | `src/components/have.tsx`, `src/lib/party/library.ts`, `src/components/library/` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
-| Collectibles (a Collections tab in Party, Orrery and Lorebook; its own page in Atlas) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
+| Collectibles (a Collections tab in Party, Orrery and Lorebook, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
+| The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |
 | The row-and-column crosshair on grids | `src/components/crosshair.tsx`, `src/app/crosshair.css` |

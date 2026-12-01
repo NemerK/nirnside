@@ -17,14 +17,14 @@ import { CollectionSearch } from "@/components/party/collection-search";
 import { categoryTree, searchSets } from "@/lib/party/set-collection";
 import { AchievementsBoard } from "@/components/achievements-board";
 import { DailiesBoard } from "@/components/dailies-board";
-import { OutfitStylesGrid } from "@/components/outfit-styles-grid";
+import { OutfitBook } from "@/components/outfit-book";
+import { outfitBookData } from "@/lib/party/outfit-book";
 import {
   getAccount,
   getCompletedAchievementIds,
   getDataSource,
   getItemFacets,
   getItems,
-  getOutfitStyles,
   getStickerbook,
   type ItemFilters,
 } from "@/lib/db/queries";
@@ -40,7 +40,6 @@ import { currentUnix, nextEsoResetAt, resetLabel } from "@/lib/game/daily-reset"
 import { resetClock } from "@/lib/db/game-knowledge";
 import { communityPledgesForUnix } from "@/lib/game/pledges";
 import { presentAccountDailies } from "@/lib/dailies/present";
-import { knownMotifKeys, presentOutfitStyles } from "@/lib/knowledge/present";
 import { craftingCharacters, dailiesCharacters, roster } from "@/lib/party/data";
 import { craftCoverage, whoCanCraft, type CraftRow } from "@/lib/party/craft";
 import { CraftCheckControls } from "@/components/party/craft-check-controls";
@@ -581,16 +580,8 @@ export function DailiesSection() {
 }
 
 export function StylesSection({ sp }: { sp: Params }) {
-  const motifKeys = new Set<string>();
-  for (const c of craftingCharacters()) for (const key of knownMotifKeys(c.motifs)) motifKeys.add(key);
-  return (
-    <OutfitStylesGrid
-      contained
-      presented={presentOutfitStyles(safe(() => getOutfitStyles(), []))}
-      motifKeys={[...motifKeys]}
-      initialQuery={str(sp.q)}
-    />
-  );
+  const data = outfitBookData();
+  return <OutfitBook book={data.book} knownStyles={data.knownStyles} initialQuery={str(sp.q)} />;
 }
 
 export function HousesSection() {

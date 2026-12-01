@@ -10,6 +10,8 @@
  * | What a collectible is, and how the game says you get it | `GetCollectibleDescription`, `GetCollectibleHint` |
  * | Listed only once unlocked | `GetCollectibleHideMode` |
  * | Unlocked | Snapshot 0.9.52+: `IsCollectibleUnlocked`, ids only |
+ * | Order inside a category: unlocked first, then the collectible's sort order, then name | ESOUI `collectibledatamanager.lua` (`ZO_DefaultSortedCollectibles`); the number is `GetCollectibleSortOrder`, Catalog 0.2.16+ |
+ * | Order of categories and sub-categories | Their index, which is how the game's window walks them (`CategoryIterator`, `SubcategoryIterator`) |
  *
  * Outfit styles (`outfits.ts`), houses (`houses.ts`) and companions
  * (`companions.ts`) are collectibles too and have their own models.
@@ -49,6 +51,7 @@ export interface CollectibleFact {
   subcategory?: string | null;
   kind?: string | null;
   order?: number | null;
+  sortOrder?: number | null;
   hiddenWhenLocked?: boolean | null;
   purchasable?: boolean | null;
   achievement?: string | null;
@@ -128,6 +131,8 @@ export interface CollectibleReading {
   source: SourceKind;
   /** Null when no save has listed what is unlocked yet. */
   owned: boolean | null;
+  /** The game's own number for ordering inside a category; null on a scan before Catalog 0.2.16. */
+  sortOrder: number | null;
 }
 
 export interface CollectionGroup {
@@ -155,12 +160,33 @@ export interface Collection {
 
 const text = (v: string | null | undefined): string | null => (v && v.trim() ? v.trim() : null);
 
+/** What a group of one-item groups is called once gathered (`foldSingles`). */
+export const OTHERS = "Others";
+
 /**
- * The whole tree, each collectible marked owned or not. A collectible the
- * game lists only once unlocked is left out until the account has it, as
- * the game's own window does.
+ * A category's groups with the one-item ones gathered into a single group
+ * at the end, so a page is not a row of headings over one tile each. Each
+ * gathered collectible keeps its own `subcategory`, which the tile shows.
+ * A lone one-item group stays as it is: there is nothing to gather it with.
  */
-export function readCollection(catalog: readonly CollectibleFact[], unlocked: readonly number[] | null | undefined): Collection {
+export function foldSingles(groups: readonly CollectionGroup[]): CollectionGroup[] {
+  const singles = groups.filter((g) => g.items.length === 1);
+  if (singles.length < 2) return [...groups];
+  const items = singles.flatMap((g) => g.items);
+  return [...groups.filter((g) => g.items.length !== 1), { name: OTHERS, owned: items.filter((i) => i.owned === true).length, total: items.length, items }];
+}
+
+/**
+ * The whole tree, each collectible marked owned or not, in the game's
+ * order. By default a collectible the game lists only once unlocked is
+ * left out until the account has it, as the game's own window does;
+ * `everything` keeps them all, for the Library.
+ */
+export function readCollection(
+  catalog: readonly CollectibleFact[],
+  unlocked: readonly number[] | null | undefined,
+  options: { everything?: boolean } = {},
+): Collection {
   const ownershipKnown = Array.isArray(unlocked);
   const have = new Set(unlocked ?? []);
   const categories = new Map<string, Map<string, CollectibleReading[]>>();
@@ -170,7 +196,7 @@ export function readCollection(catalog: readonly CollectibleFact[], unlocked: re
     if (seen.has(c.collectibleId)) continue;
     seen.add(c.collectibleId);
     const owned = ownershipKnown ? have.has(c.collectibleId) : null;
-    if (c.hiddenWhenLocked && owned !== true) continue;
+    if (c.hiddenWhenLocked && owned !== true && !options.everything) continue;
     const category = text(c.category) ?? "Other";
     const group = text(c.subcategory) ?? category;
     const hint = readHint(c.hint);
@@ -187,6 +213,7 @@ export function readCollection(catalog: readonly CollectibleFact[], unlocked: re
       kind: text(c.kind),
       source: sourceKind(hint.source),
       owned,
+      sortOrder: c.sortOrder ?? null,
     };
     if (!categories.has(category)) categories.set(category, new Map());
     const groups = categories.get(category)!;
@@ -198,7 +225,7 @@ export function readCollection(catalog: readonly CollectibleFact[], unlocked: re
       name: groupName,
       owned: items.filter((i) => i.owned === true).length,
       total: items.length,
-      items,
+      items: inGameOrder(items),
     }));
     return { name, owned: list.reduce((n, g) => n + g.owned, 0), total: list.reduce((n, g) => n + g.total, 0), groups: list };
   });
@@ -208,6 +235,22 @@ export function readCollection(catalog: readonly CollectibleFact[], unlocked: re
     total: out.reduce((n, c) => n + c.total, 0),
     ownershipKnown,
   };
+}
+
+/**
+ * Unlocked first, then the game's sort order, then name. A scan that has
+ * no sort order keeps the order it was read in after the unlocked ones.
+ */
+function inGameOrder(items: CollectibleReading[]): CollectibleReading[] {
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const owned = Number(b.item.owned === true) - Number(a.item.owned === true);
+      if (owned) return owned;
+      if (a.item.sortOrder != null && b.item.sortOrder != null) return a.item.sortOrder - b.item.sortOrder || a.item.name.localeCompare(b.item.name);
+      return a.index - b.index;
+    })
+    .map((x) => x.item);
 }
 
 export function allCollectibles(collection: Collection): CollectibleReading[] {

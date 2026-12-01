@@ -234,8 +234,10 @@ export const CatalogCollectible = z.object({
   subcategory: z.string().nullable().default(null),
   /** The game's word for its type (SI_COLLECTIBLECATEGORYTYPE): Mount, Non-Combat Pet, Costume … */
   kind: z.string().nullable().default(null),
-  /** Its place in the game's own listing. */
+  /** Its index in the game's tree: the order of categories and sub-categories. */
   order: z.number().int().nonnegative().nullable().optional(),
+  /** GetCollectibleSortOrder: how the game orders collectibles inside a category, before name. Catalog 0.2.16+. */
+  sortOrder: z.number().int().nullable().optional().catch(undefined),
   /** The game lists it only once unlocked (GetCollectibleHideMode). */
   hiddenWhenLocked: z.boolean().nullable().optional(),
 });

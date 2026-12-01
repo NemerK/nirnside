@@ -22,11 +22,11 @@ export interface CollectiblesPageData {
   lastSnapshot: number | null;
 }
 
-export function collectiblesPageData(): CollectiblesPageData {
+export function collectiblesPageData(options: { everything?: boolean } = {}): CollectiblesPageData {
   const account = safe(() => getAccount(), null);
   const catalog = safe(() => getCollectibles().map((r) => r.entry), []);
   return {
-    collection: readCollection(catalog, account?.collectibles?.unlocked ?? null),
+    collection: readCollection(catalog, account?.collectibles?.unlocked ?? null, options),
     catalogued: catalog.length > 0,
     lastSnapshot: account?.lastSnapshot ?? null,
   };
