@@ -12,13 +12,13 @@ import {
   type OwnedFilter,
   type SourceKind,
 } from "@/lib/game/collectibles";
-import { collectiblesPageData, type CrateRow } from "@/lib/party/collectibles";
+import { collectiblesPageData } from "@/lib/party/collectibles";
 import { CollectibleSearch } from "./search";
 
 /**
  * The account's collectibles, written once for every look: the game's
- * Collections tree by category, or everything that shares a source (which
- * is how the Crown Crates view is made). Links are relative, so the page
+ * Collections tree by category, or everything that shares a kind of
+ * source. Links are relative, so the page
  * works as its own address in Atlas and as a Collections tab elsewhere.
  */
 
@@ -51,7 +51,7 @@ function Tile({ c, second }: { c: CollectibleReading; second: "hint" | "place" }
   return (
     <li
       className="flex items-start gap-2.5 rounded-lg border border-border/60 px-2.5 py-2"
-      title={[c.description, c.owned === true ? "Unlocked" : c.owned === false ? "Not unlocked" : null].filter(Boolean).join("\n\n") || undefined}
+      title={[c.description, ...c.notes, c.owned === true ? "Unlocked" : c.owned === false ? "Not unlocked" : null].filter(Boolean).join("\n\n") || undefined}
     >
       <span className={c.owned === false ? "opacity-45 grayscale" : undefined}>
         <GameIcon name={c.name} icon={c.icon} size={36} />
@@ -86,37 +86,6 @@ function Groups({ groups, wholeGroups, known, second }: { groups: CollectionGrou
           </section>
         );
       })}
-    </div>
-  );
-}
-
-function Crates({ owned, onSale, known }: { owned: CrateRow[]; onSale: CrateRow | null; known: boolean }) {
-  const card = (c: CrateRow, label: string) => (
-    <li key={`${label}-${c.crateId}`} className="flex items-start gap-3 rounded-xl border border-border bg-surface/70 p-3">
-      <GameIcon name={c.name} icon={c.icon} size={44} />
-      <div className="min-w-0">
-        <p className="text-[12px] text-fg-subtle">{label}</p>
-        <p className="text-[14px] text-fg">{c.name}</p>
-        {c.description ? <p className="mt-0.5 line-clamp-3 text-[12px] leading-snug text-fg-muted">{c.description}</p> : null}
-      </div>
-    </li>
-  );
-  return (
-    <div className="mb-5">
-      {!known ? (
-        <p className="text-[13px] text-fg-subtle">The crates you hold and the season on sale are saved from Snapshot 0.9.52.</p>
-      ) : owned.length === 0 && !onSale ? (
-        <p className="text-[13px] text-fg-subtle">No unopened crates held, and the game names no season on sale.</p>
-      ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {onSale ? card(onSale, "On sale now") : null}
-          {owned.map((c) => card(c, c.count != null ? `You hold ${c.count} unopened` : "You hold these"))}
-        </ul>
-      )}
-      <p className="mt-3 max-w-[90ch] text-[12px] leading-relaxed text-fg-subtle">
-        The game lets an addon see a crate&apos;s contents only while one is being opened, so this lists every collectible whose own source line
-        names Crown Crates, gathered under that line. Reward tiers, Crown Gem prices and the consumables in a crate are not available.
-      </p>
     </div>
   );
 }
@@ -196,10 +165,11 @@ export function CollectiblesSection({ sp }: { sp: Params }) {
         </nav>
       ) : null}
 
-      {src === "crate" ? <Crates {...data.crates} /> : null}
-      {src && src !== "crate" ? (
+      {src ? (
         <p className="mb-4 max-w-[90ch] text-[12px] leading-relaxed text-fg-subtle">
-          Gathered by the words in each collectible&apos;s own source line, which is shown above every group. It is the game&apos;s sentence, sorted, not a fact of its own.
+          {src === "none"
+            ? "The game gives no source line for these, so Nirnside does not say where they come from."
+            : "Gathered by the words in each collectible's own source line, which is shown above every group. It is the game's sentence, sorted, not a fact of its own."}
         </p>
       ) : null}
 

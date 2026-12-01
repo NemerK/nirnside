@@ -93,7 +93,6 @@ export function importSnapshot(
         companions: snap.companions ?? [],
         keepsakes: snap.keepsakes ?? [],
         collectibles: snap.collectibles ?? null,
-        crownCrates: snap.crownCrates ?? null,
         bankSpace: snap.bankSpace ?? null,
         rules: snap.rules ?? null,
       }),

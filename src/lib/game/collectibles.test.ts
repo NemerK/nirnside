@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bySourceHint, filterGroups, readCollection, sourceKind, sourceTallies } from "./collectibles";
+import { bySourceHint, filterGroups, readCollection, readHint, sourceKind, sourceTallies } from "./collectibles";
 
+// Hints are sentences from a live catalog scan (API 101051), not invented ones.
+const TOME = "Acquired in the Season Two Tamriel Tome.";
 const catalog = [
-  { collectibleId: 3, name: "Sorrel Horse", category: "Mounts", subcategory: "Horses", order: 2, hint: "Available in the Crown Store." },
-  { collectibleId: 1, name: "Nightmare Courser", category: "Mounts", subcategory: "Horses", order: 1, hint: "Acquired from Storm Atronach Crown Crates." },
-  { collectibleId: 4, name: "Storm Atronach Wolf", category: "Mounts", subcategory: "Wolves", order: 3, hint: "Acquired from Storm Atronach Crown Crates." },
-  { collectibleId: 7, name: "Finvir's Trinket", category: "Mementos", order: 4, hint: "Complete the quest Long Lost Lore." },
+  { collectibleId: 3, name: "Sorrel Horse", category: "Mounts", subcategory: "Horses", order: 2, hint: "Purchased from the Stablemasters located in cities throughout Tamriel." },
+  { collectibleId: 1, name: "Nightmare Courser", category: "Mounts", subcategory: "Horses", order: 1, hint: TOME },
+  { collectibleId: 4, name: "Storm Atronach Wolf", category: "Mounts", subcategory: "Wolves", order: 3, hint: TOME },
+  { collectibleId: 7, name: "Finvir's Trinket", category: "Mementos", order: 4, hint: 'Acquired by completing the quest "The Towers\' Fall" in Summerset.' },
   { collectibleId: 9, name: "Secret Polymorph", category: "Mementos", order: 5, hiddenWhenLocked: true },
 ];
 
@@ -34,28 +36,58 @@ test("before a save lists what is unlocked, nothing is called owned or missing",
   assert.equal(c.owned, 0);
 });
 
-test("a hint is sorted by its own words", () => {
-  assert.equal(sourceKind("Acquired from Storm Atronach Crown Crates."), "crate");
-  assert.equal(sourceKind("Available in the Crown Store."), "store");
+test("a source line is sorted by its own words", () => {
   assert.equal(sourceKind('Acquired by completing the "Brother-in-Arms" achievement.'), "achievement");
-  assert.equal(sourceKind("Complete the quest Long Lost Lore."), "quest");
-  assert.equal(sourceKind("Earned during the Jester's Festival."), "event");
-  assert.equal(sourceKind("Found while fishing."), "other");
+  assert.equal(sourceKind('Obtained by completing quest "The Wing of the Indrik."'), "quest");
+  assert.equal(sourceKind('Complete the quest "A Sea of Trouble" on Galen.'), "quest");
+  assert.equal(sourceKind("Acquired for completing the Balmora quest line in Vvardenfell."), "quest");
+  assert.equal(sourceKind("Acquired from the Witches Grab Bag during the Witches Festival."), "event");
+  assert.equal(sourceKind("Obtained by completing the 2019 Anniversary event."), "event");
+  assert.equal(sourceKind(TOME), "tome");
+  assert.equal(sourceKind("Acquired as an Antiquity, found in Western Skyrim."), "antiquity");
+  assert.equal(sourceKind("Purchased from Maj al-Ragath for Undaunted Keys."), "merchant");
+  assert.equal(sourceKind("Can be purchased from the Impresario."), "merchant");
+  // The store's own line mentions an event; it is still the store's.
+  assert.equal(sourceKind("Acquired through crown purchase, promotion, or event. May also be purchased from certain Stablemasters in major cities."), "crown");
+  assert.equal(sourceKind("Found occasionally by exploring the multi-dimensional dungeon that is Infinite Archive."), "other");
   assert.equal(sourceKind(null), "none");
 });
 
-test("Crown Crate collectibles gather under the game's exact sentence", () => {
+test("a hint's notes are set apart from its source, and markup is dropped", () => {
+  assert.deepEqual(readHint("|cff0000This pet cannot path when placed as a furnishing.|r"), { source: null, notes: ["This pet cannot path when placed as a furnishing."] });
+  assert.deepEqual(readHint("Acquired in the Season Zero Tamriel Tome.\n\n|cFFFFFF|t32:32:EsoUI/Art/Tutorial/radialIcon_joinMount_over.dds|t Multi-Rider Mount (1 Driver, 1 Passenger)|r|"), {
+    source: "Acquired in the Season Zero Tamriel Tome.",
+    notes: ["Multi-Rider Mount (1 Driver, 1 Passenger)"],
+  });
+  assert.deepEqual(readHint('|cffffffEquipping this costume will hide your shield when stowed.|r\n\nAcquired by completing quest "The Durance Vile."'), {
+    source: 'Acquired by completing quest "The Durance Vile."',
+    notes: ["Equipping this costume will hide your shield when stowed."],
+  });
+  // Two plain paragraphs are both the source.
+  assert.equal(
+    readHint("A rare reward from defeating the elite Daedric forces and their master in the Darkest Depths.\n\nCan also be acquired from the Impresario during Guilds and Glory.").source,
+    "A rare reward from defeating the elite Daedric forces and their master in the Darkest Depths. Can also be acquired from the Impresario during Guilds and Glory.",
+  );
+  assert.deepEqual(readHint(null), { source: null, notes: [] });
+  // A collectible whose hint is only a note has no source, so it is not filed under one.
+  const c = readCollection([{ collectibleId: 1, name: "Pack Guar", category: "Pets", hint: "|cffffffPurchasing this pet increases your inventory capacity by 5 slots on all characters account wide.|r" }], []);
+  assert.deepEqual([c.categories[0].groups[0].items[0].source, c.categories[0].groups[0].items[0].hint], ["none", null]);
+});
+
+test("collectibles gather under the game's exact sentence", () => {
   const c = readCollection(catalog, [1]);
-  assert.deepEqual(sourceTallies(c).map((t) => [t.id, t.owned, t.total]), [["crate", 1, 2], ["store", 0, 1], ["quest", 0, 1]]);
-  const groups = bySourceHint(c, "crate");
+  assert.deepEqual(sourceTallies(c).map((t) => [t.id, t.owned, t.total]), [["quest", 0, 1], ["tome", 1, 2], ["merchant", 0, 1]]);
+  const groups = bySourceHint(c, "tome");
   assert.equal(groups.length, 1);
-  assert.deepEqual([groups[0].name, groups[0].owned, groups[0].total], ["Acquired from Storm Atronach Crown Crates.", 1, 2]);
+  assert.deepEqual([groups[0].name, groups[0].owned, groups[0].total], [TOME, 1, 2]);
 });
 
 test("groups narrow to missing and to a search, and empty groups drop out", () => {
   const c = readCollection(catalog, [1]);
   const mounts = c.categories[0].groups;
   assert.deepEqual(filterGroups(mounts, "missing", "").map((g) => [g.name, g.items.length]), [["Horses", 1], ["Wolves", 1]]);
-  assert.deepEqual(filterGroups(mounts, "all", "atronach").map((g) => g.items.map((i) => i.name)), [["Nightmare Courser"], ["Storm Atronach Wolf"]]);
+  // The search reads the name and the source line.
+  assert.deepEqual(filterGroups(mounts, "all", "atronach").map((g) => g.items.map((i) => i.name)), [["Storm Atronach Wolf"]]);
+  assert.deepEqual(filterGroups(mounts, "all", "tamriel tome").map((g) => g.items.map((i) => i.name)), [["Nightmare Courser"], ["Storm Atronach Wolf"]]);
   assert.deepEqual(filterGroups(mounts, "owned", "wolf"), []);
 });

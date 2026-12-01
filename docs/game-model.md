@@ -33,7 +33,7 @@ The model lives in `src/lib/game/`:
 | `learn.ts` | Facts about the game a save carries (a blessing's text), turned into catalog rows |
 | `food.ts` | One food or drink buff at a time; food raises maximums, drink recovery; recipe families and grades |
 | `companions.ts` | Companion levels (20), bar, ultimate at 20, class themes, armor lines needing five pieces; the companion guide (`readCompanionGuide`): what the account shares, what is each character's own, and each companion's keepsake; where each stands (`companionProgress`: complete is recruited, at the level cap, keepsake unlocked), which orders the list and feeds its filters (`COMPANION_FILTERS`) |
-| `collectibles.ts` | The Collections tree (mounts, pets, costumes, mementos, emotes …) in the game's order, which of it is unlocked, and each collectible's source as the game words it; the Crown Crates view |
+| `collectibles.ts` | The Collections tree (mounts, pets, costumes, mementos, emotes …) in the game's order, which of it is unlocked, and each collectible's source as the game words it, where it gives one (`readHint`, `sourceKind`) |
 | `houses.ts` | Every house the game lists, with the game's own source line, zone, class and furnishing limits, and which the account owns (`readHouses`) |
 | `understand.ts` | `readCharacter`: one character read through every system at once |
 | `skill-caps.ts`, `class-mastery.ts`, `vengeance.ts` | Each skill line's rank cap (never a guessed 50), Class Mastery's rules, and the Vengeance lines Nirnside leaves out |
@@ -324,17 +324,24 @@ the game.
   models. A collectible the game lists only once unlocked
   (`GetCollectibleHideMode`) is left out until the account has it. The
   save carries only the unlocked ids. **Sources** are the game's hint and
-  nothing else: `sourceKind` sorts hints into a few kinds by their words
-  (Crown Crates, Crown Store, achievements, quests, events), and
-  `bySourceHint` gathers collectibles that share a sentence.
-- **Crown Crates.** The save lists the crates held unopened and the season
-  on sale (`GetNextOwnedCrownCrateId`, `GetOnSaleCrownCrateId`). Not
-  encoded, because the API keeps it from addons: what a crate holds, its
-  reward tiers and Crown Gem prices (the store's listing functions are
-  private, and rewards are readable only while a crate is being opened).
-  The Crown Crates view is therefore every collectible whose hint names
-  crates. Whether the hint names the season is the game's doing, to be
-  checked against a real scan.
+  nothing else, and the game gives a hint for a minority (905 of 4,810 on
+  a live scan, API 101051, December 2026). `readHint` sets the game's
+  notes apart from the source (a note is a paragraph wholly inside color
+  markup: "Multi-Rider Mount", "This pet cannot path when placed as a
+  furnishing."); `sourceKind` sorts the source by its words (achievements,
+  quests, events, Tamriel Tomes, antiquities, merchants, crown purchase or
+  promotion), checked against that scan's sentences; `bySourceHint`
+  gathers collectibles that share a sentence.
+- **Crown Crates: not encoded, and no view.** The game does not tell an
+  addon which collectibles come from crates. On that scan no hint reads
+  "Acquired from … Crown Crates" (two hidden mounts mention a crate in
+  passing); a crate's rewards are readable only while one is being
+  opened; the store's listing functions are private; and
+  `GetOnSaleCrownCrateId` returned a placeholder ("Crown Crate", "A
+  mystery collection of items!", no icon). Snapshot 0.9.52 and 0.9.53
+  read the crates and a Crown Crates view was built on the guess that
+  hints name them. The scan showed otherwise, so the view, the Library
+  tile and the addon read were removed (Snapshot 0.9.54).
 - **The catalog's companions and houses** (Catalog 0.2.14). Both are
   collectibles, so the game says where each comes from
   (`GetCollectibleHint`) and what it is (`GetCollectibleDescription`). A

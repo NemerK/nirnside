@@ -146,7 +146,7 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Champion Points | `champion.ts` | Constellations, cap, slots, unslotted slottables |
 | Weapons and armor lines | `weapon-lines.ts` | What each bar's weapons make, which abilities work there |
 | Mundus, food | `mundus.ts`, `food.ts` | Blessings with the game's own text, buffs |
-| Collectibles | `collectibles.ts` | The Collections tree and what is unlocked; each collectible's source in the game's words; the Crown Crates view |
+| Collectibles | `collectibles.ts` | The Collections tree and what is unlocked; each collectible's source in the game's words, where the game gives one |
 | Companions, houses | `companions.ts`, `houses.ts` | Each companion: what the account shares, what is each character's own, its keepsake; every house with the game's source line, and which are owned |
 | Buffs, riding, stats | `buffs.ts`, `riding.ts`, `stats.ts` | Lasting buffs and riding lessons, counted down from the save; the character sheet and every value, worded as the game shows it |
 | Where items belong | `item-category.ts` | The game's inventory tabs; `itemPlace` files every item |
