@@ -3562,44 +3562,6 @@ function Readers.gatherCollectibles()
   return out
 end
 
--- Crown Crates: the ones held unopened, and the season on sale. The game
--- tells an addon nothing about what a crate holds until one is opened.
-function Readers.gatherCrownCrates()
-  local out = { owned = {} }
-  local function crate(id)
-    if type(id) ~= "number" or id <= 0 or not GetCrownCrateName then return nil end
-    local name = Readers.companionText(GetCrownCrateName(id))
-    if not name then return nil end
-    return {
-      crateId = id,
-      name = name,
-      description = GetCrownCrateDescription and Readers.companionText(GetCrownCrateDescription(id)) or nil,
-      icon = GetCrownCrateIcon and normIcon(GetCrownCrateIcon(id)) or nil,
-      count = GetCrownCrateCount and GetCrownCrateCount(id) or nil,
-    }
-  end
-  safe(function()
-    if not GetNextOwnedCrownCrateId then return end
-    local id = GetNextOwnedCrownCrateId()
-    local guard = 0
-    while id and guard < 200 do
-      guard = guard + 1
-      local row = crate(id)
-      if row then out.owned[#out.owned + 1] = row end
-      id = GetNextOwnedCrownCrateId(id)
-    end
-  end)
-  safe(function()
-    if not GetOnSaleCrownCrateId then return end
-    local row = crate(GetOnSaleCrownCrateId())
-    if row then
-      row.count = nil
-      out.onSale = row
-    end
-  end)
-  return out
-end
-
 -- The skills slotted on the front and back bars, slot 1 to 5 and the
 -- ultimate, the way the action bar reads them (actionbar.lua).
 local function gatherBars()
@@ -4749,7 +4711,9 @@ local function takeSnapshot(reason)
   sv.companions = safe(function() return gatherCompanions(sv.companions) end, sv.companions or {})
   sv.keepsakes = safe(Readers.gatherKeepsakes, sv.keepsakes or {})
   sv.collectibles = safe(Readers.gatherCollectibles, sv.collectibles)
-  sv.crownCrates = safe(Readers.gatherCrownCrates, sv.crownCrates)
+  -- 0.9.52 and 0.9.53 saved Crown Crates here. The game names no real season
+  -- to an addon (a placeholder came back), so the read is gone; drop what it left.
+  sv.crownCrates = nil
   sv.bankCurrencies = safe(function() return Readers.bankWallet() end, sv.bankCurrencies)
   sv.bankSpace = safe(function()
     local bank, plus = bagSpace(BAG_BANK), bagSpace(BAG_SUBSCRIBER_BANK)

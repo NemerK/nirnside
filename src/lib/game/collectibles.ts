@@ -10,20 +10,34 @@
  * | What a collectible is, and how the game says you get it | `GetCollectibleDescription`, `GetCollectibleHint` |
  * | Listed only once unlocked | `GetCollectibleHideMode` |
  * | Unlocked | Snapshot 0.9.52+: `IsCollectibleUnlocked`, ids only |
- * | Crown Crates held, and the season on sale | Snapshot 0.9.52+: `GetNextOwnedCrownCrateId`, `GetOnSaleCrownCrateId` |
  *
  * Outfit styles (`outfits.ts`), houses (`houses.ts`) and companions
  * (`companions.ts`) are collectibles too and have their own models.
  *
- * **Where a collectible comes from** is only ever the game's own hint.
- * `sourceKind` sorts hints into a few broad kinds by the words in them, so
- * a page can gather "everything from Crown Crates"; it is a reading of the
- * game's sentence, not a fact of its own, and the hint is always shown
- * beside it. Not encoded, because the API keeps them from addons: what a
- * Crown Crate holds, its reward tiers and its Crown Gem prices (the store
- * functions that would list them are private). A crate's contents are
- * therefore the collectibles whose hint names it, and nothing more.
+ * **Where a collectible comes from** is only ever the game's own hint, and
+ * the game gives one for a minority: on a live scan (API 101051, December
+ * 2026) 905 of 4,810 collectibles had a hint. `sourceKind` sorts the hints
+ * there are into a few broad kinds by their words, checked against that
+ * scan's sentences; it is a reading of the game's sentence, not a fact of
+ * its own, and the hint is always shown beside it.
+ *
+ * A hint also carries the game's notes ("This mount doesn't increase your
+ * movement speed.", "Multi-Rider Mount"). The game sets each note as its
+ * own paragraph, wholly inside color markup, and `readHint` tells the two
+ * apart by that alone.
+ *
+ * **There is no Crown Crates view, on purpose.** The game does not say
+ * which collectibles come from crates: in that scan no hint reads
+ * "Acquired from … Crown Crates" (two hidden mounts mention a crate in
+ * passing), the functions that list a crate's rewards answer only while
+ * one is being opened, the store's are private, and
+ * `GetOnSaleCrownCrateId` returned a placeholder ("Crown Crate", "A
+ * mystery collection of items!", no icon). An earlier view was built on
+ * the guess that hints name crates; the scan showed they do not, so it
+ * and the addon's crate read were removed.
  */
+
+import { esoPlainText } from "../text/eso-markup";
 
 export interface CollectibleFact {
   collectibleId: number;
@@ -41,28 +55,61 @@ export interface CollectibleFact {
 }
 
 export const SOURCE_KINDS = [
-  { id: "crate", label: "Crown Crates" },
-  { id: "store", label: "Crown Store" },
   { id: "achievement", label: "Achievements" },
   { id: "quest", label: "Quests" },
   { id: "event", label: "Events" },
+  { id: "tome", label: "Tamriel Tomes" },
+  { id: "antiquity", label: "Antiquities" },
+  { id: "merchant", label: "Merchants" },
+  { id: "crown", label: "Crown purchase or promotion" },
   { id: "other", label: "Other sources" },
   { id: "none", label: "No source given" },
 ] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number]["id"];
 
+export interface HintReading {
+  /** How the game says you get it, markup removed; null when the hint is only notes or empty. */
+  source: string | null;
+  /** The game's other remarks in the hint, markup removed. */
+  notes: string[];
+}
+
 /**
- * The broad kind of a hint, by its own words. First match wins, so a
- * hint naming both a crate and the store counts as a crate.
+ * A hint split into its source and its notes. Paragraphs are set apart by
+ * a blank line; one wholly inside color markup (`|cRRGGBB … |r`) is a note.
  */
-export function sourceKind(hint: string | null | undefined): SourceKind {
-  const text = (hint ?? "").trim().toLowerCase();
+export function readHint(hint: string | null | undefined): HintReading {
+  const notes: string[] = [];
+  const source: string[] = [];
+  for (const raw of (hint ?? "").split(/\n\s*\n/)) {
+    const part = raw.trim();
+    if (!part) continue;
+    const isNote = /^\|c[0-9a-f]{6}[\s\S]*\|r\|?$/i.test(part);
+    // The game leaves a stray bar after a few notes ("…|r|").
+    const plain = esoPlainText(isNote ? part.replace(/\|$/, "") : part).replace(/\s+/g, " ").trim();
+    if (!plain) continue;
+    (isNote ? notes : source).push(plain);
+  }
+  return { source: source.length ? source.join(" ") : null, notes };
+}
+
+/**
+ * The broad kind of a source line, by its own words. First match wins, in
+ * this order: what you must do (an achievement, a quest, an event), then
+ * where it is found (a Tamriel Tome, an antiquity), then who sells it.
+ * Pass the source from `readHint`, not the raw hint.
+ */
+export function sourceKind(source: string | null | undefined): SourceKind {
+  const text = (source ?? "").trim().toLowerCase();
   if (!text) return "none";
-  if (/\bcrown crates?\b|\bcrates?\b/.test(text)) return "crate";
-  if (/\bcrown store\b|\bcrowns\b|\bpurchas/.test(text)) return "store";
   if (/\bachievement/.test(text)) return "achievement";
-  if (/\bquest/.test(text)) return "quest";
-  if (/\bevent\b|\bfestival\b|\bjubilee\b|\bcelebration\b/.test(text)) return "event";
+  if (/\bquests?\b|\bquest line\b/.test(text)) return "quest";
+  if (/\btamriel tome\b/.test(text)) return "tome";
+  if (/\bantiquit/.test(text)) return "antiquity";
+  // "Acquired through crown purchase, promotion, or event." is the store's line, not an event's.
+  if (/\bcrown (purchase|store|gems?)\b|\bcrowns\b/.test(text)) return "crown";
+  if (/\bevents?\b|\bfestival\b|\bjubilee\b|\bcelebration\b|\banniversary\b/.test(text)) return "event";
+  if (/\bpurchas|\bmerchants?\b|\bstablemasters?\b|\bimpresario\b|\bvendors?\b/.test(text)) return "merchant";
   return "other";
 }
 
@@ -70,8 +117,10 @@ export interface CollectibleReading {
   collectibleId: number;
   name: string;
   description: string | null;
-  /** The game's own line on how to get it. */
+  /** The game's own line on how to get it, without its notes or markup. */
   hint: string | null;
+  /** The game's other remarks from the same hint ("Multi-Rider Mount"…). */
+  notes: string[];
   icon: string | null;
   category: string;
   subcategory: string | null;
@@ -124,16 +173,19 @@ export function readCollection(catalog: readonly CollectibleFact[], unlocked: re
     if (c.hiddenWhenLocked && owned !== true) continue;
     const category = text(c.category) ?? "Other";
     const group = text(c.subcategory) ?? category;
+    const hint = readHint(c.hint);
+    const description = text(c.description);
     const reading: CollectibleReading = {
       collectibleId: c.collectibleId,
       name: c.name,
-      description: text(c.description),
-      hint: text(c.hint),
+      description: description ? esoPlainText(description) : null,
+      hint: hint.source,
+      notes: hint.notes,
       icon: text(c.icon),
       category,
       subcategory: text(c.subcategory),
       kind: text(c.kind),
-      source: sourceKind(c.hint),
+      source: sourceKind(hint.source),
       owned,
     };
     if (!categories.has(category)) categories.set(category, new Map());
@@ -180,8 +232,7 @@ export function sourceTallies(collection: Collection): SourceTally[] {
 
 /**
  * Collectibles of one kind of source, gathered under the game's exact
- * hint: every collectible that shares a sentence shares a group. For
- * Crown Crates that is one group per crate wherever the game names it.
+ * hint: every collectible that shares a sentence shares a group.
  * Largest group first.
  */
 export function bySourceHint(collection: Collection, kind: SourceKind): CollectionGroup[] {
@@ -207,7 +258,7 @@ export function filterGroups(groups: readonly CollectionGroup[], show: OwnedFilt
       if (show === "owned" && i.owned !== true) return false;
       if (show === "missing" && i.owned !== false) return false;
       if (!q) return true;
-      return [i.name, i.hint, i.description, i.kind].some((t) => t?.toLowerCase().includes(q));
+      return [i.name, i.hint, i.description, i.kind, ...i.notes].some((t) => t?.toLowerCase().includes(q));
     });
     return items.length ? [{ ...g, items }] : [];
   });

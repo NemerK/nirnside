@@ -4,7 +4,6 @@ import { getCharactersFull } from "@/lib/db/queries";
 import { getScripts, getSets, getSkillLines } from "@/lib/db/catalog-queries";
 import { knownScriptNames } from "@/lib/db/overlay";
 import { isClassMasteryLineName } from "@/lib/game/class-mastery";
-import { sourceTallies } from "@/lib/game/collectibles";
 import { houseTotals } from "@/lib/game/houses";
 import { omitClasslessDuplicates } from "@/lib/planner/skill-groups";
 import { collectiblesPageData } from "@/lib/party/collectibles";
@@ -165,7 +164,7 @@ export interface LibraryTally {
 }
 
 /** For the Library's front page: how much of each part the account has. Null where no save says. */
-export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "houses" | "companions" | "collectibles" | "crates", LibraryTally | null> {
+export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "houses" | "companions" | "collectibles", LibraryTally | null> {
   const tally = (have: number, total: number, word: string): LibraryTally | null => (total > 0 ? { have, total, word } : null);
 
   const sets = librarySets().filter((s) => s.state !== "unknown");
@@ -176,7 +175,6 @@ export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "house
   const houses = safe(() => houseTotals(houseList()), null);
   const companions = safe(() => companionPageData().guide.companions, []);
   const collection = safe(() => collectiblesPageData().collection, null);
-  const crate = collection?.ownershipKnown ? sourceTallies(collection).find((t) => t.id === "crate") : undefined;
 
   return {
     sets: tally(sets.filter((s) => s.state === "all").length, sets.length, "sets complete"),
@@ -185,6 +183,5 @@ export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "house
     houses: houses ? tally(houses.owned, houses.total, "owned") : null,
     companions: tally(companions.filter((c) => c.owned).length, companions.length, "recruited"),
     collectibles: collection?.ownershipKnown ? tally(collection.owned, collection.total, "unlocked") : null,
-    crates: crate ? tally(crate.owned, crate.total, "unlocked") : null,
   };
 }

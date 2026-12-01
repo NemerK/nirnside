@@ -339,17 +339,6 @@ export const CompanionGear = z.object({
   trait: z.string().nullable().optional(),
 });
 
-/** A Crown Crate as the game names it. Addon 0.9.52+. */
-export const CrownCrate = z.object({
-  crateId: z.number().int().nonnegative(),
-  name: z.string(),
-  description: z.string().nullable().optional(),
-  icon: z.string().nullable().optional(),
-  /** How many are held unopened; absent for the season on sale. */
-  count: z.number().int().nonnegative().nullable().optional(),
-});
-export type CrownCrate = z.infer<typeof CrownCrate>;
-
 /** A companion keepsake (Collections, Upgrades). Account-wide. Addon 0.9.51+. */
 export const Keepsake = z.object({
   collectibleId: z.number().int().nonnegative(),
@@ -1035,15 +1024,6 @@ export const AccountSnapshot = z.object({
     .object({
       unlocked: lenientArray(z.number().int().nonnegative()).default([]),
       total: z.number().int().nonnegative().nullable().optional(),
-    })
-    .nullable()
-    .optional()
-    .catch(null),
-  /** Crown Crates held unopened, and the season on sale. Addon 0.9.52+. */
-  crownCrates: z
-    .object({
-      owned: lenientArray(CrownCrate).default([]),
-      onSale: CrownCrate.nullable().optional().catch(null),
     })
     .nullable()
     .optional()

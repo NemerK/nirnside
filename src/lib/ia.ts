@@ -82,7 +82,7 @@ export const ATLAS_NAV: IaGroup[] = [
         id: "collectibles",
         label: "Collectibles",
         href: "/collectibles",
-        blurb: "Mounts, pets, costumes and mementos, with each one's source and the Crown Crates view.",
+        blurb: "Mounts, pets, costumes and mementos, with where the game says each comes from.",
       },
       {
         id: "companions",
