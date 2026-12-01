@@ -7,10 +7,7 @@
 
 import {
   ARMOR_SLOTS as GAME_SLOTS,
-  SLOT_LABEL,
-  WEAPON_LABEL,
   WEIGHTS as GAME_WEIGHTS,
-  WEIGHT_LABEL,
   parseWornSlot,
   pieceKindFromName,
   pieceSlotFromText,
@@ -28,24 +25,6 @@ export type WeaponKind = Exclude<Weapon, "inferno" | "ice" | "lightning"> | "des
 export type OutfitFacets =
   | { kind: "armor"; weight: OutfitWeight; slot: ArmorSlot | null }
   | { kind: "weapon"; weapon: WeaponKind | null };
-
-export const OUTFIT_WEIGHTS: { id: OutfitWeight; label: string }[] = [
-  ...GAME_WEIGHTS.map((id) => ({ id, label: WEIGHT_LABEL[id] })),
-  { id: "special", label: "Special" },
-];
-
-export const OUTFIT_SLOTS: { id: ArmorSlot; label: string }[] = GAME_SLOTS.map((id) => ({ id, label: SLOT_LABEL[id] }));
-
-/** The outfit station groups the three destruction staves as one weapon type. */
-export const WEAPON_KINDS: { id: WeaponKind; label: string }[] = [
-  ...(["axe", "mace", "sword", "dagger", "battleaxe", "maul", "greatsword", "bow"] as const).map((id) => ({
-    id,
-    label: WEAPON_LABEL[id],
-  })),
-  { id: "destruction", label: "Destruction staff" },
-  { id: "restoration", label: "Restoration staff" },
-  { id: "shield", label: "Shield" },
-];
 
 // Costume-like pieces have a slot but no weight: the model's slot-only words (equipment.ts) name it.
 function slotOnly(name: string): ArmorSlot | null {
