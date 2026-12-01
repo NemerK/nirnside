@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bySourceHint, filterGroups, readCollection, readHint, sourceKind, sourceTallies } from "./collectibles";
+import { OTHERS, bySourceHint, filterGroups, foldSingles, readCollection, readHint, sourceKind, sourceTallies } from "./collectibles";
 
 // Hints are sentences from a live catalog scan (API 101051), not invented ones.
 const TOME = "Acquired in the Season Two Tamriel Tome.";
@@ -90,4 +90,41 @@ test("groups narrow to missing and to a search, and empty groups drop out", () =
   assert.deepEqual(filterGroups(mounts, "all", "atronach").map((g) => g.items.map((i) => i.name)), [["Storm Atronach Wolf"]]);
   assert.deepEqual(filterGroups(mounts, "all", "tamriel tome").map((g) => g.items.map((i) => i.name)), [["Nightmare Courser"], ["Storm Atronach Wolf"]]);
   assert.deepEqual(filterGroups(mounts, "owned", "wolf"), []);
+});
+
+test("inside a group: unlocked first, then the game's sort order, then name", () => {
+  const c = readCollection(
+    [
+      { collectibleId: 1, name: "Zebra Horse", category: "Mounts", order: 1, sortOrder: 5 },
+      { collectibleId: 2, name: "Bay Horse", category: "Mounts", order: 2, sortOrder: 5 },
+      { collectibleId: 3, name: "Old Horse", category: "Mounts", order: 3, sortOrder: 1 },
+      { collectibleId: 4, name: "Owned Horse", category: "Mounts", order: 4, sortOrder: 9 },
+    ],
+    [4],
+  );
+  assert.deepEqual(c.categories[0].groups[0].items.map((i) => i.name), ["Owned Horse", "Old Horse", "Bay Horse", "Zebra Horse"]);
+  // A scan with no sort order keeps the order it was read in.
+  const old = readCollection([{ collectibleId: 1, name: "Zebra", category: "Pets", order: 1 }, { collectibleId: 2, name: "Ant", category: "Pets", order: 2 }], []);
+  assert.deepEqual(old.categories[0].groups[0].items.map((i) => i.name), ["Zebra", "Ant"]);
+});
+
+test("the Library keeps what the game's window hides until owned", () => {
+  assert.equal(readCollection(catalog, [], { everything: true }).total, 5);
+  assert.equal(readCollection(catalog, []).total, 4);
+});
+
+test("one-item groups are gathered at the end, and a lone one is left alone", () => {
+  const mounts = readCollection(
+    [
+      { collectibleId: 1, name: "A", category: "Mounts", subcategory: "Horses", order: 1 },
+      { collectibleId: 2, name: "B", category: "Mounts", subcategory: "Horses", order: 2 },
+      { collectibleId: 3, name: "C", category: "Mounts", subcategory: "Deer", order: 3 },
+      { collectibleId: 4, name: "D", category: "Mounts", subcategory: "Elephants", order: 4 },
+    ],
+    [4],
+  ).categories[0].groups;
+  const folded = foldSingles(mounts);
+  assert.deepEqual(folded.map((g) => [g.name, g.owned, g.total]), [["Horses", 0, 2], [OTHERS, 1, 2]]);
+  assert.deepEqual(folded[1].items.map((i) => i.subcategory), ["Deer", "Elephants"]);
+  assert.deepEqual(foldSingles(mounts.slice(0, 2)).map((g) => g.name), ["Horses", "Deer"]);
 });

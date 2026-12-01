@@ -7,7 +7,8 @@ import type { CollectionTab, CollectionsPresent } from "@/lib/collections/presen
 import { setHref } from "@/lib/db/catalog-queries";
 import type { StickerbookSetView } from "@/lib/stickerbook/seen";
 import { StickerbookGrid } from "@/components/stickerbook-grid";
-import { OutfitStylesGrid } from "@/components/outfit-styles-grid";
+import { OutfitBook } from "@/components/outfit-book";
+import { outfitBookData } from "@/lib/party/outfit-book";
 import { GameIcon } from "@/components/game-icon";
 import { AtlasEmpty, AtlasPage } from "./ui";
 import { CollectionsTabs, type CollectionsTabId } from "./collections-tabs";
@@ -23,11 +24,9 @@ const TAB_ID: Record<CollectionTab, CollectionsTabId> = {
  */
 export function AtlasCollectionsHub({
   collections,
-  motifKeys = [],
   mythics = [],
 }: {
   collections: CollectionsPresent;
-  motifKeys?: string[];
   mythics?: MythicSet[];
 }) {
   const { sets, styles, houses } = collections;
@@ -41,7 +40,7 @@ export function AtlasCollectionsHub({
         initial={TAB_ID[collections.defaultTab]}
         counts={{ stickerbook: stickerCount, styles: stylesCount, houses: housesCount }}
         stickerbook={<StickerbookPane rows={sets.rows} total={sets.total} mythics={mythics} />}
-        styles={<StylesPane collections={collections} motifKeys={motifKeys} />}
+        styles={<StylesPane collections={collections} />}
         houses={<HousesPane collections={collections} />}
       />
     </AtlasPage>
@@ -81,7 +80,7 @@ function StickerbookPane({
   );
 }
 
-function StylesPane({ collections, motifKeys }: { collections: CollectionsPresent; motifKeys: string[] }) {
+function StylesPane({ collections }: { collections: CollectionsPresent }) {
   if (collections.styles.total === 0) {
     return (
       <AtlasEmpty title="No outfit styles listed">
@@ -93,7 +92,8 @@ function StylesPane({ collections, motifKeys }: { collections: CollectionsPresen
       </AtlasEmpty>
     );
   }
-  return <OutfitStylesGrid contained presented={collections.styles} motifKeys={motifKeys} />;
+  const data = outfitBookData();
+  return <OutfitBook book={data.book} knownStyles={data.knownStyles} />;
 }
 
 function HousesPane({ collections }: { collections: CollectionsPresent }) {

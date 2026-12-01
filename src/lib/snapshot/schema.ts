@@ -644,6 +644,19 @@ export const OutfitStyle = z.object({
   weight: z.string().nullable().optional(),
   /** Outfit slot it fits: head … feet, or "weapon". Newer addons only. */
   slot: z.string().nullable().optional(),
+  /** The item style's name, when the game names one (GetOutfitStyleItemStyleId). Addon 0.9.55+. */
+  itemStyle: z.string().nullable().optional(),
+  /**
+   * The heading the game's outfit window files it under, in the game's
+   * words: Light, Medium, Heavy, Undaunted, Clothing, Signature for armor;
+   * Axe, Hammer, Sword, Dagger, Bow, Staff, Shield, Rune for weapons.
+   * Absent for a style of no type. Addon 0.9.55+.
+   */
+  gearType: z.string().nullable().optional(),
+  /** The type's number, which is the game's order for the headings. Addon 0.9.55+. */
+  gearTypeOrder: z.number().int().nullable().optional().catch(undefined),
+  /** GetCollectibleSortOrder. Addon 0.9.55+. */
+  sortOrder: z.number().int().nullable().optional().catch(undefined),
 });
 export type OutfitStyle = z.infer<typeof OutfitStyle>;
 
@@ -656,6 +669,8 @@ export type OutfitStyleGroup = z.infer<typeof OutfitStyleGroup>;
 /** One top-level Outfit Styles category (Hats, Light Armor, …) as the game lists it. */
 export const OutfitStyleCategory = z.object({
   name: z.string(),
+  /** "Armor Styles" or "Weapon Styles", the heading the category sits under. Addon 0.9.55+. */
+  parent: z.string().nullable().optional(),
   groups: lenientArray(OutfitStyleGroup).default([]),
 });
 export type OutfitStyleCategory = z.infer<typeof OutfitStyleCategory>;

@@ -104,8 +104,8 @@ export type CollectionTab = (typeof COLLECTION_TABS)[number]["id"];
 /** The line under the Collections heading, per tab; one copy for every look. */
 export const COLLECTION_LEAD: Record<CollectionTab, string> = {
   sets: "Set pieces and mythics collected on the account.",
-  styles: "Outfit styles unlocked, as the game's Collections tree lists them.",
-  collectibles: "Mounts, pets, costumes, mementos and the rest of the Collections window, with where the game says each comes from.",
+  styles: "Outfit styles filed as the game's outfit window files them: armor or weapon, the slot, then the game's own headings, unlocked first.",
+  collectibles: "Your Collections window: mounts, pets, costumes, mementos and the rest, unlocked first, with where the game says each comes from. Everything the scan read is in the Library.",
   houses: "Houses this account owns. House banks are never collected.",
 };
 

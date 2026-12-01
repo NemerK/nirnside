@@ -1,5 +1,5 @@
 import { libraryTallies } from "@/lib/party/library";
-import { Feather, Gem, Handshake, Home, Shirt, Star, Swords } from "lucide-react";
+import { Feather, Gem, Handshake, Home, Palette, Shirt, Star, Swords } from "lucide-react";
 import { catalogCount } from "@/lib/db/catalog-queries";
 import { getCatalogMeta } from "@/lib/catalog/import";
 import { AtlasEncyclopediaHub } from "@/components/atlas/encyclopedia";
@@ -19,6 +19,7 @@ export default function EncyclopediaPage() {
     house: safe(() => catalogCount("house")) ?? 0,
     companion: safe(() => catalogCount("companion")) ?? 0,
     collectible: safe(() => catalogCount("collectible")) ?? 0,
+    recipe: safe(() => catalogCount("recipe")) ?? 0,
   };
 
   const have = safe(() => libraryTallies());
@@ -30,10 +31,11 @@ export default function EncyclopediaPage() {
     { href: "/encyclopedia/scribing", title: "Scribing", desc: "Grimoires, scripts, full combinations.", icon: Feather, count: counts.grimoire, unit: "grimoires", have: have?.scribing },
     { href: "/encyclopedia/houses", title: "Houses", desc: "Every home, where it is, how to get it, what it holds.", icon: Home, count: counts.house, unit: "houses", have: have?.houses },
     { href: "/encyclopedia/companions", title: "Companions", desc: "Who they are, their source, perk and keepsake.", icon: Handshake, count: counts.companion, unit: "companions", have: have?.companions },
-    { href: "/collectibles", title: "Collectibles", desc: "Mounts, pets, costumes, mementos and more, each with its source.", icon: Gem, count: counts.collectible, unit: "collectibles", have: have?.collectibles },
+    { href: "/encyclopedia/collectibles", title: "Collectibles", desc: "Every mount, pet, costume and memento the scan read, each with its source.", icon: Gem, count: counts.collectible, unit: "collectibles", have: have?.collectibles },
+    { href: "/encyclopedia/outfit-styles", title: "Outfit Styles", desc: "Armor and weapon styles by slot and type, as the outfit window files them.", icon: Palette, count: have?.outfits?.total ?? 0, unit: "styles", have: have?.outfits },
   ];
 
-  const totalsLine = `${counts.set} sets · ${counts.skillline} skill lines · ${counts.skill} abilities · ${counts.cp} CP stars · ${counts.grimoire} grimoires · ${counts.script} scripts · ${counts.house} houses · ${counts.companion} companions in the catalog. More domains (items, collectibles, antiquities, quests) ingest per patch into this same database.`;
+  const totalsLine = `${counts.set} sets · ${counts.skillline} skill lines · ${counts.skill} abilities · ${counts.cp} CP stars · ${counts.grimoire} grimoires · ${counts.script} scripts · ${counts.house} houses · ${counts.companion} companions · ${counts.collectible} collectibles in the catalog.${counts.recipe ? ` The ${counts.recipe.toLocaleString()} recipes and furnishing plans it also read are under Craft.` : ""}`;
 
   return (
     <AtlasEncyclopediaHub

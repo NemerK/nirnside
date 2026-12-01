@@ -1,8 +1,8 @@
 import { Shirt, RefreshCw } from "lucide-react";
-import { getAccount, getCharactersFull, getDataSource, getOutfitStyles, hasData } from "@/lib/db/queries";
-import { liveCharacters } from "@/lib/snapshot/roster";
-import { accountHasOutfitStylesScan, knownMotifKeys, presentOutfitStyles } from "@/lib/knowledge/present";
-import { OutfitStylesGrid } from "@/components/outfit-styles-grid";
+import { getAccount, getDataSource, getOutfitStyles, hasData } from "@/lib/db/queries";
+import { accountHasOutfitStylesScan, presentOutfitStyles } from "@/lib/knowledge/present";
+import { OutfitBook } from "@/components/outfit-book";
+import { outfitBookData } from "@/lib/party/outfit-book";
 import { EmptyState, Stat } from "@/components/ui";
 import { SourceBadge } from "@/components/source-badge";
 import { AtlasSection } from "@/components/atlas/section";
@@ -23,7 +23,6 @@ export default async function StylesPage({
   const isSample = source?.kind === "sample";
   const account = safe(() => getAccount());
   const categories = safe(() => getOutfitStyles()) ?? [];
-  const characters = liveCharacters(safe(() => getCharactersFull()) ?? []);
   const presented = presentOutfitStyles(categories);
   const staleAddon =
     populated &&
@@ -31,10 +30,7 @@ export default async function StylesPage({
     Boolean(account?.lastSnapshot) &&
     !accountHasOutfitStylesScan(categories);
 
-  const motifKeys = new Set<string>();
-  for (const c of characters) {
-    for (const key of knownMotifKeys(c.motifs)) motifKeys.add(key);
-  }
+  const data = outfitBookData();
 
   const body = !populated ? (
     <EmptyState title="No account data yet" icon={<Shirt className="h-8 w-8" />}>
@@ -66,7 +62,7 @@ export default async function StylesPage({
         <Stat label="Categories" value={presented.categories.length} hint="as the game lists them" />
         <Stat label="Still locked" value={Math.max(0, presented.total - presented.unlocked)} />
       </div>
-      <OutfitStylesGrid presented={presented} motifKeys={[...motifKeys]} initialQuery={initialQuery} />
+      <OutfitBook book={data.book} knownStyles={data.knownStyles} initialQuery={initialQuery} />
     </>
   );
 

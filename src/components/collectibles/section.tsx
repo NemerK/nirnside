@@ -3,9 +3,11 @@ import { ownedState } from "@/lib/ui/have";
 import Link from "next/link";
 import { GameIcon } from "@/components/game-icon";
 import {
+  OTHERS,
   SOURCE_KINDS,
   bySourceHint,
   filterGroups,
+  foldSingles,
   sourceTallies,
   type CollectibleReading,
   type CollectionGroup,
@@ -46,8 +48,9 @@ function hrefWith(sp: Params, changes: Record<string, string | null>): string {
 }
 
 /** Under a source heading the tile says where the collectible sits in the tree; under the tree, where it comes from. */
-function Tile({ c, second }: { c: CollectibleReading; second: "hint" | "place" }) {
-  const line = second === "hint" ? c.hint : [c.category, c.subcategory].filter(Boolean).join(", ");
+function Tile({ c, second, gathered = false }: { c: CollectibleReading; second: "hint" | "place"; gathered?: boolean }) {
+  // In a gathered group each tile says which sub-category it is from.
+  const line = second === "hint" ? [gathered ? c.subcategory : null, c.hint].filter(Boolean).join(" · ") : [c.category, c.subcategory].filter(Boolean).join(", ");
   return (
     <li
       className="flex items-start gap-2.5 rounded-lg border border-border/60 px-2.5 py-2"
@@ -80,7 +83,7 @@ function Groups({ groups, wholeGroups, known, second }: { groups: CollectionGrou
             </h3>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
               {g.items.map((c) => (
-                <Tile key={c.collectibleId} c={c} second={second} />
+                <Tile key={c.collectibleId} c={c} second={second} gathered={g.name === OTHERS} />
               ))}
             </ul>
           </section>
@@ -90,8 +93,8 @@ function Groups({ groups, wholeGroups, known, second }: { groups: CollectionGrou
   );
 }
 
-export function CollectiblesSection({ sp }: { sp: Params }) {
-  const data = collectiblesPageData();
+export function CollectiblesSection({ sp, everything = false }: { sp: Params; everything?: boolean }) {
+  const data = collectiblesPageData({ everything });
   const { collection } = data;
   if (!data.catalogued) {
     return (
@@ -108,8 +111,9 @@ export function CollectiblesSection({ sp }: { sp: Params }) {
   const show: OwnedFilter = collection.ownershipKnown && (str(sp.show) === "owned" || str(sp.show) === "missing") ? (str(sp.show) as OwnedFilter) : "all";
   const query = str(sp.q);
 
-  const wholeGroups = src ? bySourceHint(collection, src) : (category?.groups ?? []);
-  const sub = !src && category && category.groups.length > 1 ? category.groups.find((g) => g.name === str(sp.sub)) : undefined;
+  // One-item sub-categories are gathered into one group, so the page is not a row of headings over one tile each.
+  const wholeGroups = src ? bySourceHint(collection, src) : foldSingles(category?.groups ?? []);
+  const sub = !src && wholeGroups.length > 1 ? wholeGroups.find((g) => g.name === str(sp.sub)) : undefined;
   const groups = filterGroups(sub ? [sub] : wholeGroups, show, query);
   const sources = sourceTallies(collection);
   const count = (owned: number, total: number) => (collection.ownershipKnown ? `${owned}/${total}` : String(total));
@@ -119,7 +123,7 @@ export function CollectiblesSection({ sp }: { sp: Params }) {
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <p className="text-[13px] text-fg-muted">
           {collection.ownershipKnown
-            ? `${collection.owned.toLocaleString()} of ${collection.total.toLocaleString()} unlocked.`
+            ? `${collection.owned.toLocaleString()} of ${collection.total.toLocaleString()} unlocked${everything ? ", counting the ones the game's window hides until you own them" : ""}.`
             : `${collection.total.toLocaleString()} collectibles. Log in once with Snapshot 0.9.52 to mark the ones you have.`}
         </p>
         <CollectibleSearch key={query} initial={query} />
@@ -152,12 +156,12 @@ export function CollectiblesSection({ sp }: { sp: Params }) {
         ))}
       </nav>
 
-      {!src && category && category.groups.length > 1 ? (
+      {!src && category && wholeGroups.length > 1 ? (
         <nav aria-label={`${category.name}, by kind`} className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
           <Link href={hrefWith(sp, { sub: null })} scroll={false} className={!sub ? "text-fg" : "text-fg-muted hover:text-fg"}>
             All
           </Link>
-          {category.groups.map((g) => (
+          {wholeGroups.map((g) => (
             <Link key={g.name} href={hrefWith(sp, { sub: g.name })} scroll={false} className={sub?.name === g.name ? "text-fg" : "text-fg-muted hover:text-fg"}>
               {g.name} <span className="text-[12px] tabular-nums text-fg-subtle">{count(g.owned, g.total)}</span>
             </Link>

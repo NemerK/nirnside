@@ -966,6 +966,12 @@ local function gatherCollectibles()
     row.category = category
     row.subcategory = subcategory
     row.order = order
+    -- The game lists a category's collectibles by this number, then by name
+    -- (collectibledatamanager.lua), not by their index.
+    if GetCollectibleSortOrder then
+      local sortOrder = safe(function() return GetCollectibleSortOrder(id) end, nil)
+      if type(sortOrder) == "number" then row.sortOrder = sortOrder end
+    end
     if type(categoryType) == "number" then row.kind = gameString("SI_COLLECTIBLECATEGORYTYPE", categoryType) end
     -- Shown in the game's list only once unlocked.
     if hideMode ~= nil and hideMode ~= COLLECTIBLE_HIDE_MODE_NONE then row.hiddenWhenLocked = true end
