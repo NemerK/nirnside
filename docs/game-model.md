@@ -347,6 +347,22 @@ the game.
   read the crates and a Crown Crates view was built on the guess that
   hints name them. The scan showed otherwise, so the view, the Library
   tile and the addon read were removed (Snapshot 0.9.54).
+- **Skyshards and skill points** (`skyshards.ts`). The game's list is
+  read as the world map reads it: `GetNumSkyshardsInZone`,
+  `GetZoneSkyshardId` and `GetSkyshardHint` for every zone, each
+  skyshard filed under its zone's story zone
+  (`GetZoneStoryZoneIdForZoneId`), and `GetSkyshardDiscoveryStatus` for
+  what a character has absorbed or only seen (Snapshot 0.9.56). Skill
+  points from them use the game's `NUM_PARTIAL_SKILL_POINTS_FOR_FULL` and
+  its own count of pieces held (`GetNumSkyShards`). The same save keeps
+  each character's completed quest ids (`GetNextCompletedQuestId`), their
+  Alliance War rank and the points each level awards
+  (`GetSkillPointsAwardedForLevel`). **Not encoded yet:** skill points
+  from quests, dungeons, public dungeon bosses and ranks. The game does
+  not tell an addon which quests or achievements award a skill point
+  (only a quest still in the journal shows its reward), so that part
+  needs a reference list with a source before it is shown. Checked so
+  far only against a stand-in API, not a live save.
 - **Outfit styles.** The game's outfit window files a style under its
   visual armor type or weapon model type (`GetOutfitStyleVisualArmorType`,
   `GetOutfitStyleWeaponModelType`, named by `SI_VISUALARMORTYPE` and
