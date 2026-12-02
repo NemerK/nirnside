@@ -81,6 +81,9 @@
     "src/components/ledger/shell.tsx",
     "src/components/ledger/ui.tsx",
     "src/lib/ledger/links.test.ts",
-    "src/lib/ledger/links.ts"
+    "src/lib/ledger/links.ts",
+    "src/app/fonts/bodoni-moda-latin-opsz-italic.woff2",
+    "src/app/fonts/bodoni-moda-latin-opsz-normal.woff2",
+    "src/app/fonts/OFL-BodoniModa.txt"
   ]
 }

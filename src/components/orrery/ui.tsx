@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { Meter as BaseMeter } from "@/components/gauges";
 
 /**
- * Orrery's building blocks: panes of glass, titles in Bodoni italic,
- * figures in Bodoni, rings where a value is a share of a whole.
+ * Orrery's building blocks: panes of glass, titles and figures in the
+ * look's display face (Outfit), rings where a value is a share of a whole.
  */
 
 export function OrreryHead({ title, lead, aside }: { title: ReactNode; lead?: ReactNode; aside?: ReactNode }) {
@@ -55,7 +55,7 @@ export function Pane({
   );
 }
 
-/** A figure with its label beneath, Bodoni for the number. */
+/** A figure with its label beneath, the display face for the number. */
 export function Figure({ label, value, tone = "text-fg", size = 28 }: { label: ReactNode; value: ReactNode; tone?: string; size?: number }) {
   return (
     <div className="min-w-0">
