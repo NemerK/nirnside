@@ -19,6 +19,9 @@ const SHARD_WORD: Record<ShardState, string> = { absorbed: "Absorbed", seen: "Se
 const PART_OF: Partial<Record<SkillPointSource["id"], SkillPointPart>> = { skyshards: "skyshards", quests: "quests", group: "group", public: "public" };
 const PART_TITLE: Record<SkillPointPart, string> = { skyshards: "Skyshards", quests: "Quests", group: "Group dungeons", public: "Public dungeons" };
 
+/** Columns by the list's own width: two from 480px, three from 720px, four only when each would still be 380px wide. */
+const COLUMNS = "grid-cols-1 @[30rem]:grid-cols-2 @[45rem]:grid-cols-3 @[96rem]:grid-cols-4";
+
 const CHIP = (on: boolean) => `inline-flex items-baseline gap-1.5 rounded-md border px-2.5 py-1 ${on ? "border-accent/50 bg-accent-soft text-fg" : "border-border text-fg-muted hover:text-fg"}`;
 
 /**
@@ -43,7 +46,8 @@ export function SkillPointsCharacter({ row, listed, sp, base, stickyTop = "lg:to
   return (
     <div className="grid items-start gap-5 pb-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <Ledger row={row} part={part} href={href} stickyTop={stickyTop} />
-      <div className="min-w-0">
+      {/* The lists count their columns from their own width (COLUMNS), since each look leaves them a different one. */}
+      <div className="@container min-w-0">
         {part === "quests" ? (
           <Quests row={row} show={show} href={(f) => href("quests", f)} />
         ) : part === "group" ? (
@@ -198,7 +202,7 @@ function Zones({ row, listed, show: wanted, href }: { row: SkyshardRow; listed: 
         the game&apos;s hint to each skyshard; what is left comes first.
       </Head>
       <Chips label="Show zones" chips={chips} show={show} all={r.zones.length} href={href} />
-      <ul className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 min-[1500px]:grid-cols-3">
+      <ul className={`grid items-start gap-2 ${COLUMNS}`}>
         {zones.map((z) => (
           <li key={z.zoneId}>
             <Zone zone={z} />
@@ -258,7 +262,7 @@ function Quests({ row, show: wanted, href }: { row: SkyshardRow; show: string | 
         The quests that reward a skill point (main quest, zone stories and the guilds), checked by quest id against what {row.name} has completed. Open a zone for its quests.
       </Head>
       <Chips label="Show quests" chips={chips} show={show} all={p.groups.length} href={href} />
-      <ul className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 min-[1500px]:grid-cols-3">
+      <ul className={`grid items-start gap-2 ${COLUMNS}`}>
         {groups.map((g) => (
           <li key={g.name}>
             <details className={`group ${PANEL} open:bg-surface`}>
@@ -309,7 +313,7 @@ function Dungeons({ title, lead, list, show: wanted, href, unread, done }: { tit
         {lead}
       </Head>
       <Chips label={`Show ${title.toLowerCase()}`} chips={chips} show={show} all={list.rows.length} href={href} />
-      <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 min-[1500px]:grid-cols-3">
+      <ul className={`grid gap-1.5 ${COLUMNS}`}>
         {rows.map((r) => (
           <li key={r.key} className={`${PANEL} flex items-center gap-2.5 px-3 py-1.5`}>
             <HaveMark state={r.done ? "all" : "none"} size={16} title={r.done ? done : "Not done"} />
