@@ -15,10 +15,7 @@ const body = localFont({
 const display = localFont({
   variable: "--font-orrery-display",
   display: "swap",
-  src: [
-    { path: "../../fonts/bodoni-moda-latin-opsz-normal.woff2", weight: "400 900", style: "normal" },
-    { path: "../../fonts/bodoni-moda-latin-opsz-italic.woff2", weight: "400 900", style: "italic" },
-  ],
+  src: [{ path: "../../fonts/outfit-latin-wght-normal.woff2", weight: "100 900", style: "normal" }],
 });
 
 export const metadata: Metadata = {

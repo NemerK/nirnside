@@ -303,8 +303,9 @@ its clocks (the Mundus stones and Champion constellations are stars).
 - Deep indigo night, not black: a fixed sky with a horizon glow and a still
   star field, panes of frosted glass. Starlight is the accent (what you can
   act on), aurora is ready or done, ember is danger, gold is only gold.
-  Bodoni Moda for names and figures (italic for pane titles), Figtree to
-  read. The one orchestrated motion is the dial drawing itself on load;
+  Outfit, a geometric sans, for names, pane titles and figures, Figtree to
+  read. (Outfit replaced Bodoni Moda in December 2026, when the owner
+  asked for a better face; Bodoni's hairlines broke up on the dark sky.) The one orchestrated motion is the dial drawing itself on load;
   reduced motion turns it off.
 - Sections live in a floating dock at the foot of the window; a strip of
   readouts (reset, last save, account) runs across the top. Character

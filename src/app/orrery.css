@@ -17,8 +17,9 @@
  * a sparse still star field, panels of frosted glass with a hairline of
  * starlight. Two tints carry meaning: starlight (the accent, what you can
  * act on) and aurora (done, ready). Ember is danger. Gold is only gold.
- * Type: Bodoni Moda, an engraved instrument-plate serif, for names and
- * figures (italic for titles); Figtree to read, with tabular figures.
+ * Type: Outfit, a geometric sans, for names, pane titles and figures;
+ * Figtree to read, with tabular figures. (Outfit replaced Bodoni Moda in
+ * December 2026: its hairlines broke up on the dark sky.)
  *
  * Token names match the rest of the app, so every shared board renders in
  * this look unchanged.
@@ -155,26 +156,22 @@ html.orrery body {
   opacity: 0.8;
 }
 
-/* Titles and figures: Bodoni at its display size; titles in italic. */
+/* Names, pane titles and figures: Outfit, a geometric sans that stays whole on a dark sky at any size. */
 html.orrery .font-display {
-  font-family: var(--font-orrery-display), "Bodoni MT", Didot, Georgia, serif;
-  font-optical-sizing: auto;
+  font-family: var(--font-orrery-display), "Century Gothic", system-ui, sans-serif;
   font-weight: 500;
-  letter-spacing: 0.005em;
+  letter-spacing: -0.01em;
 }
 .orrery-title {
-  font-family: var(--font-orrery-display), Didot, Georgia, serif;
-  font-style: italic;
+  font-family: var(--font-orrery-display), "Century Gothic", system-ui, sans-serif;
   font-weight: 500;
-  font-optical-sizing: auto;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 .orrery-figure {
-  font-family: var(--font-orrery-display), Didot, Georgia, serif;
-  font-weight: 600;
-  font-optical-sizing: auto;
+  font-family: var(--font-orrery-display), "Century Gothic", system-ui, sans-serif;
+  font-weight: 500;
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 :focus-visible {
