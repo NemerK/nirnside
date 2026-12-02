@@ -28,7 +28,7 @@ import { toLorebookHref } from "@/lib/lorebook/links";
 import { CHARACTER_SECTIONS } from "@/lib/party/sections";
 import { PARTY_NAV, navItemVisible, type PartyIcon } from "@/components/party/areas";
 import { CommandPalette } from "@/components/party/command-palette";
-import { LookMenu, useLookLinks, useSearchKeys } from "@/components/look-links";
+import { LookMenu, useLookLinks, useRememberLook, useSearchKeys } from "@/components/look-links";
 import { UpdateButton } from "@/components/app-update";
 import { ResetCountdown } from "@/components/reset-countdown";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
@@ -100,6 +100,7 @@ export function LorebookShell({
   const openPalette = useCallback(() => setPalette(true), []);
   useSearchKeys(togglePalette, openPalette);
   useLookLinks(toLorebookHref);
+  useRememberLook("lorebook");
 
   // On a character's pages: who it is, and which of their pages.
   const onCharacter = pathname.match(/^\/lorebook\/c\/([^/]+)(\/.*)?$/);

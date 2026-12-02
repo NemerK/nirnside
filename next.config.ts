@@ -42,6 +42,16 @@ const nextConfig: NextConfig = {
   async redirects() {
     const to = (source: string, destination: string) => ({ source, destination, permanent: false });
     return [
+      // The front door: the launcher opens "/", which is Atlas's home. Someone
+      // whose look is another one is sent to it before anything is drawn. The
+      // cookie is set whenever a look is remembered (src/app/api/look); its
+      // name and the looks are src/lib/looks.ts's, which a test holds to this.
+      {
+        source: "/",
+        has: [{ type: "cookie" as const, key: "nirnside-look", value: "(?<look>lorebook|orrery|party)" }],
+        destination: "/:look",
+        permanent: false,
+      },
       to("/party/account", "/party"),
       to("/party/vault", "/party"),
       to("/party/:area(account|vault)/inventory", "/party/inventory"),

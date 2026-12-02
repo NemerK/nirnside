@@ -18,6 +18,27 @@ export const LOOKS = [
 ] as const;
 export type LookId = (typeof LOOKS)[number]["id"];
 
+/**
+ * The remembered look, as a cookie: `next.config.ts` reads it to redirect
+ * the front door before a page is drawn. The database keeps the same
+ * answer (`lib/db/look.ts`) for a browser that has lost the cookie.
+ */
+export const LOOK_COOKIE = "nirnside-look";
+
+export function isLookId(value: unknown): value is LookId {
+  return typeof value === "string" && LOOKS.some((l) => l.id === value);
+}
+
+/**
+ * Where the app's own front door ("/", which is Atlas's home and what the
+ * launcher opens) should send someone whose look is `look`: that look's
+ * home, or null to stay (Atlas, or no look chosen yet).
+ */
+export function lookFrontDoor(look: LookId | null): string | null {
+  if (!look || look === "atlas") return null;
+  return LOOKS.find((l) => l.id === look)?.href ?? null;
+}
+
 /** The link mapper for a look rooted at `root` ("/orrery"). */
 export function lookHref(root: string): (href: string) => string {
   return (href) => {

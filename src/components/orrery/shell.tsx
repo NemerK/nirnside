@@ -24,7 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { timeAgo } from "@/lib/format";
-import { LookMenu, useLookLinks, useSearchKeys } from "@/components/look-links";
+import { LookMenu, useLookLinks, useRememberLook, useSearchKeys } from "@/components/look-links";
 import { UpdateButton } from "@/components/app-update";
 import { toOrreryHref } from "@/lib/orrery/links";
 import { PARTY_NAV, navItemVisible, type PartyIcon } from "@/components/party/areas";
@@ -93,6 +93,7 @@ export function OrreryShell({
   useSearchKeys(togglePalette, openPalette);
 
   useLookLinks(toOrreryHref);
+  useRememberLook("orrery");
 
   const pages = useMemo<PartyLink[]>(
     () => groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label: i.label, href: i.href, blurb: g.label }))),
