@@ -224,6 +224,12 @@ including a server. Database access lives in `src/lib/db/`.
   overview's address, and `lib/party/links.ts` sends that address to the
   section. Inside such a page, a rail down the side navigates its parts
   (the skill lines, the skill points ledger).
+- **A yes or no is a tick box, after the name** (owner, December 2026).
+  In a list of things that are done or not (a dungeon's quest, a skyshard,
+  a daily), the name comes first and the box stands after it at the row's
+  end: ticked green is done, empty is not, dashed is "no save says". One
+  component draws it (`CheckBox`, `src/components/check-box.tsx`).
+  Progress that comes in parts (17 of 18) is `HaveMark`'s ring.
 - **Every table sorts like a spreadsheet.** Click a column header to sort
   by it, again to reverse, a third time to go back to the page's own order;
   blanks stay at the bottom. Use `SortableTable` (server or client pages) or

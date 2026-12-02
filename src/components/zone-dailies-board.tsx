@@ -1,31 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { Check } from "lucide-react";
+import { CheckBox } from "@/components/check-box";
 import { SortHeader, useSort } from "@/components/sort-header";
 import { zoneSlotKey, type PresentedCharacterDailies, type ZoneSlotCell } from "@/lib/dailies/present";
 import { ZONE_DAILY_ZONES } from "@/lib/game/zone-dailies";
 import { sortRows, statusRank } from "@/lib/ui/column-sort";
 
 function ZoneBox({ cell }: { cell: ZoneSlotCell }) {
-  if (cell.status === "done") {
-    return (
-      <span
-        title={cell.title}
-        className="inline-flex h-4 w-4 items-center justify-center rounded border border-ok/50 bg-ok/15 text-ok"
-      >
-        <Check className="h-3 w-3" />
-      </span>
-    );
-  }
-  if (cell.status === "unscanned") {
-    return (
-      <span
-        title={cell.title}
-        className="inline-flex h-4 w-4 rounded border border-dashed border-border/80 bg-transparent"
-      />
-    );
-  }
+  if (cell.status === "done") return <CheckBox state="done" title={cell.title} />;
+  if (cell.status === "unscanned") return <CheckBox state="unknown" title={cell.title} />;
   const tone =
     cell.status === "ready"
       ? "border-accent/70"

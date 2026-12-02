@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Meter } from "@/components/gauges";
+import { CheckBox, checkState } from "@/components/check-box";
 import { HaveMark } from "@/components/have";
 import { DUNGEON_FILTERS, SKILL_QUEST_FILTERS, type DungeonList, type SkillPointQuestGroup, type SkillPointSource } from "@/lib/game/skill-points";
 import { SKYSHARD_ZONE_FILTERS, skyshardZoneTags, type ShardState, type SkyshardZoneReading } from "@/lib/game/skyshards";
@@ -226,14 +227,12 @@ function Zone({ zone: z }: { zone: SkyshardZoneReading }) {
       </summary>
       <ul className="space-y-1.5 border-t border-border px-3 py-2.5">
         {z.shards.map((s) => (
-          <li key={s.id} className="flex items-start gap-2.5 text-[13px] leading-snug">
-            <span className="mt-0.5">
-              <HaveMark state={s.state === "absorbed" ? "all" : "none"} size={14} title={SHARD_WORD[s.state]} />
-            </span>
+          <li key={s.id} className="flex items-start justify-between gap-3 text-[13px] leading-snug">
             <span className={s.state === "absorbed" ? "text-fg-subtle" : "text-fg"}>
               {s.hint ?? "The game gives no hint for this one."}
               {s.state === "seen" ? <span className="text-fg-subtle"> · seen, not absorbed</span> : null}
             </span>
+            <CheckBox state={s.state === "absorbed" ? "done" : "open"} title={SHARD_WORD[s.state]} className="mt-0.5" />
           </li>
         ))}
       </ul>
@@ -275,14 +274,12 @@ function Quests({ row, show: wanted, href }: { row: SkyshardRow; show: string | 
               </summary>
               <ul className="space-y-1.5 border-t border-border px-3 py-2.5">
                 {g.quests.map((q) => (
-                  <li key={`${q.id}-${q.name}`} className="flex items-start gap-2.5 text-[13px] leading-snug">
-                    <span className="mt-0.5">
-                      <HaveMark state={q.done == null ? "unknown" : q.done ? "all" : "none"} size={14} title={q.done == null ? "The save cannot say" : q.done ? "Done" : "Not done"} />
-                    </span>
+                  <li key={`${q.id}-${q.name}`} className="flex items-start justify-between gap-3 text-[13px] leading-snug">
                     <span className={q.done ? "text-fg-subtle" : "text-fg"}>
                       {q.name}
                       {q.note ? <span className="text-fg-subtle"> · {q.note}</span> : null}
                     </span>
+                    <CheckBox state={checkState(q.done)} title={q.done == null ? "The save cannot say" : q.done ? "Done" : "Not done"} className="mt-0.5" />
                   </li>
                 ))}
               </ul>
@@ -315,15 +312,15 @@ function Dungeons({ title, lead, list, show: wanted, href, unread, done }: { tit
       <Chips label={`Show ${title.toLowerCase()}`} chips={chips} show={show} all={list.rows.length} href={href} />
       <ul className={`grid gap-1.5 ${COLUMNS}`}>
         {rows.map((r) => (
-          <li key={r.key} className={`${PANEL} flex items-center gap-2.5 px-3 py-1.5`}>
-            <HaveMark state={r.done ? "all" : "none"} size={16} title={r.done ? done : "Not done"} />
-            <span className="min-w-0 flex-1">
+          <li key={r.key} className={`${PANEL} flex items-center justify-between gap-3 px-3 py-1.5`}>
+            <span className="min-w-0">
               <span className={`block text-[13px] leading-snug ${r.done ? "text-fg-muted" : "text-fg"}`}>{r.name}</span>
               <span className="block text-[12px] leading-snug text-fg-subtle" title={r.what}>
                 {/* A group event's achievement is nearly always "<dungeon> Group Event"; only a name of its own is worth the room. */}
                 {/ Group Event$/.test(r.what) ? r.zone : `${r.what} · ${r.zone}`}
               </span>
             </span>
+            <CheckBox state={checkState(r.done)} title={r.done ? done : "Not done"} />
           </li>
         ))}
       </ul>
