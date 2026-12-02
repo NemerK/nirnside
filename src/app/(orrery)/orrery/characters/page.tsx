@@ -132,7 +132,7 @@ export default async function OrreryRoster({ searchParams }: PageProps<"/orrery/
                       <span className="orrery-figure text-[26px] text-fg">{c.level >= 50 ? formatNumber(c.championPoints) : `Lv ${c.level}`}</span>
                     )}
                   </div>
-                  <dl className="relative mt-4 grid grid-cols-3 gap-2 border-t border-[var(--glass-edge)] pt-3 text-[12px]">
+                  <dl className="relative mt-4 grid grid-cols-4 gap-2 border-t border-[var(--glass-edge)] pt-3 text-[12px]">
                     <div>
                       <dt className="text-fg-subtle">Dailies</dt>
                       <dd className={left === 0 ? "text-ok" : "text-fg"}>{!r?.dailies ? "—" : r.dailies.total === 0 ? "—" : left === 0 ? "done" : `${left} left`}</dd>
@@ -141,6 +141,19 @@ export default async function OrreryRoster({ searchParams }: PageProps<"/orrery/
                       <dt className="text-fg-subtle">Research</dt>
                       <dd className="text-fg">
                         {!r?.research ? "—" : r.research.finished > 0 ? <span className="text-ok">{r.research.finished} done</span> : r.research.idle > 0 ? <span className="text-info">{r.research.idle} idle</span> : "busy"}
+                      </dd>
+                    </div>
+                    <div title={r?.skyshards ? `${r.skyshards.absorbed} of ${r.skyshards.total} skyshards absorbed` : "No logout with Snapshot 0.9.57 or later on this character"}>
+                      <dt className="text-fg-subtle">Skyshards</dt>
+                      <dd className="tabular-nums text-fg">
+                        {r?.skyshards ? (
+                          <>
+                            {r.skyshards.absorbed}
+                            <span className="text-fg-subtle">/{r.skyshards.total}</span>
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </dd>
                     </div>
                     <div>

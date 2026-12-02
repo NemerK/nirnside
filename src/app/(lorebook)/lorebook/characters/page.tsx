@@ -24,6 +24,9 @@ function safe<T>(fn: () => T, fallback: T): T {
 }
 
 /** Everyone on the account, as a table you can sort (click a column) and filter, or as skill lines side by side. */
+/** Columns a window narrower than this drops; what they say stays in the name's title. */
+const WIDE = "hidden min-[1280px]:table-cell";
+
 export default async function LorebookRoster({ searchParams }: PageProps<"/lorebook/characters">) {
   const sp = await searchParams;
   const view = sp.view === "skills" ? "skills" : "table";
@@ -105,9 +108,11 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
                 { label: "Class" },
                 { label: "CP / level", num: true },
                 { label: "Gold", num: true },
-                { label: "Race and alliance" },
+                // The banner beside the name already shows the alliance, so this is the column a narrow window gives up.
+                { label: "Race and alliance", className: WIDE, cellClassName: WIDE },
                 { label: "Dailies left", num: true, title: "Sort by dailies still to do today" },
                 { label: "Research", num: true, title: "Sort by research finished, then idle slots" },
+                { label: "Skyshards", num: true, title: "Skyshards absorbed, of every one in the game" },
                 { label: "Last logout", num: true },
               ]}
               rows={rows.map((r) => {
@@ -126,11 +131,12 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
                     `${r.race} ${ch?.alliance ?? ""}`,
                     left,
                     r.research ? r.research.finished * 100 + r.research.idle : null,
+                    r.skyshards?.absorbed ?? null,
                     r.lastSeen == null ? null : -r.lastSeen,
                   ],
                   cells: [
                     <>
-                      <Link href={page} className={`inline-flex items-center gap-2 ${r.lastSeen == null ? "text-fg-muted" : "text-fg"} hover:text-accent`}>
+                      <Link href={page} title={`${r.race} · ${ch?.alliance ?? r.alliance}`} className={`inline-flex items-center gap-2 ${r.lastSeen == null ? "text-fg-muted" : "text-fg"} hover:text-accent`}>
                         <Banner alliance={r.alliance} className={r.className} size={14} unknown={r.lastSeen == null} />
                         {r.name}
                       </Link>
@@ -174,6 +180,13 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
                       </Link>
                     ) : (
                       <span className="text-fg-subtle">all busy</span>
+                    ),
+                    r.skyshards ? (
+                      <Link href={`${page}/points`} className="whitespace-nowrap text-fg hover:text-accent">
+                        {r.skyshards.absorbed} <span className="text-fg-subtle">of {r.skyshards.total}</span>
+                      </Link>
+                    ) : (
+                      <span className="text-fg-subtle" title="No logout with Snapshot 0.9.57 or later on this character">—</span>
                     ),
                     <span key="seen" className="text-fg-subtle">
                       {r.lastSeen == null ? "not yet" : timeAgo(r.lastSeen)}

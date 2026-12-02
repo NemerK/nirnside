@@ -10,6 +10,7 @@ import { applyRosterOrder, getRosterOrder } from "@/lib/roster/order";
 import { buildGoalIndexes } from "@/lib/planner/data";
 import { liveCharacters } from "@/lib/snapshot/roster";
 import type { GoalIndexes } from "@/lib/goals/types";
+import { skyshardTallies } from "@/lib/party/skyshards";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,7 @@ export default async function CharactersPage({
           view={view}
           accountCP={accountCP}
           photoCounts={photoCounts}
+          skyshards={view === "list" ? Object.fromEntries(safe(() => skyshardTallies()) ?? []) : {}}
           action={<RoleManagerButton roles={roles} />}
         />
   );

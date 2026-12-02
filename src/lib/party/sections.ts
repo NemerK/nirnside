@@ -5,6 +5,7 @@ export const CHARACTER_SECTIONS = [
   { id: "gear", label: "Gear and setups" },
   { id: "champion", label: "Champion Points" },
   { id: "crafting", label: "Crafting" },
+  { id: "points", label: "Skill points" },
 ] as const;
 
 export type CharacterSectionId = Exclude<(typeof CHARACTER_SECTIONS)[number]["id"], "">;

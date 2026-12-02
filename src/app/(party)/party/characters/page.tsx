@@ -14,6 +14,7 @@ import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/
 import { RosterFilters } from "@/components/party/roster-filters";
 import { buildLineGrid } from "@/lib/progress/grid";
 import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/overview";
+import { skyshardTallies, type SkyshardTally } from "@/lib/party/skyshards";
 
 type View = "cards" | "table" | "skills";
 
@@ -45,6 +46,7 @@ function RosterTable({ ids }: { ids: Set<string> }) {
             { label: "Gold", num: true, className: "text-right", cellClassName: "text-right tabular-nums text-fg-muted" },
             { label: "Today's dailies", title: "Sort by dailies still to do today" },
             { label: "Research", title: "Sort by research finished, then idle slots" },
+            { label: "Skyshards", num: true, className: "text-right", cellClassName: "text-right tabular-nums", title: "Skyshards absorbed, of every one in the game" },
             { label: "Last logout", num: true, className: "text-right", cellClassName: "text-right text-fg-subtle" },
           ]}
           rows={rows.map((r) => ({
@@ -58,6 +60,7 @@ function RosterTable({ ids }: { ids: Set<string> }) {
               r.gold,
               r.dailies && r.dailies.total > 0 ? r.dailies.total - r.dailies.done : null,
               r.research ? r.research.finished * 100 + r.research.idle : null,
+              r.skyshards?.absorbed ?? null,
               r.lastSeen == null ? null : -r.lastSeen,
             ],
             cells: [
@@ -89,12 +92,44 @@ function RosterTable({ ids }: { ids: Set<string> }) {
               ) : (
                 <span key="r" className="text-fg-subtle">All slots busy</span>
               ),
+              r.skyshards ? (
+                <Link key="s" href={`/party/c/${encodeURIComponent(r.id)}/points`} className="text-fg hover:text-accent">
+                  {r.skyshards.absorbed}
+                  <span className="text-fg-subtle"> / {r.skyshards.total}</span>
+                </Link>
+              ) : (
+                <span key="s" className="text-fg-subtle" title="No logout with Snapshot 0.9.57 or later on this character">—</span>
+              ),
               r.lastSeen == null ? "not yet" : timeAgo(r.lastSeen),
             ],
           }))}
         />
       </div>
     </div>
+  );
+}
+
+/** A card's skyshards: the count and a hairline of how far along, or that no save has listed them. */
+function SkyshardLine({ tally }: { tally: SkyshardTally | null }) {
+  if (!tally) {
+    return (
+      <span className="mt-1 block text-[12px] text-fg-subtle" title="No logout with Snapshot 0.9.57 or later on this character">
+        Skyshards not read yet
+      </span>
+    );
+  }
+  return (
+    <span className="mt-1 flex items-center gap-2 text-[12px] text-fg-subtle">
+      <span className="whitespace-nowrap">
+        Skyshards{" "}
+        <span className="tabular-nums text-fg-muted">
+          {tally.absorbed} / {tally.total}
+        </span>
+      </span>
+      <span className="h-[3px] min-w-0 max-w-16 flex-1 overflow-hidden rounded-full bg-meter-track" aria-hidden>
+        <span className="block h-full rounded-full bg-meter" style={{ width: `${tally.total > 0 ? (tally.absorbed / tally.total) * 100 : 0}%` }} />
+      </span>
+    </span>
   );
 }
 
@@ -155,6 +190,7 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
       />
     </div>
   );
+  const skyshards = view === "cards" ? safe(() => skyshardTallies(), new Map<string, SkyshardTally>()) : null;
   const noMatch = (
     <p className="party-module px-6 py-10 text-center text-fg-muted">No characters match these filters.</p>
   );
@@ -162,8 +198,8 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
     view === "skills"
       ? "Every skill line for every character. Click a cell or a line to set a target."
       : view === "table"
-        ? "Every character's gold, today's dailies and research in one table."
-        : "Pick a character to open their skills, gear, Champion Points and crafting.";
+        ? "Every character's gold, today's dailies, research and skyshards in one table."
+        : "Pick a character to open their skills, gear, Champion Points, crafting and skill points.";
   if (everyone.length > 0 && view !== "cards") {
     return (
       <div className={`mx-auto w-full ${view === "skills" ? "max-w-[1600px]" : "max-w-[1400px]"}`}>
@@ -213,6 +249,7 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
                       <span style={{ color: ALLIANCE_ACCENT[c.alliance] }}>{c.alliance}</span> ·{" "}
                       {known ? `last logout ${timeAgo(c.lastSeen)}` : "not logged out yet"}
                     </span>
+                    {known ? <SkyshardLine tally={skyshards?.get(c.id) ?? null} /> : null}
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block font-display text-[20px] leading-none tabular-nums text-fg">

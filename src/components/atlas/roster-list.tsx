@@ -42,9 +42,13 @@ function Bar({ tally, unscanned }: { tally: ProgressTally; unscanned?: boolean }
  * Reorderable roster. The grip is the only drag handle so the name stays a link.
  * Order is saved locally and survives the next snapshot.
  */
-type SortKey = "class" | "name" | "role" | "targets" | "research";
+type SortKey = "class" | "name" | "role" | "targets" | "research" | "skyshards";
 
-function sortValue(card: CharacterWorkspaceCard, key: SortKey): string | number {
+/** Skyshards absorbed, of every one in the game, by character id; a character with no list in its save is absent. */
+export type RosterSkyshards = Record<string, { absorbed: number; total: number }>;
+
+function sortValue(card: CharacterWorkspaceCard, key: SortKey, skyshards: RosterSkyshards): string | number {
+  if (key === "skyshards") return skyshards[card.id]?.absorbed ?? -1;
   if (key === "class") return card.className;
   if (key === "name") return card.name;
   if (key === "role") return card.roles.map((role) => role.name).join(", ");
@@ -67,9 +71,11 @@ function rosterCardTags(card: CharacterWorkspaceCard): string[] {
 export function RosterList({
   cards,
   photoCounts = {},
+  skyshards = {},
 }: {
   cards: CharacterWorkspaceCard[];
   photoCounts?: Record<string, number>;
+  skyshards?: RosterSkyshards;
 }) {
   const [rows, setRows] = useState(cards);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -95,12 +101,12 @@ export function RosterList({
     if (!sort) return kept;
     const dir = sort.dir === "asc" ? 1 : -1;
     return [...kept].sort((a, b) => {
-      const av = sortValue(a, sort.key);
-      const bv = sortValue(b, sort.key);
+      const av = sortValue(a, sort.key, skyshards);
+      const bv = sortValue(b, sort.key, skyshards);
       if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir;
       return String(av).localeCompare(String(bv)) * dir;
     });
-  }, [rows, tagged, sort, activeTag, query]);
+  }, [rows, tagged, sort, activeTag, query, skyshards]);
 
   async function persist(next: CharacterWorkspaceCard[]) {
     const previous = rows;
@@ -125,7 +131,7 @@ export function RosterList({
   }
 
   const columns =
-    "grid-cols-[2rem_2.25rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[2rem_2.25rem_minmax(8rem,13rem)_9rem_minmax(8rem,11.5rem)_minmax(8rem,11.5rem)] sm:justify-start sm:gap-x-5";
+    "grid-cols-[2rem_2.25rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[2rem_2.25rem_minmax(10.5rem,13rem)_9rem_minmax(5.5rem,11.5rem)_minmax(5.5rem,11.5rem)_5.5rem] sm:justify-start sm:gap-x-5";
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-surface">
@@ -150,6 +156,7 @@ export function RosterList({
         <SortHeader label="Role" sortKey="role" sort={sort} onSort={toggleSort} />
         <SortHeader label="Targets" sortKey="targets" sort={sort} onSort={toggleSort} />
         <SortHeader label="Research" sortKey="research" sort={sort} onSort={toggleSort} />
+        <SortHeader label="Skyshards" sortKey="skyshards" sort={sort} onSort={toggleSort} />
       </div>
       <ul>
         {shown.map((card) => (
@@ -223,6 +230,19 @@ export function RosterList({
             <div className="col-span-3 min-w-0 pl-11 sm:col-span-1 sm:pl-0">
               <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-fg-subtle sm:hidden">Research</p>
               <Bar tally={card.research} unscanned={card.unknown} />
+            </div>
+            <div className="col-span-3 min-w-0 pl-11 sm:col-span-1 sm:pl-0">
+              <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-fg-subtle sm:hidden">Skyshards</p>
+              {skyshards[card.id] ? (
+                <Link href={`/skill-points/${encodeURIComponent(card.id)}`} className="whitespace-nowrap text-xs tabular-nums text-fg hover:text-accent">
+                  {skyshards[card.id].absorbed}
+                  <span className="text-fg-subtle"> / {skyshards[card.id].total}</span>
+                </Link>
+              ) : (
+                <span className="text-xs text-fg-subtle" title="No logout with Snapshot 0.9.57 or later on this character">
+                  —
+                </span>
+              )}
             </div>
           </li>
         ))}

@@ -18,6 +18,13 @@ test("Atlas addresses open the Party page for the same thing", () => {
   assert.equal(toPartyHref("/setup"), "/party/setup");
 });
 
+test("one character's skill points are that character's own page", () => {
+  assert.equal(toPartyHref("/skill-points"), "/party/skill-points");
+  assert.equal(toPartyHref("/skill-points/8798292059678874"), "/party/c/8798292059678874/points");
+  assert.equal(toPartyHref("/skill-points/8798292059678874?part=group&show=left"), "/party/c/8798292059678874/points?part=group&show=left");
+  assert.equal(toPartyHref("/skill-points/8798292059678874/"), "/party/c/8798292059678874/points");
+});
+
 test("Party and unknown addresses are left alone", () => {
   assert.equal(toPartyHref("/party/planner"), "/party/planner");
   assert.equal(toPartyHref("/inventorying"), "/inventorying");
