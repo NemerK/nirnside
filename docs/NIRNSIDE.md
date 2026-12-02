@@ -22,7 +22,7 @@ game works, so every page reads the same answers.
   *Orrery* (the night sky, time as its axis, `/orrery`), *Lorebook* (stone,
   iron and bronze, `/lorebook`) and *Atlas* (the original). They share one
   database and one game model, and each links to the others
-  (`src/lib/looks.ts`). A fifth, *Ledger*, was removed in November 2026;
+  (`src/lib/looks.ts`). Nirnside opens in the look used last. A fifth, *Ledger*, was removed in November 2026;
   its `/ledger` addresses redirect to Party's.
 - **Later: a web version** with profiles, friends and sharing chosen
   modules. The owner approved the direction; details come first. See §9.
@@ -389,6 +389,7 @@ Write these once; a new look lays them out.
 | --- | --- |
 | The list of looks, and `lookHref(root)` (the link rule) | `src/lib/looks.ts` |
 | Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
+| The look Nirnside opens in: the one used last. Being in Party, Orrery or Lorebook remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn, with Atlas's home page as the fallback | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts` |
 | The frame's account and roster read | `src/lib/party/shell.ts` |
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
 | Roster rows | `src/lib/party/overview.ts` |

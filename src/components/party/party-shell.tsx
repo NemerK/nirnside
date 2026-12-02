@@ -4,8 +4,8 @@ import { useCrosshair } from "@/components/crosshair";
 import { UpdateButton } from "@/components/app-update";
 import { AreaScene, SideScene } from "@/components/art/area-scene";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import {
   Backpack,
   BookOpen,
@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { timeAgo } from "@/lib/format";
 import { toPartyHref } from "@/lib/party/links";
+import { useLookLinks, useRememberLook, useSearchKeys } from "@/components/look-links";
 import { PARTY_NAV, navItemActive, navItemVisible, type PartyIcon } from "./areas";
 import { CommandPalette } from "./command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "./types";
@@ -66,47 +67,17 @@ export function PartyShell({
 }) {
   useCrosshair();
   const pathname = usePathname();
-  const router = useRouter();
   const [palette, setPalette] = useState(false);
   const off = useMemo(() => new Set(disabled), [disabled]);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setPalette((v) => !v);
-        return;
-      }
-      const t = e.target as HTMLElement | null;
-      const typing = !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
-      if (!typing && e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setPalette(true);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
+  // Search keys, link mapping and look switches are the same in every look (look-links.tsx).
+  const togglePalette = useCallback(() => setPalette((v) => !v), []);
+  const openPalette = useCallback(() => setPalette(true), []);
+  useSearchKeys(togglePalette, openPalette);
   // Shared components still link to Atlas addresses; open the Party page for
   // the same thing instead, so a click never switches looks.
-  useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || a.dataset.look || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
-      const url = new URL(a.href, window.location.href);
-      if (url.origin !== window.location.origin) return;
-      const path = `${url.pathname}${url.search}${url.hash}`;
-      const mapped = toPartyHref(path);
-      if (mapped === path) return;
-      e.preventDefault();
-      e.stopPropagation();
-      router.push(mapped);
-    }
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [router]);
+  useLookLinks(toPartyHref);
+  useRememberLook("party");
 
   const pages = useMemo<PartyLink[]>(
     () =>
@@ -183,16 +154,16 @@ export function PartyShell({
           ) : null}
           <p className="hidden px-1 text-[12px] text-fg-subtle lg:block">
             Look:{" "}
-            <Link href="/lorebook" data-look="lorebook" className="hover:text-fg" title="Switch to the Lorebook look">
+            <Link href="/lorebook" prefetch={false} data-look="lorebook" className="hover:text-fg" title="Switch to the Lorebook look">
               Lorebook
             </Link>
             {" · "}
-            <Link href="/orrery" data-look="orrery" className="hover:text-fg" title="Switch to the Orrery look">
+            <Link href="/orrery" prefetch={false} data-look="orrery" className="hover:text-fg" title="Switch to the Orrery look">
               Orrery
             </Link>
 
             {" · "}
-            <Link href="/" data-look="atlas" className="hover:text-fg" title="Switch back to the Atlas look">
+            <Link href="/" prefetch={false} data-look="atlas" className="hover:text-fg" title="Switch back to the Atlas look">
               Atlas
             </Link>
           </p>

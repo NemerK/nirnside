@@ -5,6 +5,9 @@ import { getAccount, getAutoSetup } from "@/lib/db/queries";
 import { candidatePaths, seesWindowsDocuments } from "@/lib/snapshot/locate";
 import { PageHeader, EmptyState } from "@/components/ui";
 import { LoadDemoButton } from "@/components/demo-controls";
+import { redirect } from "next/navigation";
+import { getPreferredLook } from "@/lib/db/look";
+import { lookFrontDoor } from "@/lib/looks";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +22,11 @@ export default function HomePage() {
         onGamingPc={process.platform === "win32" || process.platform === "darwin" || seesWindowsDocuments()}
       />
     );
+
+  // This address is the front door: the launcher opens it. Someone whose look is not Atlas goes on to theirs.
+  // next.config.ts does this from the look's cookie before anything is drawn; this is for a browser without it.
+  const theirs = lookFrontDoor(safe(() => getPreferredLook()) ?? null);
+  if (theirs) redirect(theirs);
 
   return <LivingHomeScreen />;
 }

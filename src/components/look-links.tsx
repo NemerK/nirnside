@@ -4,12 +4,34 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ChevronDown } from "lucide-react";
-import { LOOKS, type LookId } from "@/lib/looks";
+import { LOOKS, isLookId, type LookId } from "@/lib/looks";
+
+/** Tell the app which look to open in from now on. Resolves either way: a failed save must not block the switch. */
+async function rememberLook(look: LookId): Promise<void> {
+  try {
+    await fetch("/api/look", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ look }), keepalive: true });
+  } catch {
+    /* The look still opens; it just is not remembered this time. */
+  }
+}
+
+/**
+ * A look's shell calls this with its own id: being in a look is what makes
+ * it the one Nirnside opens in next time. (Atlas's shell does not: "/" is
+ * the front door everyone lands on, so Atlas is only remembered when it is
+ * chosen from a switcher, below.)
+ */
+export function useRememberLook(look: LookId) {
+  useEffect(() => {
+    void rememberLook(look);
+  }, [look]);
+}
 
 /**
  * Shared boards link to Atlas and Party addresses. Inside another look, open
  * that look's page instead (`toHref`). A link marked `data-look` is a look
- * switch and is left alone.
+ * switch: the choice is saved first, then the look opens, so a switch to
+ * Atlas is not sent straight back by the front door.
  */
 export function useLookLinks(toHref: (href: string) => string) {
   const router = useRouter();
@@ -19,7 +41,15 @@ export function useLookLinks(toHref: (href: string) => string) {
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | SVGAElement | null;
       if (!a) return;
       const el = a as HTMLAnchorElement;
-      if (el.dataset?.look || (el.target && el.target !== "_self") || el.hasAttribute("download")) return;
+      const look = el.dataset?.look;
+      if (isLookId(look)) {
+        e.preventDefault();
+        e.stopPropagation();
+        const to = el.href;
+        void rememberLook(look).then(() => window.location.assign(to));
+        return;
+      }
+      if (look || (el.target && el.target !== "_self") || el.hasAttribute("download")) return;
       const raw = typeof el.href === "string" ? el.href : (a as SVGAElement).href.baseVal;
       const url = new URL(raw, window.location.href);
       if (url.origin !== window.location.origin) return;
@@ -112,12 +142,13 @@ export function LookMenu({
               <span className="block text-[12px] text-fg-subtle">{l.blurb}</span>
             </p>
           ) : (
-            <Link key={l.id} href={l.href} data-look={l.id} className={`block px-3 py-2 text-[13px] hover:bg-surface-2/70 ${itemClassName}`}>
+            <Link key={l.id} href={l.href} prefetch={false} data-look={l.id} className={`block px-3 py-2 text-[13px] hover:bg-surface-2/70 ${itemClassName}`}>
               <span className="block text-fg">{l.label}</span>
               <span className="block text-[12px] text-fg-subtle">{l.blurb}</span>
             </Link>
           ),
         )}
+        <p className="px-3 pb-1.5 pt-2 text-[12px] leading-snug text-fg-subtle">Nirnside opens in the look you used last.</p>
       </div>
     </details>
   );
