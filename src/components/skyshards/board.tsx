@@ -3,7 +3,7 @@ import { Meter } from "@/components/gauges";
 import { HaveMark } from "@/components/have";
 import { SortableTable } from "@/components/sortable-table";
 import { TABLE } from "@/components/companions/table-style";
-import { SKILL_QUEST_FILTERS, type SkillPointQuestGroup, type SkillPointReading } from "@/lib/game/skill-points";
+import { DUNGEON_FILTERS, SKILL_QUEST_FILTERS, type DungeonList, type DungeonPoint, type SkillPointQuestGroup, type SkillPointReading } from "@/lib/game/skill-points";
 import { SKYSHARD_ZONE_FILTERS, skyshardZoneTags, type ShardState, type SkyshardZoneReading } from "@/lib/game/skyshards";
 import type { SkyshardPageData, SkyshardRow } from "@/lib/party/skyshards";
 import { haveState } from "@/lib/ui/have";
@@ -67,20 +67,32 @@ export function SkyshardBoard({ data, sp }: { data: SkyshardPageData; sp: Params
               { label: "Earned", num: true, className: "text-right", cellClassName: "text-right tabular-nums", title: "Every skill point the character has: spent plus unspent, as the game counts them" },
               { label: "Unspent", num: true, className: "text-right", cellClassName: "text-right tabular-nums", title: "Skill points not yet spent, at the last save" },
               { label: "Skyshards", title: "Absorbed, of every skyshard in the game" },
-              { label: "Quests", num: true, className: "text-right", cellClassName: "text-right tabular-nums", title: "Skill point quests done, of the ones on UESP's list that can be checked" },
-              { label: "To next", num: true, className: "text-right", cellClassName: "text-right tabular-nums", title: "Skyshards still needed for the next skill point" },
+              { label: "Quests", num: true, className: "text-right", cellClassName: "text-right tabular-nums", title: "Skill point quests done: main quest, zone stories and guilds" },
+              { label: "Group", num: true, className: "text-right", cellClassName: "text-right tabular-nums", title: "Group dungeon story quests done, each a skill point" },
+              { label: "Public", num: true, className: "text-right", cellClassName: "text-right tabular-nums", title: "Public dungeon group events done, each a skill point" },
               { label: "Saved", num: true, className: "text-right", cellClassName: "text-right text-fg-subtle whitespace-nowrap" },
             ]}
             rows={data.rows.map((row) => {
               const r = row.reading;
               const quests = row.points.sources.find((x) => x.id === "quests");
+              const group = row.points.sources.find((x) => x.id === "group");
+              const open = row.points.sources.find((x) => x.id === "public");
+              const dungeonCell = (key: string, source: typeof group) =>
+                source?.points != null ? (
+                  <Link key={key} href={`${hrefWith(sp, { c: row.id, part: "dungeons", show: null })}#zones`} className="text-fg hover:text-accent">
+                    {source.points}
+                    <span className="text-fg-subtle"> / {source.of}</span>
+                  </Link>
+                ) : (
+                  <span key={key} className="text-fg-subtle">–</span>
+                );
               const on = picked?.id === row.id;
               return {
                 key: row.id,
                 tags: [!r.known ? "unread" : r.absorbed >= r.total ? "done" : "left"],
                 text: row.name,
                 className: on ? "bg-accent-soft/60" : undefined,
-                sort: [row.name, row.points.earned, row.unspent, r.known ? r.absorbed : null, quests?.points ?? null, r.known ? r.toNextPoint : null, row.lastSeen == null ? null : -row.lastSeen],
+                sort: [row.name, row.points.earned, row.unspent, r.known ? r.absorbed : null, quests?.points ?? null, group?.points ?? null, open?.points ?? null, row.lastSeen == null ? null : -row.lastSeen],
                 cells: [
                   <Link key="n" href={`${hrefWith(sp, { c: row.id, show: null })}#zones`} aria-current={on ? "true" : undefined} className="whitespace-nowrap text-fg hover:text-accent">
                     {row.name}
@@ -109,7 +121,8 @@ export function SkyshardBoard({ data, sp }: { data: SkyshardPageData; sp: Params
                   ) : (
                     <span key="q" className="text-fg-subtle">–</span>
                   ),
-                  <span key="t" className={r.known && r.toNextPoint > 0 ? "text-fg" : "text-fg-subtle"}>{r.known && r.toNextPoint > 0 ? r.toNextPoint : "–"}</span>,
+                  dungeonCell("g", group),
+                  dungeonCell("p", open),
                   <span key="l">{row.lastSeen ? timeAgo(row.lastSeen) : "–"}</span>,
                 ],
               };
@@ -118,8 +131,8 @@ export function SkyshardBoard({ data, sp }: { data: SkyshardPageData; sp: Params
         </div>
         {read.length < data.rows.length ? (
           <p className="mt-2 max-w-[80ch] text-[12px] leading-relaxed text-fg-subtle">
-            Skyshards are each character&apos;s own, so a character shows here after one logout with Snapshot 0.9.56 or later. {data.rows.length - read.length} of{" "}
-            {data.rows.length} still to log in.
+            Skyshards and completed quests are each character&apos;s own, so a character shows them here after one logout with Snapshot 0.9.57 or later.{" "}
+            {data.rows.length - read.length} of {data.rows.length} still to log in.
           </p>
         ) : null}
       </section>
@@ -133,7 +146,11 @@ const CHIP = (on: boolean) => `inline-flex items-baseline gap-1.5 rounded-md bor
 
 /** One character: where their skill points came from, then skyshards or quests in detail. */
 function Detail({ row, sp }: { row: SkyshardRow; sp: Params }) {
-  const part = str(sp.part) === "quests" ? "quests" : "skyshards";
+  const part = str(sp.part) === "quests" ? "quests" : str(sp.part) === "dungeons" ? "dungeons" : "skyshards";
+  const d = row.points.dungeons;
+  const dungeonsKnown = d.group.read || d.public.read;
+  const dungeonsDone = (d.group.read ? d.group.done : 0) + (d.public.read ? d.public.done + Number(d.arena.done === true) : 0);
+  const dungeonsOf = (d.group.read ? d.group.total : 0) + (d.public.read ? d.public.total + 1 : 0);
   return (
     <section id="zones" aria-label={row.name} className="scroll-mt-4">
       <h2 className="mb-3 text-[17px] font-medium text-fg">{row.name}</h2>
@@ -143,6 +160,7 @@ function Detail({ row, sp }: { row: SkyshardRow; sp: Params }) {
           [
             ["skyshards", "Skyshards", row.reading.known ? `${row.reading.absorbed}/${row.reading.total}` : null],
             ["quests", "Quests", row.points.questsRead ? `${row.points.sources.find((x) => x.id === "quests")?.points}/${row.points.sources.find((x) => x.id === "quests")?.of}` : null],
+            ["dungeons", "Dungeons", dungeonsKnown ? `${dungeonsDone}/${dungeonsOf}` : null],
           ] as const
         ).map(([id, label, count]) => (
           <Link key={id} href={hrefWith(sp, { c: row.id, part: id === "skyshards" ? null : id, show: null })} scroll={false} aria-current={part === id ? "page" : undefined} className={CHIP(part === id)}>
@@ -150,7 +168,7 @@ function Detail({ row, sp }: { row: SkyshardRow; sp: Params }) {
           </Link>
         ))}
       </nav>
-      {part === "quests" ? <Quests row={row} sp={sp} /> : <Zones row={row} sp={sp} />}
+      {part === "quests" ? <Quests row={row} sp={sp} /> : part === "dungeons" ? <Dungeons row={row} sp={sp} /> : <Zones row={row} sp={sp} />}
     </section>
   );
 }
@@ -162,7 +180,7 @@ function Detail({ row, sp }: { row: SkyshardRow; sp: Params }) {
 function Sources({ points }: { points: SkillPointReading }) {
   return (
     <div>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 min-[1560px]:grid-cols-9">
         <li className={`${PANEL} px-3 py-2.5`} title="Spent plus unspent, as the game counts them">
           <p className="text-[12px] text-fg-muted">Earned</p>
           <p className="mt-0.5 text-[20px] leading-tight tabular-nums text-fg">{points.earned ?? "–"}</p>
@@ -175,21 +193,22 @@ function Sources({ points }: { points: SkillPointReading }) {
               {source.points ?? "–"}
               {source.of != null ? <span className="text-[13px] text-fg-subtle"> / {source.of}</span> : null}
             </p>
-            <p className="text-[12px] text-fg-subtle">{source.points == null ? "not read yet" : source.trust === "game" ? "from the game" : "by UESP's list"}</p>
+            <p className="text-[12px] text-fg-subtle">{source.points == null ? "not read yet" : source.trust === "game" ? "from the game" : "by the lists"}</p>
           </li>
         ))}
-        <li className={`${PANEL} px-3 py-2.5`} title="Earned, minus what the four sources add up to">
+        <li className={`${PANEL} px-3 py-2.5`} title="Earned, minus what the sources add up to">
           <p className="text-[12px] text-fg-muted">Not placed</p>
           <p className="mt-0.5 text-[20px] leading-tight tabular-nums text-fg">{points.unplaced ?? "–"}</p>
-          <p className="text-[12px] text-fg-subtle">{points.unplaced == null ? "needs every source" : "see below"}</p>
+          <p className="text-[12px] text-fg-subtle">{points.unplaced == null ? "needs every source" : points.unplaced === 0 ? "every point placed" : "see below"}</p>
         </li>
       </ul>
       <p className="mt-2 max-w-[90ch] text-[12px] leading-relaxed text-fg-subtle">
         {points.unplaced != null && points.unplaced < 0
           ? "The sources add up to more than the game's total, so the list counts something that gave this character no point. "
           : ""}
-        Not placed are the points Nirnside has no list for yet: public dungeon group events, the optional Folium Discognitum, and any quest UESP&apos;s list misses or gives no
-        id for.
+        The lists of quests and dungeons are Urich&apos;s Skill Point Finder&apos;s and UESP&apos;s, not the game&apos;s, so the game&apos;s own total is set beside them. What can
+        stay not placed: the Folium Discognitum (2, a reward choice in the Mages Guild&apos;s last quest that no save records) and a tutorial&apos;s point on a character with no
+        tutorial quest completed.
       </p>
     </div>
   );
@@ -198,17 +217,16 @@ function Sources({ points }: { points: SkillPointReading }) {
 function Quests({ row, sp }: { row: SkyshardRow; sp: Params }) {
   const p = row.points;
   if (!p.questsRead) {
-    return <p className="max-w-[70ch] text-[13px] text-fg-muted">Not read yet. Log out once on {row.name} with Snapshot 0.9.56 or later.</p>;
+    return <p className="max-w-[70ch] text-[13px] text-fg-muted">Not read yet. Log out once on {row.name} with Snapshot 0.9.57 or later.</p>;
   }
-  const tagsOf = (g: SkillPointQuestGroup) => [g.done >= g.total ? "done" : "left"];
+  const tagsOf = (g: SkillPointQuestGroup) => (g.total <= 0 ? [] : [g.done >= g.total ? "done" : "left"]);
   const chips = SKILL_QUEST_FILTERS.map((f) => ({ ...f, count: p.groups.filter((g) => tagsOf(g).includes(f.id)).length })).filter((f) => f.count > 0);
   const show = chips.find((f) => f.id === str(sp.show))?.id ?? null;
   const groups = show ? p.groups.filter((g) => tagsOf(g).includes(show)) : p.groups;
   return (
     <>
       <p className="mb-3 max-w-[90ch] text-[12px] leading-relaxed text-fg-subtle">
-        The quests UESP lists as rewarding a skill point, checked by quest id against what {row.name} has completed. It is a wiki&apos;s list, not the game&apos;s: the
-        &ldquo;Not placed&rdquo; figure above says how far it is from the game&apos;s own total.
+        The quests that reward a skill point, checked by quest id against what {row.name} has completed. Dungeon quests have their own list under Dungeons.
       </p>
       <nav aria-label="Show quests" className="mb-3 flex flex-wrap gap-1.5 text-[13px]">
         {[{ id: null as string | null, label: "All", count: p.groups.length }, ...chips].map((f) => (
@@ -232,12 +250,11 @@ function Quests({ row, sp }: { row: SkyshardRow; sp: Params }) {
                 {g.quests.map((q) => (
                   <li key={`${q.id}-${q.name}`} className="flex items-start gap-2.5 text-[13px] leading-snug">
                     <span className="mt-0.5">
-                      <HaveMark state={q.done == null ? "unknown" : q.done ? "all" : "none"} size={14} title={q.done == null ? "Cannot be checked" : q.done ? "Done" : "Not done"} />
+                      <HaveMark state={q.done == null ? "unknown" : q.done ? "all" : "none"} size={14} title={q.done == null ? "The save cannot say" : q.done ? "Done" : "Not done"} />
                     </span>
                     <span className={q.done ? "text-fg-subtle" : "text-fg"}>
                       {q.name}
-                      {g.name === "Dungeons" && q.zone ? <span className="text-fg-subtle"> · {q.zone}</span> : null}
-                      {q.done == null ? <span className="text-fg-subtle"> · no usable id on UESP, so it cannot be checked</span> : null}
+                      {q.note ? <span className="text-fg-subtle"> · {q.note}</span> : null}
                     </span>
                   </li>
                 ))}
@@ -247,6 +264,82 @@ function Quests({ row, sp }: { row: SkyshardRow; sp: Params }) {
         ))}
       </ul>
     </>
+  );
+}
+
+/**
+ * Dungeon skill points on their own: every group dungeon by its story
+ * quest, every public dungeon by its group event, and Maelstrom Arena.
+ * What is left comes first.
+ */
+function Dungeons({ row, sp }: { row: SkyshardRow; sp: Params }) {
+  const d = row.points.dungeons;
+  const all = [...d.group.rows, ...d.public.rows].filter((r) => r.done != null);
+  const tagOf = (r: DungeonPoint) => (r.done ? "done" : "left");
+  const chips = DUNGEON_FILTERS.map((f) => ({ ...f, count: all.filter((r) => tagOf(r) === f.id).length })).filter((f) => f.count > 0);
+  const show = chips.find((f) => f.id === str(sp.show))?.id ?? null;
+  return (
+    <>
+      <p className="mb-3 max-w-[90ch] text-[12px] leading-relaxed text-fg-subtle">
+        A group dungeon gives a skill point for its story quest, and a public dungeon for its group event. Each shows the dungeon, its zone and what has to be done.
+      </p>
+      {all.length > 0 ? (
+        <nav aria-label="Show dungeons" className="mb-4 flex flex-wrap gap-1.5 text-[13px]">
+          {[{ id: null as string | null, label: "All", count: all.length }, ...chips].map((f) => (
+            <Link key={f.id ?? "all"} href={hrefWith(sp, { c: row.id, part: "dungeons", show: f.id })} scroll={false} aria-current={show === f.id ? "page" : undefined} className={CHIP(show === f.id)}>
+              {f.label} <span className="text-[12px] tabular-nums text-fg-subtle">{f.count}</span>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      <div className="space-y-6">
+        <DungeonGrid title="Group dungeons" list={d.group} show={show} unread={`Not read yet. Log out once on ${row.name} with Snapshot 0.9.57 or later.`} done="Story quest done" />
+        <DungeonGrid title="Public dungeons" list={d.public} show={show} unread={`No save lists ${row.name}'s achievements yet. Log out once on this character.`} done="Group event done" />
+        <div className={`${PANEL} flex max-w-[34rem] items-center gap-3 px-3 py-2.5 text-[13px]`}>
+          <HaveMark state={d.arena.done == null ? "unknown" : d.arena.done ? "all" : "none"} size={16} title={d.arena.done == null ? "Not read yet" : d.arena.done ? "Done" : "Not done"} />
+          <span className={d.arena.done ? "text-fg-muted" : "text-fg"}>
+            {d.arena.name}
+            <span className="text-fg-subtle"> · one skill point for the achievement &ldquo;{d.arena.what}&rdquo;</span>
+          </span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function DungeonGrid({ title, list, show, unread, done }: { title: string; list: DungeonList; show: string | null; unread: string; done: string }) {
+  const rows = show ? list.rows.filter((r) => (r.done ? "done" : "left") === show) : list.rows;
+  return (
+    <section aria-label={title}>
+      <h3 className="mb-2 flex items-baseline gap-2 text-[14px] font-medium text-fg">
+        {title}
+        {list.read ? (
+          <span className="text-[13px] font-normal tabular-nums text-fg-muted">
+            {list.done} of {list.total}
+          </span>
+        ) : null}
+      </h3>
+      {!list.read ? (
+        <p className="max-w-[70ch] text-[13px] text-fg-muted">{unread}</p>
+      ) : rows.length === 0 ? (
+        <p className="text-[13px] text-fg-subtle">{show === "left" ? "None left." : "None yet."}</p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3 min-[1560px]:grid-cols-4">
+          {rows.map((r) => (
+            <li key={r.key} className={`${PANEL} flex items-center gap-2.5 px-3 py-1.5`}>
+              <HaveMark state={r.done ? "all" : "none"} size={16} title={r.done ? done : "Not done"} />
+              <span className="min-w-0 flex-1">
+                <span className={`block text-[13px] leading-snug ${r.done ? "text-fg-muted" : "text-fg"}`}>{r.name}</span>
+                <span className="block text-[12px] leading-snug text-fg-subtle" title={r.what}>
+                  {/* A group event's achievement is nearly always "<dungeon> Group Event"; only a name of its own is worth the room. */}
+                  {/ Group Event$/.test(r.what) ? r.zone : `${r.what} · ${r.zone}`}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

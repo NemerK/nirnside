@@ -364,18 +364,43 @@ the game.
   over every line but Class Mastery, ESOUI `playerskillsdata.lua`), and
   spent plus unspent is what the character has earned. Levels and
   skyshards are the game's; Alliance War rank counts one point a rank
-  (UESP, Online:Skills). **Quests are reference data**
-  (`skill-point-quests.ts`): the game does not tell an addon which quests
-  award a point, so the list is UESP's category "Online-Quests with Skill
-  Points" (234 quests, read through the wiki's API on 2 December 2026),
-  matched by quest id to the character's completed quests. Twelve have no
-  id on UESP and two share one, so those cannot be checked. The page sets
-  the sources beside the earned total and shows the difference as "not
-  placed". **Not encoded:** public dungeon group events (achievements;
-  UESP's category lists 31 where its own summary counts 36), the optional
-  Folium Discognitum, and the base dungeons' Vanquisher and Conqueror
-  achievements, which UESP marks with the same point as the dungeon's
-  quest. Checked so far only against a stand-in API and stand-in saves.
+  (UESP, Online:Skills). **Quests and dungeons are reference data**: the
+  game does not tell an addon which quests or achievements award a point.
+  - *Quests* (`skill-point-quests.ts`, 177 and the tutorials). Which
+    quest ids count is Urich's Skill Point Finder's list (USPF 7.5.4,
+    public source); names, kinds and zones are UESP's (category
+    "Online-Quests with Skill Points", read through the wiki's API on
+    2 December 2026). Where the two differ the file's header says what
+    was done and why. Five quests UESP gives no id for cannot be told
+    apart from USPF's ids alone (The Rift's three, Reaper's March's two):
+    they share their zone's spare ids as a pool, so the count is right
+    and a name is marked done only when all or none of the pool is. The
+    five tutorials are one point between them.
+  - *Dungeons* (`skill-point-dungeons.ts`). A group dungeon gives a
+    point for its story quest (58 dungeons, and the solo version's quest
+    in two of them: 60); a public dungeon gives one for its group event,
+    which the game keeps as an achievement on the character (36);
+    Maelstrom Arena gives one for its achievement. Quest and achievement
+    ids are USPF's, 55 of the 58 quest ids agreeing with UESP's pages;
+    dungeon names are the game's own (its achievement categories), public
+    dungeons, zones and event names are UESP's. A character's
+    achievements are already in every save, so public dungeons show
+    without a new logout; group dungeons need the character's completed
+    quests (Snapshot 0.9.57).
+  - *The check.* On a real level 50 character saved by 0.9.57 the game's
+    total (232) is met exactly: 64 levels, 74 skyshards, 12 ranks, 10
+    quests, 45 group dungeon quests, 26 group events, 1 arena. That
+    character's facts are the first test in `skill-points.test.ts`. One
+    character is one check: it has few zone quests done, so most of the
+    quest list has only the two references behind it.
+  The page sets the sources beside the earned total and shows the
+  difference as "not placed". **Not encoded:** the Folium Discognitum (2
+  points, a reward choice in the Mages Guild's last quest that no API
+  records; USPF infers it from what is left over) and a tutorial's point
+  on a character with no tutorial quest completed. USPF also credits the
+  Wailing Prison's skyshard to a character who skipped the tutorial
+  (the game gives it without marking it absorbed); Nirnside counts only
+  what the game marks, so such a character can show one point not placed.
 - **Outfit styles.** The game's outfit window files a style under its
   visual armor type or weapon model type (`GetOutfitStyleVisualArmorType`,
   `GetOutfitStyleWeaponModelType`, named by `SI_VISUALARMORTYPE` and
