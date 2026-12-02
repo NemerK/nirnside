@@ -784,6 +784,12 @@ export const Character = z.object({
   riding: Riding.nullable().optional().catch(null),
   /** Unspent skill points. */
   skillPoints: z.number().int().nonnegative().nullable().optional().catch(null),
+  /**
+   * Skill points spent, as the game's skills window counts them
+   * (ZO_SkillLineData:GetNumPointsAllocated over every line but Class
+   * Mastery). Spent plus unspent is everything earned. Addon 0.9.57+.
+   */
+  skillPointsSpent: z.number().int().nonnegative().nullable().optional().catch(null),
   /** Skyshard pieces toward the next point. */
   skyshards: z.number().int().nonnegative().nullable().optional().catch(null),
   /** Ids of the skyshards this character has absorbed (GetSkyshardDiscoveryStatus). Absent when not read. Addon 0.9.56+. */

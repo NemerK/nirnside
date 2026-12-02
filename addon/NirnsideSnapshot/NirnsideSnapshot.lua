@@ -3674,6 +3674,7 @@ local function gatherCharacter()
     buffs = buffs,
     riding = safe(function() return gatherRiding() end, nil),
     skillPoints = safe(function() return GetAvailableSkillPoints() end, nil),
+    skillPointsSpent = safe(Readers.skillPointsSpent, nil),
     skyshards = safe(function() return GetNumSkyShards() end, nil),
     skyshardsAcquired = Readers.shardsAcquired,
     skyshardsSeen = Readers.shardsSeen,
@@ -3996,6 +3997,29 @@ function Readers.completedQuests()
     guard = guard + 1
   until type(id) ~= "number" or guard > 20000
   return ids
+end
+
+-- Skill points this character has spent, counted by the game's own skills
+-- data the way its skills window counts them (playerskillsdata.lua:
+-- ZO_SkillLineData:GetNumPointsAllocated, which leaves out abilities the game
+-- grants for free). Class Mastery lines spend their own points, not skill
+-- points, so they are left out. Spent plus unspent is every skill point the
+-- character has earned.
+function Readers.skillPointsSpent()
+  local manager = SKILLS_DATA_MANAGER
+  if type(manager) ~= "table" or type(manager.SkillTypeIterator) ~= "function" then return nil end
+  if type(manager.IsDataReady) == "function" and not manager:IsDataReady() then return nil end
+  local spent = 0
+  for _, skillType in manager:SkillTypeIterator() do
+    for _, line in skillType:SkillLineIterator() do
+      local mastery = type(line.IsClassMastery) == "function" and line:IsClassMastery()
+      if not mastery and type(line.GetNumPointsAllocated) == "function" then
+        local points = line:GetNumPointsAllocated()
+        if type(points) == "number" then spent = spent + points end
+      end
+    end
+  end
+  return spent
 end
 
 -- What this character carries.
