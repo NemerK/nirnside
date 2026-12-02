@@ -357,12 +357,25 @@ the game.
   its own count of pieces held (`GetNumSkyShards`). The same save keeps
   each character's completed quest ids (`GetNextCompletedQuestId`), their
   Alliance War rank and the points each level awards
-  (`GetSkillPointsAwardedForLevel`). **Not encoded yet:** skill points
-  from quests, dungeons, public dungeon bosses and ranks. The game does
-  not tell an addon which quests or achievements award a skill point
-  (only a quest still in the journal shows its reward), so that part
-  needs a reference list with a source before it is shown. Checked so
-  far only against a stand-in API, not a live save.
+  (`GetSkillPointsAwardedForLevel`).
+- **Where skill points came from** (`skill-points.ts`). The check on
+  everything else is the game's own total: Snapshot 0.9.57 counts spent
+  points with the game's skills data (`ZO_SkillLineData:GetNumPointsAllocated`
+  over every line but Class Mastery, ESOUI `playerskillsdata.lua`), and
+  spent plus unspent is what the character has earned. Levels and
+  skyshards are the game's; Alliance War rank counts one point a rank
+  (UESP, Online:Skills). **Quests are reference data**
+  (`skill-point-quests.ts`): the game does not tell an addon which quests
+  award a point, so the list is UESP's category "Online-Quests with Skill
+  Points" (234 quests, read through the wiki's API on 2 December 2026),
+  matched by quest id to the character's completed quests. Twelve have no
+  id on UESP and two share one, so those cannot be checked. The page sets
+  the sources beside the earned total and shows the difference as "not
+  placed". **Not encoded:** public dungeon group events (achievements;
+  UESP's category lists 31 where its own summary counts 36), the optional
+  Folium Discognitum, and the base dungeons' Vanquisher and Conqueror
+  achievements, which UESP marks with the same point as the dungeon's
+  quest. Checked so far only against a stand-in API and stand-in saves.
 - **Outfit styles.** The game's outfit window files a style under its
   visual armor type or weapon model type (`GetOutfitStyleVisualArmorType`,
   `GetOutfitStyleWeaponModelType`, named by `SI_VISUALARMORTYPE` and
