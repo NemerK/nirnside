@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { timeAgo } from "@/lib/format";
 import { LookMenu, useLookLinks, useSearchKeys } from "@/components/look-links";
+import { UpdateButton } from "@/components/app-update";
 import { toOrreryHref } from "@/lib/orrery/links";
 import { PARTY_NAV, navItemVisible, type PartyIcon } from "@/components/party/areas";
 import { CommandPalette } from "@/components/party/command-palette";
@@ -136,6 +137,9 @@ export function OrreryShell({
             ) : null}
           </dl>
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            <span className="mr-2 flex empty:hidden">
+              <UpdateButton />
+            </span>
             <button
               type="button"
               onClick={() => setPalette(true)}

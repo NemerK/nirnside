@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrosshair } from "@/components/crosshair";
+import { UpdateButton } from "@/components/app-update";
 import { AreaScene, SideScene } from "@/components/art/area-scene";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -161,6 +162,8 @@ export function PartyShell({
           </nav>
         </div>
         <div className="space-y-2 border-t border-border/70 p-2 lg:p-3">
+          {/* The rail narrows to icons below lg: there the button keeps only its arrow. */}
+          <UpdateButton className="w-full rounded-lg max-lg:px-0" labelClassName="hidden lg:inline" />
           <button
             type="button"
             onClick={() => setPalette(true)}
