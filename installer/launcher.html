@@ -12,8 +12,8 @@
       --fg: #e8e3d6;
       --muted: #9aa4b2;
       --subtle: #6b7686;
-      --accent: #c8a35a;
-      --accent-fg: #1a1409;
+      --accent: #3ddcc0;
+      --accent-fg: #04201c;
       --ok: #4ba36a;
       --danger: #e0574b;
     }
@@ -66,7 +66,7 @@
 </head>
 <body>
   <div class="top">
-    <svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#161b26"/><rect width="64" height="64" rx="14" fill="#c8a35a" opacity="0.14"/><circle cx="32" cy="46" r="21" fill="#c8a35a" opacity="0.22"/><g fill="#c8a35a"><path d="M32 8 C40.5 24 40.5 40 32 56 C23.5 40 23.5 24 32 8 Z"/><path d="M32 16 C38.5 28 38.5 40 32 56 C25.5 40 25.5 28 32 16 Z" transform="rotate(36 32 56)"/><path d="M32 16 C38.5 28 38.5 40 32 56 C25.5 40 25.5 28 32 16 Z" transform="rotate(-36 32 56)"/></g></svg>
+    <svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><defs><linearGradient id="nirn-leaf" x1="32" y1="56" x2="32" y2="8" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#12B8A6"/><stop offset="1" stop-color="#D6FFEF"/></linearGradient><radialGradient id="nirn-glow" cx="32" cy="50" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2DE0C2" stop-opacity="0.34"/><stop offset="1" stop-color="#2DE0C2" stop-opacity="0"/></radialGradient></defs><rect width="64" height="64" rx="15" fill="#06181B"/><rect width="64" height="64" rx="15" fill="url(#nirn-glow)"/><g fill="url(#nirn-leaf)"><path d="M32 17c6 11 6 24 0 38-6-14-6-27 0-38Z" transform="rotate(40 32 55)" opacity="0.62"/><path d="M32 17c6 11 6 24 0 38-6-14-6-27 0-38Z" transform="rotate(-40 32 55)" opacity="0.62"/><path d="M32 8c8.2 15.5 8.2 31.5 0 47-8.2-15.5-8.2-31.5 0-47Z"/></g></svg>
     <div>
       <div class="brand">Nirnside <span>Launcher</span></div>
       <div class="lver" id="launcher-ver">{{LAUNCHER_VERSION}} · {{LAUNCHER_COMMIT}}</div>
