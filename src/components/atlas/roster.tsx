@@ -11,7 +11,7 @@ import { GalleryLink } from "../gallery-link";
 import { GameIcon } from "../game-icon";
 import { RoleBadge } from "../role-badge";
 import { AtlasEmpty, AtlasMeter, AtlasPage } from "./ui";
-import { RosterList } from "./roster-list";
+import { RosterList, type RosterSkyshards } from "./roster-list";
 
 export type RosterSort = "progress" | "name";
 export type RosterView = "cards" | "list";
@@ -40,6 +40,7 @@ export function AtlasRoster({
   view = "cards",
   accountCP = 0,
   photoCounts = {},
+  skyshards = {},
   action,
 }: {
   cards: CharacterWorkspaceCard[];
@@ -47,6 +48,7 @@ export function AtlasRoster({
   view?: RosterView;
   accountCP?: number;
   photoCounts?: Record<string, number>;
+  skyshards?: RosterSkyshards;
   action?: ReactNode;
 }) {
   const sorted = sortCards(cards, sort);
@@ -111,7 +113,7 @@ export function AtlasRoster({
         </AtlasEmpty>
       ) : (
         view === "list" ? (
-          <RosterList cards={cards} photoCounts={photoCounts} />
+          <RosterList cards={cards} photoCounts={photoCounts} skyshards={skyshards} />
         ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {sorted.map((card) => (

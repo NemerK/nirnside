@@ -13,6 +13,8 @@ const PARTY_ROUTES: [RegExp, string][] = [
   [/^\/houses(?=$|[?#])/, "/party/collections?tab=houses"],
   [/^\/collectibles(?=$|[?#])/, "/party/collections?tab=collectibles"],
   [/^\/companions(?=$|[/?#])/, "/party/companions"],
+  // One character's skill points are a page of that character's own.
+  [/^\/skill-points\/([^/?#]+)\/?/, "/party/c/$1/points"],
   [/^\/skill-points(?=$|[/?#])/, "/party/skill-points"],
   [/^\/achievements(?=$|[/?#])/, "/party/achievements"],
   [/^\/knowledge(?=$|[/?#])/, "/party/knowledge"],

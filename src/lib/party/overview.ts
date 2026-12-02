@@ -24,6 +24,7 @@ import { listGoals } from "../db/goals";
 import { listRoles } from "../db/roles";
 import { goalCardsForClient, type PlannerData } from "../planner/data";
 import { reviewTargets } from "../goals/review";
+import { skyshardTallies, type SkyshardTally } from "./skyshards";
 
 /**
  * Account-level facts shared by the profile showcase, Inventory and the
@@ -93,6 +94,8 @@ export interface RosterRow {
   /** Today's dailies: null when not logged out since the reset. */
   dailies: { done: number; total: number } | null;
   research: { idle: number; finished: number } | null;
+  /** Skyshards absorbed, of every one in the game; null when the character's save has no list yet. */
+  skyshards: SkyshardTally | null;
 }
 
 /** The filters a roster table offers. */
@@ -142,6 +145,7 @@ export function rosterRows(a: Account | null): RosterRow[] {
       return [c.id, { idle, finished }];
     }),
   );
+  const skyshards = safe(() => skyshardTallies(), new Map<string, SkyshardTally>());
   return characters.map((c) => ({
     id: c.id,
     name: c.name,
@@ -154,6 +158,7 @@ export function rosterRows(a: Account | null): RosterRow[] {
     lastSeen: c.lastSeen,
     dailies: daily.get(c.id) ?? null,
     research: research.get(c.id) ?? null,
+    skyshards: skyshards.get(c.id) ?? null,
   }));
 }
 

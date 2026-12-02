@@ -39,7 +39,8 @@ export interface SkyshardPageData {
   lastSnapshot: number | null;
 }
 
-export function skyshardPageData(): SkyshardPageData {
+/** `only`: read just that character (their own Skill points pages). */
+export function skyshardPageData(only?: string): SkyshardPageData {
   const account = safe(() => getAccount(), null);
   const index = (account?.skyshards ?? []) as SkyshardZoneFact[];
   const perPoint = safe(() => gameRules().skyshardsPerPoint, 3);
@@ -90,7 +91,7 @@ export function skyshardPageData(): SkyshardPageData {
     return Array.isArray(parsed) ? (parsed.filter((n) => typeof n === "number") as number[]) : null;
   };
   const rows = safe(() => roster(), [])
-    .filter((c) => !c.archivedAt)
+    .filter((c) => !c.archivedAt && (only == null || c.id === only))
     .map((c) => {
       const r = byId.get(c.id);
       const reading = readSkyshards(index, { skyshardsAcquired: ids(r?.acquired ?? null), skyshardsSeen: ids(r?.seen ?? null), skyshards: r?.held ?? null }, perPoint);
@@ -116,4 +117,39 @@ export function skyshardPageData(): SkyshardPageData {
     });
   const all = readSkyshards(index, {}, perPoint);
   return { listed: index.length > 0, total: all.total, zones: all.zones.length, perPoint, rows, lastSnapshot: account?.lastSnapshot ?? null };
+}
+
+/** One character's skill points, for their own pages; null when there is no such character. */
+export function skillPointsFor(id: string): { row: SkyshardRow; listed: boolean } | null {
+  const data = skyshardPageData(id);
+  const row = data.rows[0];
+  return row ? { row, listed: data.listed } : null;
+}
+
+export interface SkyshardTally {
+  absorbed: number;
+  total: number;
+}
+
+/**
+ * Skyshards absorbed by each character, for the rosters: the count only,
+ * from each save's own list. A character whose save has no list is absent
+ * (not read), never zero.
+ */
+export function skyshardTallies(): Map<string, SkyshardTally> {
+  const out = new Map<string, SkyshardTally>();
+  const index = (safe(() => getAccount(), null)?.skyshards ?? []) as SkyshardZoneFact[];
+  const listed = new Set(index.flatMap((z) => z.shards.map((s) => s.id)));
+  if (listed.size === 0) return out;
+  const saved = safe(
+    () => getDb().prepare("SELECT id, json_extract(json, '$.skyshardsAcquired') AS acquired FROM characters").all() as { id: string; acquired: string | null }[],
+    [],
+  );
+  for (const r of saved) {
+    if (r.acquired == null) continue;
+    const ids = safe(() => JSON.parse(r.acquired as string) as unknown, null);
+    if (!Array.isArray(ids)) continue;
+    out.set(r.id, { absorbed: ids.filter((id) => typeof id === "number" && listed.has(id)).length, total: listed.size });
+  }
+  return out;
 }

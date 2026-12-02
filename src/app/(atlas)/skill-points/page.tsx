@@ -5,22 +5,18 @@ import { timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function SkillPointsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const sp = await searchParams;
+/** Skill points for everyone. A name opens that character's own Skill points pages. */
+export default async function SkillPointsPage() {
   const data = skyshardPageData();
   return (
     <PageFrame>
       <PageHeader
         title="Skill Points"
-        subtitle={
-          data.listed
-            ? `What each character has earned and where it came from: the game's own total, ${data.total} skyshards in ${data.zones} zones (a point for every ${data.perPoint}), the quests that reward a point, and every group and public dungeon.`
-            : "What each character has earned and where it came from: skyshards, quests and the game's own total."
-        }
+        subtitle="What each character has earned, and their skyshards, quests and dungeons. Pick a character to open theirs."
         action={data.lastSnapshot ? <span className="text-[13px] text-fg-subtle">Saved {timeAgo(data.lastSnapshot)}</span> : undefined}
       />
       <PageScroll>
-        <SkyshardBoard data={data} sp={sp} />
+        <SkyshardBoard data={data} />
       </PageScroll>
     </PageFrame>
   );

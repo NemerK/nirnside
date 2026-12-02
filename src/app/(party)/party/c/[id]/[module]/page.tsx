@@ -21,16 +21,11 @@ import { CharacterChampion } from "@/components/character-champion";
 import { CharacterScripts, type CharacterScript } from "@/components/character-scripts";
 import { KnowledgeDetail } from "@/components/knowledge-board";
 import { getRecipes } from "@/lib/db/catalog-queries";
+import { SkillPointsCharacter } from "@/components/skyshards/character";
+import { skillPointsFor } from "@/lib/party/skyshards";
+import { isCharacterSection, sectionLabel } from "@/lib/party/sections";
 
 export const dynamic = "force-dynamic";
-
-const MODULES = {
-  skills: "Skills",
-  gear: "Gear and setups",
-  champion: "Champion Points",
-  crafting: "Crafting",
-} as const;
-type ModuleId = keyof typeof MODULES;
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {
@@ -315,14 +310,23 @@ function CraftingModule({ c }: { c: Character }) {
   );
 }
 
+/** Where the character's skill points came from, and what is left: the ledger and its lists. */
+function PointsModule({ id, sp, base }: { id: string; sp: Record<string, string | string[] | undefined>; base: string }) {
+  const found = safe(() => skillPointsFor(id), null);
+  if (!found) return <p className="party-module px-5 py-8 text-center text-fg-muted">Nothing read for this character yet.</p>;
+  // The ledger rests under the character bar, as the skill lines do.
+  return <SkillPointsCharacter row={found.row} listed={found.listed} sp={sp} base={base} stickyTop="lg:top-[6.75rem]" />;
+}
+
 export default async function CharacterModulePage({ params, searchParams }: PageProps<"/party/c/[id]/[module]">) {
   const { id, module } = await params;
   const sp = await searchParams;
   const cat = typeof sp.cat === "string" ? sp.cat : undefined;
   const lineName = typeof sp.line === "string" ? sp.line : undefined;
   const view = sp.view === "scribing" ? "scribing" : "lines";
-  if (!(module in MODULES)) notFound();
-  const which = module as ModuleId;
+  // The sections are listed once, in `lib/party/sections.ts`; the tabs read the same list.
+  if (!isCharacterSection(module)) notFound();
+  const which = module;
   const c = safe(() => getCharacter(decodeURIComponent(id)), null);
   if (!c) notFound();
   const base = `/party/c/${encodeURIComponent(c.id)}`;
@@ -330,7 +334,7 @@ export default async function CharacterModulePage({ params, searchParams }: Page
   return (
     <div className="mx-auto w-full max-w-[1320px]">
       <h1 className="sr-only">
-        {c.name}: {MODULES[which]}
+        {c.name}: {sectionLabel(which)}
       </h1>
       {c.lastSeen == null ? (
         <p className="party-module px-5 py-8 text-center text-fg-muted">
@@ -342,6 +346,8 @@ export default async function CharacterModulePage({ params, searchParams }: Page
         <GearModule c={c} />
       ) : which === "champion" ? (
         <CharacterChampion champion={c.champion} championPoints={c.championPoints} />
+      ) : which === "points" ? (
+        <PointsModule id={c.id} sp={sp} base={`${base}/points`} />
       ) : (
         <CraftingModule c={c} />
       )}

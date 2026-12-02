@@ -213,6 +213,17 @@ including a server. Database access lives in `src/lib/db/`.
   per-character. Give it character, not just modernization.
 - **Easy to read:** little scrolling, one click to what you need, no walls
   of repeated text. Prefer grids and visual tiles.
+- **One page, one subject** (owner, December 2026). A page about
+  everyone lists everyone and nothing else; what belongs to one character
+  opens as that character's own page, reached by a link, with the
+  character bar, its tabs and the switcher around it. Never put one
+  character's detail under the roster's table on the same sheet. A new
+  kind of per-character page is a section in `CHARACTER_SECTIONS`
+  (`lib/party/sections.ts`), which the Party, Orrery and Lorebook tabs and
+  the module page all read; Atlas gets a page of its own under the
+  overview's address, and `lib/party/links.ts` sends that address to the
+  section. Inside such a page, a rail down the side navigates its parts
+  (the skill lines, the skill points ledger).
 - **Every table sorts like a spreadsheet.** Click a column header to sort
   by it, again to reverse, a third time to go back to the page's own order;
   blanks stay at the bottom. Use `SortableTable` (server or client pages) or
@@ -370,7 +381,7 @@ Write these once; a new look lays them out.
 | A table whose columns sort on click and whose rows filter by chips and search (`SortableTable`, `lib/ui/row-filter.ts`); `SortHeader`, `lib/ui/column-sort.ts` and `FilterBar` for client boards | `src/components/sortable-table.tsx`, `filter-bar.tsx` |
 | "Do I have it?": states, tallies, groups and filters (`lib/ui/have.ts`), the mark and the count (`HaveMark`, `HaveCount`), and the Library's reads (`librarySets`, `librarySkillLines`, `libraryTallies`) | `src/components/have.tsx`, `src/lib/party/library.ts`, `src/components/library/` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
-| The Skill points page (earned, skyshards, quests and dungeons by character, then one character's sources, zones, quests and dungeons; one page, re-exported by every look) | `src/components/skyshards/`, `src/lib/party/skyshards.ts`, `src/app/(atlas)/skill-points` |
+| Skill points: the overview (one row a character: earned, skyshards, quests, dungeons; `board.tsx`, one page re-exported by every look) and one character's own pages (`character.tsx`: the ledger of sources down the side, then skyshards, quests, group or public dungeons). The character's pages are the "Skill points" section of a character in Party, Orrery and Lorebook and `/skill-points/[id]` in Atlas. Every roster shows skyshards absorbed (`skyshardTallies`) | `src/components/skyshards/`, `src/lib/party/skyshards.ts`, `src/app/(atlas)/skill-points`, `src/app/(party)/party/c/[id]/[module]` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery and Lorebook, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
