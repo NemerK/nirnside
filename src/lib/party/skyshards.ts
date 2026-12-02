@@ -6,7 +6,7 @@
 import { getDb } from "../db";
 import { gameRules } from "../db/game-knowledge";
 import { getAccount } from "../db/queries";
-import { readSkillPoints, type SkillPointReading } from "../game/skill-points";
+import { SKILL_POINT_ACHIEVEMENTS, readSkillPoints, type SkillPointReading } from "../game/skill-points";
 import { readSkyshards, type SkyshardReading, type SkyshardZoneFact } from "../game/skyshards";
 import { roster } from "./data";
 
@@ -68,6 +68,20 @@ export function skyshardPageData(): SkyshardPageData {
     [],
   );
   const byId = new Map(saved.map((r) => [r.id, r]));
+  // Achievements are each character's own list; only the few that give a skill point are loaded.
+  const achievementsOf = new Map<string, number[]>();
+  for (const { characterId } of safe(() => getDb().prepare("SELECT DISTINCT characterId FROM character_completed_achievements").all() as { characterId: string }[], [])) {
+    achievementsOf.set(characterId, []);
+  }
+  for (const { characterId, id } of safe(
+    () =>
+      getDb()
+        .prepare(`SELECT characterId, id FROM character_completed_achievements WHERE id IN (${SKILL_POINT_ACHIEVEMENTS.map(() => "?").join(",")})`)
+        .all(...SKILL_POINT_ACHIEVEMENTS) as { characterId: string; id: number }[],
+    [],
+  )) {
+    achievementsOf.get(characterId)?.push(id);
+  }
   const levelRule = (account as { rules?: { skillPointsByLevel?: unknown } } | null)?.rules?.skillPointsByLevel;
   const byLevel = Array.isArray(levelRule) ? (levelRule.filter((n) => typeof n === "number") as number[]) : null;
   const ids = (text: string | null): number[] | null => {
@@ -87,7 +101,14 @@ export function skyshardPageData(): SkyshardPageData {
         lastSeen: r?.lastSeen ?? null,
         reading,
         points: readSkillPoints(
-          { level: r?.level ?? null, skillPoints: r?.unspent ?? null, skillPointsSpent: r?.spent ?? null, avaRank: r?.avaRank ?? null, completedQuests: ids(r?.quests ?? null) },
+          {
+            level: r?.level ?? null,
+            skillPoints: r?.unspent ?? null,
+            skillPointsSpent: r?.spent ?? null,
+            avaRank: r?.avaRank ?? null,
+            completedQuests: ids(r?.quests ?? null),
+            completedAchievements: achievementsOf.get(c.id) ?? null,
+          },
           { skillPointsByLevel: byLevel },
           reading,
         ),

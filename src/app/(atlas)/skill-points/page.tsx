@@ -14,7 +14,7 @@ export default async function SkillPointsPage({ searchParams }: { searchParams: 
         title="Skill Points"
         subtitle={
           data.listed
-            ? `What each character has earned and where it came from: the game's own total, ${data.total} skyshards in ${data.zones} zones (a point for every ${data.perPoint}), and the quests UESP lists as rewarding a point.`
+            ? `What each character has earned and where it came from: the game's own total, ${data.total} skyshards in ${data.zones} zones (a point for every ${data.perPoint}), the quests that reward a point, and every group and public dungeon.`
             : "What each character has earned and where it came from: skyshards, quests and the game's own total."
         }
         action={data.lastSnapshot ? <span className="text-[13px] text-fg-subtle">Saved {timeAgo(data.lastSnapshot)}</span> : undefined}
