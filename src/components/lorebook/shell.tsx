@@ -29,6 +29,7 @@ import { CHARACTER_SECTIONS } from "@/lib/party/sections";
 import { PARTY_NAV, navItemVisible, type PartyIcon } from "@/components/party/areas";
 import { CommandPalette } from "@/components/party/command-palette";
 import { LookMenu, useLookLinks, useSearchKeys } from "@/components/look-links";
+import { UpdateButton } from "@/components/app-update";
 import { ResetCountdown } from "@/components/reset-countdown";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
 import { Banner, Lozenge } from "./ui";
@@ -292,10 +293,14 @@ export function LorebookShell({
                 </span>
               ))}
             </nav>
-            <p className="hidden shrink-0 items-center gap-4 text-[13px] text-fg-subtle sm:flex">
-              {reset ? <ResetCountdown compact resetAt={reset.at} resetHourUtc={reset.hourUtc} /> : null}
-              {account ? <span title="Everything here is as of each character's last save">Last save {timeAgo(account.lastSnapshot)}</span> : null}
-            </p>
+            <div className="flex shrink-0 items-center gap-4">
+              <p className="hidden items-center gap-4 text-[13px] text-fg-subtle sm:flex">
+                {reset ? <ResetCountdown compact resetAt={reset.at} resetHourUtc={reset.hourUtc} /> : null}
+                {account ? <span title="Everything here is as of each character's last save">Last save {timeAgo(account.lastSnapshot)}</span> : null}
+              </p>
+              {/* Squared, like every plate in this look. */}
+              <UpdateButton className="rounded-[3px]" />
+            </div>
           </div>
         </div>
 

@@ -391,6 +391,7 @@ Write these once; a new look lays them out.
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery and Lorebook, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
+| The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery and Lorebook show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail | `src/components/app-update.tsx`, `src/app/update.css` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |
 | The row-and-column crosshair on grids | `src/components/crosshair.tsx`, `src/app/crosshair.css` |
