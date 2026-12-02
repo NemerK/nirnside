@@ -372,6 +372,14 @@ planning, a hoard for the inventory).
 - **Never copy the game's artwork** or ZeniMax's marks, and never ship
   them. A new scene is original shapes only, added to `scenes.tsx` and
   `area.ts`.
+- **The mark** is a nirnroot sprig in the plant's own glow: pale mint at
+  the tips, teal at the root, on a dark tile (owner's pick, December
+  2026; it replaced a gold one, and gold is for gold). `src/app/icon.svg`
+  is the source. `scripts/make-icon.mjs` makes every icon file from it:
+  the shortcut's `nirnside.ico`, the browser tab's `favicon.ico`, and the
+  icon inside `Nirnside.exe` (`installer/rsrc_windows_amd64.syso`).
+  `NirnsideMark` and the launcher's page draw the same shapes, and the
+  launcher's accent is the mark's teal.
 
 ### What the looks share
 
