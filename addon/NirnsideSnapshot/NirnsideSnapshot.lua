@@ -4656,8 +4656,20 @@ local function stubFromLive(row)
   }
 end
 
+-- The game's own character id: a long run of digits. Entries from very old
+-- saves have the name there instead.
+local function hasGameId(id)
+  return type(id) == "string" and id:match("^%d%d%d%d%d%d+$") ~= nil
+end
+
+-- Is this saved character still on the account? By the game's id when the
+-- entry has one. A name is no proof: delete a character, make a new one with
+-- the same name, and the name is on the list again while the old character is
+-- gone. So the name stands in only for old entries that have no id.
 local function isLiveCharacter(char, live)
-  if live.byId[char.id] then return true end
+  local id = char.id ~= nil and tostring(char.id) or nil
+  if id and live.byId[id] then return true end
+  if hasGameId(id) then return false end
   if char.name and live.byId["name:" .. char.name] then return true end
   return false
 end
@@ -4709,13 +4721,19 @@ local function syncRosterWithGame()
   sv.characters = roster
 
   -- A deleted character's bags are gone from the game too. Items are kept per
-  -- owner between logouts, so drop the ones whose owner left the roster.
+  -- owner between logouts, so drop the ones whose owner is no longer on the
+  -- game's list: by the owner's id when the item has one (a new character may
+  -- carry a deleted one's name), by name only for old items without an id.
   local keptItems = {}
   for _, it in ipairs(sv.items or {}) do
-    local owned = it.ownerCharacterId or it.ownerCharacter
-    local live_ = not owned
-      or (it.ownerCharacterId and onRoster[it.ownerCharacterId])
-      or (it.ownerCharacter and onRoster["name:" .. it.ownerCharacter])
+    local live_
+    if it.ownerCharacterId ~= nil then
+      live_ = live.byId[tostring(it.ownerCharacterId)] ~= nil or onRoster[it.ownerCharacterId] == true
+    elseif it.ownerCharacter then
+      live_ = onRoster["name:" .. it.ownerCharacter] == true
+    else
+      live_ = true
+    end
     if live_ then keptItems[#keptItems + 1] = it end
   end
   sv.items = keptItems

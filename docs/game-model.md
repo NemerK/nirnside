@@ -608,12 +608,25 @@ Queries: `getLearnedItem(itemId)` and `learnedItemsForSet(setId)` in
 
 ## Deleted characters
 
-The addon compares its characters with the game's own list at each save.
-A character no longer on it is filed under `archivedCharacters`, and its
-bags are dropped from the save. On import Nirnside leaves it out entirely:
-no character row, no bags, no gold in the totals, and its roles and
-character-only targets are removed. Photos of it stay; they are the
-player's own files.
+The addon compares its characters with the game's own list at each save
+(`GetNumCharacters`, `GetCharacterInfo`). A character no longer on it is
+filed under `archivedCharacters`, and its bags are dropped from the save.
+On import Nirnside leaves it out entirely: no character row, no bags, no
+gold in the totals, and its roles and character-only targets are removed.
+Photos of it stay; they are the player's own files.
+
+- **By the game's id, not the name** (Snapshot 0.9.58). A new character
+  can take a deleted one's name, so a saved character or item that carries
+  the game's id is matched by that id alone. Before 0.9.58 the name also
+  counted, and a deleted character stayed, or came back from the archive,
+  whenever a new character had its name. The name still stands in for
+  entries from very old saves that have no id.
+- **A deletion is noticed at the next save**, not when it happens: addons
+  do not run on the character select screen, so the save only changes
+  after the player has been in the world on some character and logged
+  out or reloaded.
+- If the game's list does not contain the character being played, the
+  list is taken as unusable and nothing is archived.
 
 ## Who uses the model
 
