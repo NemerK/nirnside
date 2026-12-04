@@ -5,6 +5,7 @@ import { shellFrame } from "@/lib/party/shell";
 import { OrreryShell } from "@/components/orrery/shell";
 import { resetClock } from "@/lib/db/game-knowledge";
 import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily-reset";
+import { Live } from "@/components/live";
 
 // Bundled, not fetched: Nirnside has to work with no network at all.
 const body = localFont({
@@ -45,6 +46,7 @@ export default function OrreryLayout({ children }: { children: React.ReactNode }
         <OrreryShell account={account} members={members} disabled={disabled} reset={reset}>
           {children}
         </OrreryShell>
+        <Live />
       </body>
     </html>
   );

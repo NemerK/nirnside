@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Character } from "../snapshot/schema";
-import { dialTurn, readSky } from "./events";
+import { dialTurn, nextMoment, readSky } from "./events";
 
 // A Monday 10:00 UTC; the EU reset is at 03:00 UTC.
 const NOW = 1_764_324_000;
@@ -92,5 +92,25 @@ describe("readSky", () => {
       sky.upcoming.map((e) => e.characterName ?? e.kind),
       ["Bjorn", "Asadel", "reset"],
     );
+  });
+});
+
+describe("nextMoment", () => {
+  const research = (remainingSeconds: number) => ({
+    crafts: [{ craft: "blacksmithing", name: "Blacksmithing", maxSlots: 3, lines: [{ name: "Axe", traits: [{ name: "Powered", researching: true, remainingSeconds }] }] }],
+  });
+
+  it("is the soonest thing still to come: a research finishing before the reset", () => {
+    const sky = readSky([character({ research: research(5 * HOUR) })], NOW, "EU", href);
+    assert.equal(nextMoment(sky), NOW + 3 * HOUR);
+  });
+
+  it("is the reset when nothing comes before it, and never a moment already past", () => {
+    const idle = readSky([character({})], NOW, "EU", href);
+    assert.equal(nextMoment(idle), idle.resetAt);
+    const done = readSky([character({ research: research(HOUR) })], NOW, "EU", href);
+    assert.equal(done.ready.length, 1);
+    assert.equal(nextMoment(done), done.resetAt);
+    assert.ok(nextMoment(done) > NOW);
   });
 });

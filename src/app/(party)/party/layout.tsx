@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "../../party.css";
 import { shellFrame } from "@/lib/party/shell";
 import { PartyShell } from "@/components/party/party-shell";
+import { Live } from "@/components/live";
 
 // Bundled, not fetched: Nirnside has to work with no network at all.
 const body = localFont({
@@ -37,6 +38,7 @@ export default function PartyLayout({ children }: { children: React.ReactNode })
         <PartyShell account={account} members={members} disabled={disabled}>
           {children}
         </PartyShell>
+        <Live />
       </body>
     </html>
   );

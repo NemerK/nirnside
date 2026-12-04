@@ -12,8 +12,13 @@ export function formatGold(n: number): string {
 
 /** Human "time ago" for snapshot timestamps (unix seconds). */
 export function timeAgo(unixSeconds: number | null | undefined): string {
+  return agoWords(unixSeconds, Date.now() / 1000);
+}
+
+/** How long ago a moment was, as of `nowSeconds`: "just now", "5m ago", "3h ago", "2d ago". */
+export function agoWords(unixSeconds: number | null | undefined, nowSeconds: number): string {
   if (!unixSeconds) return "never";
-  const diff = Date.now() / 1000 - unixSeconds;
+  const diff = nowSeconds - unixSeconds;
   if (diff < 60) return "just now";
   const mins = Math.floor(diff / 60);
   if (mins < 60) return `${mins}m ago`;

@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { Countdown } from "@/components/countdown";
-import { SkyDial, type DialBody } from "@/components/orrery/sky-dial";
-import { Figure, Meter, Pane, Quiet, Ring, inWords } from "@/components/orrery/ui";
+import { LiveSkyDial } from "@/components/live-sky";
+import type { DialBody } from "@/components/orrery/sky-dial";
+import { Figure, Meter, Pane, Quiet, Ring } from "@/components/orrery/ui";
 import { GameIcon } from "@/components/game-icon";
 import { classColor, classIcon } from "@/lib/classes";
-import { formatNumber, timeAgo } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { resetClock } from "@/lib/db/game-knowledge";
 import { currentUnix } from "@/lib/game/daily-reset";
 import { readSky, type OrreryEvent } from "@/lib/orrery/events";
 import { motionCharacters, roster } from "@/lib/party/data";
 import { account, achievementsSummary, collectionsSummary, planProgress, rosterRows, treasury } from "@/lib/party/overview";
 import { tradeskillColor } from "@/lib/ui/game-colors";
+import { Ago, Away, Until } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +33,7 @@ function eventTone(e: OrreryEvent): string | undefined {
   return undefined;
 }
 
-function EventRow({ e, now, ready }: { e: OrreryEvent; now: number; ready: boolean }) {
+function EventRow({ e, ready }: { e: OrreryEvent; ready: boolean }) {
   const tone = ready ? "var(--aurora)" : (eventTone(e) ?? "var(--fg-muted)");
   const body = (
     <>
@@ -43,7 +45,7 @@ function EventRow({ e, now, ready }: { e: OrreryEvent; now: number; ready: boole
         </span>
       </span>
       <span className={`shrink-0 text-[13px] tabular-nums ${ready ? "text-ok" : "text-fg-subtle"}`}>
-        {ready ? (e.at < now - 60 ? `ready, ${timeAgo(e.at)}` : "ready") : `in ${inWords(e.at - now)}`}
+        <Until at={e.at} />
       </span>
     </>
   );
@@ -95,7 +97,7 @@ export default function OrrerySky() {
     <div className="space-y-6">
       <section className="grid grid-cols-1 items-center gap-8 xl:grid-cols-12">
         <div className="xl:col-span-6">
-          <SkyDial sky={sky} bodies={bodies}>
+          <LiveSkyDial sky={sky} bodies={bodies}>
             <div>
               <Countdown to={sky.resetAt} className="orrery-figure block text-[52px] leading-none text-fg" />
               <p className="mt-2 text-[12.5px] text-fg-subtle">until the daily reset</p>
@@ -104,7 +106,7 @@ export default function OrrerySky() {
                 {soon.length > 1 ? ` · ${soon.length - 1} coming today` : ""}
               </p>
             </div>
-          </SkyDial>
+          </LiveSkyDial>
         </div>
         <div className="xl:col-span-6">
           <Pane title="In motion" meta="counted from each character's last save">
@@ -112,15 +114,15 @@ export default function OrrerySky() {
               <div className="mb-3">
                 <p className="mb-1 text-[12px] text-ok">Ready now</p>
                 {sky.ready.map((e, i) => (
-                  <EventRow key={`r-${i}`} e={e} now={now} ready />
+                  <EventRow key={`r-${i}`} e={e} ready />
                 ))}
               </div>
             ) : null}
             <p className="mb-1 text-[12px] text-fg-subtle">Coming up</p>
-            {soon.length === 0 ? <Quiet>Nothing before the reset.</Quiet> : soon.map((e, i) => <EventRow key={`u-${i}`} e={e} now={now} ready={false} />)}
+            {soon.length === 0 ? <Quiet>Nothing before the reset.</Quiet> : soon.map((e, i) => <EventRow key={`u-${i}`} e={e} ready={false} />)}
             {later > 0 ? (
               <p className="mt-2 text-[12px] text-fg-subtle">
-                {later} more after the reset, the furthest {inWords(sky.upcoming[sky.upcoming.length - 1].at - now)} away.
+                {later} more after the reset, the furthest <Away at={sky.upcoming[sky.upcoming.length - 1].at} /> away.
               </p>
             ) : null}
           </Pane>
@@ -164,7 +166,11 @@ export default function OrrerySky() {
                             left != null && left > 0 ? `${left} dailies left` : null,
                           ]
                             .filter(Boolean)
-                            .join(" · ") || `saved ${timeAgo(r.lastSeen)}`}
+                            .join(" · ") || (
+                            <>
+                              saved <Ago at={r.lastSeen} />
+                            </>
+                          )}
                     </span>
                   </span>
                   <span className="relative shrink-0 text-right">

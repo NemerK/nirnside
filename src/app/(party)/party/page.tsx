@@ -11,7 +11,7 @@ import { livingHome } from "@/lib/home/living";
 import { gameRules, lineCap } from "@/lib/db/game-knowledge";
 import { readAccountCompanions } from "@/lib/game/companions";
 import { classColor, classIcon } from "@/lib/classes";
-import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
+import { ALLIANCE_ACCENT, formatNumber } from "@/lib/format";
 import { roster } from "@/lib/party/data";
 import { account, achievementsSummary, collectionsSummary, planProgress, rosterRows, treasury } from "@/lib/party/overview";
 
@@ -70,7 +70,7 @@ export default function ProfilePage() {
     accountName: a.displayName || "Your account",
     region: a.region,
     esoPlus: a.esoPlus,
-    updated: a.lastSnapshot ? timeAgo(a.lastSnapshot) : null,
+    updated: a.lastSnapshot ?? null,
     bannerUrl: media.banner != null ? profileImageUrl("banner", media.banner) : null,
     avatarUrl: media.avatar != null ? profileImageUrl("avatar", media.avatar) : null,
     color,

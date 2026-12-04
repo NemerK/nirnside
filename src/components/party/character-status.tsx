@@ -2,7 +2,7 @@ import { Bar } from "@/components/party/module";
 import { EsoText } from "@/components/eso-text";
 import { HoverTip } from "@/components/party/hover-tip";
 import type { CharacterReading } from "@/lib/game/understand";
-import { formatTimeLeft } from "@/lib/today/present";
+import { TimeLeft } from "@/components/live-time";
 
 /**
  * What the character had on them at the last save: running effects, riding
@@ -11,9 +11,12 @@ import { formatTimeLeft } from "@/lib/today/present";
  */
 export function CharacterStatus({
   reading,
+  now,
   skyshardsPerPoint,
 }: {
   reading: CharacterReading;
+  /** The moment the reading was counted down to, Unix seconds; its timers run on from there. */
+  now: number;
   /** The game's count (rules), the reference until a save carries it. */
   skyshardsPerPoint: number;
 }) {
@@ -60,7 +63,7 @@ export function CharacterStatus({
                   <span className={`truncate ${b.expired ? "text-fg-subtle line-through" : "text-fg"}`}>{b.name}</span>
                 )}
                 <span className={`shrink-0 tabular-nums ${b.expired ? "text-fg-subtle" : "text-fg-muted"}`}>
-                  {b.expired ? "ran out" : formatTimeLeft(b.remaining)}
+                  {b.expired || b.remaining == null ? "ran out" : <TimeLeft at={now + b.remaining} done="ran out" />}
                 </span>
               </li>
             ))}
@@ -107,7 +110,7 @@ export function CharacterStatus({
               {riding.lessonReady
                 ? "Lesson ready at a stablemaster"
                 : riding.lessonIn != null
-                  ? `Next lesson in ${formatTimeLeft(riding.lessonIn)}`
+                  ? <>Next lesson <TimeLeft at={now + riding.lessonIn} done="ready at a stablemaster" inWord /></>
                   : "Next lesson time not saved"}
             </p>
           </>

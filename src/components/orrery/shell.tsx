@@ -24,7 +24,6 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { timeAgo } from "@/lib/format";
 import { LookMenu, useLookLinks, useRememberLook, useSearchKeys } from "@/components/look-links";
 import { UpdateButton } from "@/components/app-update";
 import { toOrreryHref } from "@/lib/orrery/links";
@@ -32,6 +31,7 @@ import { PARTY_NAV, navItemVisible, type PartyIcon } from "@/components/party/ar
 import { CommandPalette } from "@/components/party/command-palette";
 import { ResetCountdown } from "@/components/reset-countdown";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
+import { Ago } from "@/components/live-time";
 
 const ICONS: Record<PartyIcon, LucideIcon> = {
   home: Sparkles,
@@ -125,7 +125,7 @@ export function OrreryShell({
             ) : null}
             {account ? (
               <div className="text-center">
-                <dd className="text-[14px] text-fg">{timeAgo(account.lastSnapshot)}</dd>
+                <dd className="text-[14px] text-fg"><Ago at={account.lastSnapshot} /></dd>
                 <dt className="text-[11px] text-fg-subtle">last save</dt>
               </div>
             ) : null}

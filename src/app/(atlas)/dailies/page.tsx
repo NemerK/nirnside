@@ -84,6 +84,7 @@ export default function DailiesPage() {
     </div>
   ) : (
     <DailiesBoard
+      now={now}
       rows={rows}
       resetAt={resetAt}
       todayPledges={todayPledges}

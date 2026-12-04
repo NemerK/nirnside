@@ -8,8 +8,8 @@ import { DUNGEON_FILTERS, SKILL_QUEST_FILTERS, type DungeonList, type SkillPoint
 import { SKYSHARD_ZONE_FILTERS, skyshardZoneTags, type ShardState, type SkyshardZoneReading } from "@/lib/game/skyshards";
 import type { SkyshardRow } from "@/lib/party/skyshards";
 import { haveState } from "@/lib/ui/have";
-import { timeAgo } from "@/lib/format";
 import { PANEL, skillPointPart, type SkillPointPart } from "./parts";
+import { Ago } from "@/components/live-time";
 
 type Params = Record<string, string | string[] | undefined>;
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
@@ -90,7 +90,12 @@ function Ledger({ row, part, href, stickyTop }: { row: SkyshardRow; part: SkillP
         <p className="mt-0.5 text-[30px] leading-none tabular-nums text-fg">{p.earned ?? "–"}</p>
         <p className="mt-1.5 text-[12px] text-fg-subtle">
           {p.earned != null ? `the game's count${row.unspent ? `, ${row.unspent} unspent` : ""}` : `not read yet${row.unspent != null ? `; ${row.unspent} unspent` : ""}`}
-          {row.lastSeen ? ` · saved ${timeAgo(row.lastSeen)}` : ""}
+          {row.lastSeen ? (
+            <>
+              {" "}
+              · saved <Ago at={row.lastSeen} />
+            </>
+          ) : null}
         </p>
       </div>
       <p className="border-t border-border px-2 pb-1 pt-2.5 text-[12px] text-fg-subtle">Where they came from</p>

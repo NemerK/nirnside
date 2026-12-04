@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Meter, Pane, Quiet, inWords } from "@/components/orrery/ui";
+import { Meter, Pane, Quiet } from "@/components/orrery/ui";
 import { EquippedPanel } from "@/components/party/equipped-panel";
 import { TodayPanel } from "@/components/party/today-panel";
 import { CharacterStatus } from "@/components/party/character-status";
@@ -11,11 +11,12 @@ import { ResetCountdown } from "@/components/reset-countdown";
 import { RolePicker } from "@/components/role-picker";
 import { idleSlots } from "@/lib/game/research";
 import { getCharacter } from "@/lib/db/queries";
-import { formatNumber, timeAgo } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { characterOverview } from "@/lib/party/character";
 import { DAILY_TRACKABLES } from "@/lib/party/daily-tracking";
 import { TIER_COLOR, TIER_LABEL } from "@/lib/goals/types";
 import { constellationColor, tradeskillColor } from "@/lib/ui/game-colors";
+import { Until } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
@@ -104,7 +105,7 @@ export default async function OrreryCharacter({ params }: PageProps<"/orrery/c/[
                       <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full" style={{ background: tone, boxShadow: `0 0 8px ${tone}` }} aria-hidden />
                       <span className="min-w-0 flex-1 truncate text-[14px] text-fg">{e.label}</span>
                       <span className={`shrink-0 text-[13px] tabular-nums ${ready ? "text-ok" : "text-fg-subtle"}`}>
-                        {ready ? (e.at < now - 60 ? `ready, ${timeAgo(e.at)}` : "ready") : `in ${inWords(e.at - now)}`}
+                        <Until at={e.at} />
                       </span>
                     </Link>
                   </li>
@@ -225,7 +226,7 @@ export default async function OrreryCharacter({ params }: PageProps<"/orrery/c/[
         </Pane>
 
         <Pane title="On the character" meta="as of the last save" className="xl:col-span-12">
-          <CharacterStatus reading={reading} skyshardsPerPoint={rules.skyshardsPerPoint} />
+          <CharacterStatus reading={reading} now={now} skyshardsPerPoint={rules.skyshardsPerPoint} />
         </Pane>
 
         <Pane title="Character sheet" meta={reading.stats ? "as the game's Stats window showed it" : undefined} className="xl:col-span-12">

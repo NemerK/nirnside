@@ -15,12 +15,14 @@ import {
   type Visibility,
 } from "@/lib/party/profile";
 import { GameIcon } from "../game-icon";
+import { Ago } from "@/components/live-time";
 
 export interface ProfileHeader {
   accountName: string;
   region: string;
   esoPlus: boolean;
-  updated: string | null;
+  /** When the account last saved, Unix seconds. */
+  updated: number | null;
   bannerUrl: string | null;
   avatarUrl: string | null;
   color: string;
@@ -249,7 +251,7 @@ export function ProfileView({
               <p className="text-[13px] text-fg-muted">
                 {header.region}
                 {header.esoPlus ? " · ESO Plus" : ""}
-                {header.updated ? <span className="text-fg-subtle"> · updated {header.updated}</span> : null}
+                {header.updated ? <span className="text-fg-subtle"> · updated <Ago at={header.updated} /></span> : null}
                 {edit && header.avatarUrl ? (
                   <button type="button" onClick={() => clearPicture("avatar")} className="ml-3 text-[12px] text-fg-subtle hover:text-danger">
                     Remove portrait

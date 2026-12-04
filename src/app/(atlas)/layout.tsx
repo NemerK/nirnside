@@ -6,6 +6,7 @@ import { ShellSwitcher } from "@/components/shell-switcher";
 import type { ShellAccount } from "@/components/atlas/shell";
 import { getAccount } from "@/lib/db/queries";
 import { getDisabledModules, TOGGLEABLE_MODULES } from "@/lib/modules";
+import { Live } from "@/components/live";
 
 // Bundled with the app (same Geist as before): the build and the app both work offline.
 const geistSans = localFont({
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </ShellSwitcher>
         </ThemeProvider>
+        <Live />
       </body>
     </html>
   );

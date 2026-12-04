@@ -6,12 +6,13 @@ import {
   type CharacterWorkspaceCard,
 } from "@/lib/characters/workspace";
 import { classColor, classIcon } from "@/lib/classes";
-import { ALLIANCE_ACCENT, timeAgo } from "@/lib/format";
+import { ALLIANCE_ACCENT } from "@/lib/format";
 import { GalleryLink } from "../gallery-link";
 import { GameIcon } from "../game-icon";
 import { RoleBadge } from "../role-badge";
 import { AtlasEmpty, AtlasMeter, AtlasPage } from "./ui";
 import { RosterList, type RosterSkyshards } from "./roster-list";
+import { Ago } from "@/components/live-time";
 
 export type RosterSort = "progress" | "name";
 export type RosterView = "cards" | "list";
@@ -203,7 +204,7 @@ function WorkspaceCard({ card, photoCount }: { card: CharacterWorkspaceCard; pho
         <p className="mt-4 text-xs text-fg-subtle">
           {card.unknown
             ? "Log this character out to fill skills, craft knowledge, and targets."
-            : `Snapshot ${timeAgo(card.lastSeen)}`}
+            : <>Snapshot <Ago at={card.lastSeen} /></>}
         </p>
       </Link>
       <div className="border-t border-border px-4 py-2">

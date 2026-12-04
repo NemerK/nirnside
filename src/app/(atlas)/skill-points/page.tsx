@@ -1,7 +1,7 @@
 import { PageFrame, PageHeader, PageScroll } from "@/components/ui";
 import { SkyshardBoard } from "@/components/skyshards/board";
 import { skyshardPageData } from "@/lib/party/skyshards";
-import { timeAgo } from "@/lib/format";
+import { Ago } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export default async function SkillPointsPage() {
       <PageHeader
         title="Skill Points"
         subtitle="What each character has earned, and their skyshards, quests and dungeons. Pick a character to open theirs."
-        action={data.lastSnapshot ? <span className="text-[13px] text-fg-subtle">Saved {timeAgo(data.lastSnapshot)}</span> : undefined}
+        action={data.lastSnapshot ? <span className="text-[13px] text-fg-subtle">Saved <Ago at={data.lastSnapshot} /></span> : undefined}
       />
       <PageScroll>
         <SkyshardBoard data={data} />

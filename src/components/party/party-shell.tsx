@@ -24,12 +24,12 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { timeAgo } from "@/lib/format";
 import { toPartyHref } from "@/lib/party/links";
 import { useLookLinks, useRememberLook, useSearchKeys } from "@/components/look-links";
 import { PARTY_NAV, navItemActive, navItemVisible, type PartyIcon } from "./areas";
 import { CommandPalette } from "./command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "./types";
+import { Ago } from "@/components/live-time";
 
 const ICONS: Record<PartyIcon, LucideIcon> = {
   home: House,
@@ -151,7 +151,7 @@ export function PartyShell({
             <p className="hidden px-1 text-[12px] leading-snug text-fg-subtle lg:block">
               {account.displayName}
               <br />
-              updated {timeAgo(account.lastSnapshot)}
+              updated <Ago at={account.lastSnapshot} />
             </p>
           ) : null}
           <p className="hidden px-1 text-[12px] text-fg-subtle lg:block">

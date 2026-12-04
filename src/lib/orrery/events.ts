@@ -110,6 +110,15 @@ export function readSky(
   };
 }
 
+/**
+ * The next moment the sky changes on its own: the soonest thing still to
+ * come (the reset is always among them). A page drawn before it shows a
+ * stale state after it, so open windows redraw when it passes.
+ */
+export function nextMoment(sky: Pick<OrrerySky, "upcoming" | "resetAt">): number {
+  return sky.upcoming[0]?.at ?? sky.resetAt;
+}
+
 /** Where on a 24-hour dial a moment falls, with the reset at the top and time running clockwise: 0–1. */
 export function dialTurn(at: number, sky: Pick<OrrerySky, "dayStart">): number {
   const t = (((at - sky.dayStart) % DAY) + DAY) % DAY;

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { GameIcon } from "@/components/game-icon";
 import { allianceAccent, formatNumber } from "@/lib/format";
 import type { LivingFace, LivingGuild, LivingHome } from "@/lib/home/living";
+import { Ago } from "@/components/live-time";
 
 const LINE_KEY = "nirnside-home-line";
 
@@ -14,7 +15,7 @@ export function LivingHomeView({
   accountName,
   region,
   esoPlus,
-  snapshot,
+  lastSnapshot,
   model,
   iconByClass,
   colorByClass,
@@ -25,7 +26,7 @@ export function LivingHomeView({
   accountName: string;
   region: string;
   esoPlus: boolean;
-  snapshot: string | null;
+  lastSnapshot: number | null;
   model: LivingHome;
   iconByClass: Record<string, string>;
   colorByClass: Record<string, string>;
@@ -236,7 +237,13 @@ export function LivingHomeView({
               <PurseStat label="Undaunted keys" value={currencies.undauntedKeys} />
             </dl>
           </Showcase>
-          <p className="mt-4 text-xs text-fg-subtle">{[accountName, snapshot].filter(Boolean).join(" · ")}</p>
+          <p className="mt-4 text-xs text-fg-subtle">{accountName}
+            {lastSnapshot ? (
+              <>
+                {" "}
+                · Snapshot <Ago at={lastSnapshot} />
+              </>
+            ) : null}</p>
         </div>
       </article>
     </div>

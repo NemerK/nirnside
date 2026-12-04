@@ -2,7 +2,6 @@ import { LivingHomeView } from "@/components/living-home";
 import { classColor, classIcon } from "@/lib/classes";
 import { canonicalizeCurrencies } from "@/lib/game/currencies";
 import { getAccount, getCharactersFull, getHouses } from "@/lib/db/queries";
-import { timeAgo } from "@/lib/format";
 import { profileMedia } from "@/lib/db/profile";
 import { profileImageUrl } from "@/lib/profile/media";
 import { livingHome, withGuilds } from "@/lib/home/living";
@@ -37,7 +36,7 @@ export function LivingHomeScreen() {
       accountName={account.displayName || "Your account"}
       region={account.region}
       esoPlus={account.esoPlus}
-      snapshot={account.lastSnapshot ? `Snapshot ${timeAgo(account.lastSnapshot)}` : null}
+      lastSnapshot={account.lastSnapshot ?? null}
       model={model}
       iconByClass={iconByClass}
       colorByClass={colorByClass}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { momentTone } from "@/components/lorebook/day-line";
-import { Panel, Meter, MomentDot, Quiet, Ring, Row, inWords } from "@/components/lorebook/ui";
+import { Panel, Meter, MomentDot, Quiet, Ring, Row } from "@/components/lorebook/ui";
 import { EquippedPanel } from "@/components/party/equipped-panel";
 import { TodayPanel } from "@/components/party/today-panel";
 import { CharacterStatus } from "@/components/party/character-status";
@@ -14,12 +14,12 @@ import { SortableTable } from "@/components/sortable-table";
 import { countDown } from "@/lib/game/addons";
 import { idleSlots } from "@/lib/game/research";
 import { getCharacter } from "@/lib/db/queries";
-import { formatNumber, timeAgo } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { characterOverview } from "@/lib/party/character";
 import { DAILY_TRACKABLES } from "@/lib/party/daily-tracking";
 import { TIER_COLOR, TIER_LABEL } from "@/lib/goals/types";
 import { constellationColor, tradeskillColor } from "@/lib/ui/game-colors";
-import { formatTimeLeft } from "@/lib/today/present";
+import { TimeLeft, Until } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
@@ -120,7 +120,7 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
                       <MomentDot tone={momentTone(e, ready)} />
                       <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{e.label}</span>
                       <span className={`shrink-0 text-[14px] ${ready ? "text-ok" : "text-fg-subtle"}`}>
-                        {ready ? (e.at < now - 60 ? `ready, ${timeAgo(e.at)}` : "ready") : `in ${inWords(e.at - now)}`}
+                        <Until at={e.at} />
                       </span>
                     </Link>
                   </li>
@@ -219,7 +219,7 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
                           <span className={r.left === 0 ? "text-ok" : "text-fg-muted"}>
                             {r.line}, {r.trait}
                           </span>{" "}
-                          <span className="text-fg-subtle">{r.left === 0 ? "done" : r.left == null ? "" : formatTimeLeft(r.left)}</span>
+                          <span className="text-fg-subtle">{r.left == null ? "" : <TimeLeft at={now + r.left} done="done" />}</span>
                         </span>
                       ))}
                       {idle > 0 ? (
@@ -274,7 +274,7 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
         </div>
 
         <Panel title="On the character" meta="as of the last save" className="xl:col-span-12">
-          <CharacterStatus reading={reading} skyshardsPerPoint={rules.skyshardsPerPoint} />
+          <CharacterStatus reading={reading} now={now} skyshardsPerPoint={rules.skyshardsPerPoint} />
         </Panel>
 
         <Panel title="Character sheet" meta={reading.stats ? "as the game's Stats window showed it" : undefined} className="xl:col-span-12">

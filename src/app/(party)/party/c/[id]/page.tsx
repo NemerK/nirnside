@@ -14,7 +14,7 @@ import { listGoals } from "@/lib/db/goals";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { rolesForCharacter } from "@/lib/roles/filter";
 import { classColor } from "@/lib/classes";
-import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
+import { ALLIANCE_ACCENT, formatNumber } from "@/lib/format";
 import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily-reset";
 import { communityPledgesForUnix } from "@/lib/game/pledges";
 import { presentCharacterDailies } from "@/lib/dailies/present";
@@ -35,7 +35,7 @@ import { getCPStars } from "@/lib/db/catalog-queries";
 import { presentResearch } from "@/lib/knowledge/present";
 import { TIER_COLOR, TIER_LABEL, type GoalTier } from "@/lib/goals/types";
 import { constellationColor } from "@/lib/ui/game-colors";
-import { formatTimeLeft } from "@/lib/today/present";
+import { Ago, TimeLeft } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
@@ -173,7 +173,7 @@ export default async function CharacterSheet({ params }: PageProps<"/party/c/[id
                   )}
                 </span>
               ))}
-              {known ? <span className="text-fg-subtle"> · last logout {timeAgo(c.lastSeen)}</span> : null}
+              {known ? <span className="text-fg-subtle"> · last logout <Ago at={c.lastSeen} /></span> : null}
             </span>
             {c.vampire.isVampire ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[12px]">
@@ -318,10 +318,10 @@ export default async function CharacterSheet({ params }: PageProps<"/party/c/[id
 
           <Module
             title="On the character"
-            meta={c.lastSeen != null ? `as of the last save, ${timeAgo(c.lastSeen)}` : undefined}
+            meta={c.lastSeen != null ? <>as of the last save, <Ago at={c.lastSeen} /></> : undefined}
             className="md:col-span-2 xl:col-span-12"
           >
-            <CharacterStatus reading={reading} skyshardsPerPoint={rules.skyshardsPerPoint} />
+            <CharacterStatus reading={reading} now={now} skyshardsPerPoint={rules.skyshardsPerPoint} />
           </Module>
 
           <Module
@@ -424,7 +424,7 @@ export default async function CharacterSheet({ params }: PageProps<"/party/c/[id
                             title={`${r.line} ${r.trait}`}
                           >
                             {r.line} · {r.trait}{" "}
-                            <span className="tabular-nums">{r.left === 0 ? "done" : r.left == null ? "" : formatTimeLeft(r.left)}</span>
+                            <span className="tabular-nums">{r.left == null ? "" : <TimeLeft at={now + r.left} done="done" />}</span>
                           </span>
                         ))}
                         {Array.from({ length: idle }, (_, i) => (

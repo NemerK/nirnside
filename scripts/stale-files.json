@@ -89,6 +89,9 @@
     "src/app/(lorebook)/lorebook/raids/[id]/page.tsx",
     "src/app/(orrery)/orrery/raids/[id]/page.tsx",
     "src/app/(party)/party/raids/[id]/page.tsx",
-    "src/components/raids/editor.tsx"
+    "src/components/raids/editor.tsx",
+    "src/components/party/craft-check-controls.tsx",
+    "src/lib/party/craft.ts",
+    "src/lib/party/craft.test.ts"
   ]
 }

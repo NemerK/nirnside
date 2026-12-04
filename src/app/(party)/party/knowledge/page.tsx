@@ -1,7 +1,6 @@
 import { PageHead } from "@/components/party/page-head";
-import { SubTabs } from "@/components/party/sub-tabs";
 import { Empty } from "@/components/party/module";
-import { CraftingSection, SECTION_TITLES } from "@/components/party/scope-sections";
+import { SECTION_TITLES } from "@/components/party/scope-sections";
 import { PartyKnowledge } from "@/components/party/knowledge-view";
 import type { KnowledgeTab } from "@/components/knowledge-board";
 import { getCharactersFull } from "@/lib/db/queries";
@@ -27,34 +26,10 @@ function safe<T>(fn: () => T, fallback: T): T {
   }
 }
 
-/**
- * Characters: Craft. What each character has learned (as Atlas
- * shows it), plus the cross-character "who can craft this set" check.
- */
+/** Characters: Craft. What each character has learned (as Atlas shows it). */
 export default async function Page({ searchParams }: PageProps<"/party/knowledge">) {
   const sp = (await searchParams) as Record<string, string | string[] | undefined>;
-  const view = sp.view === "craft" ? "craft" : "characters";
   const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
-
-  const tabs = (
-    <SubTabs
-      label="Craft views"
-      tabs={[
-        { href: "/party/knowledge", label: "By character", on: view === "characters" },
-        { href: "/party/knowledge?view=craft", label: "Who can craft a set", on: view === "craft" },
-      ]}
-    />
-  );
-
-  if (view === "craft") {
-    return (
-      <div className="mx-auto w-full max-w-[1400px]">
-        <PageHead title="Craft" lead="Which characters can make each piece of a crafted set, and with which trait." />
-        {tabs}
-        <CraftingSection sp={sp} />
-      </div>
-    );
-  }
 
   const characters = applyRosterOrder(
     liveCharacters(safe(() => getCharactersFull(), [])),
@@ -72,8 +47,7 @@ export default async function Page({ searchParams }: PageProps<"/party/knowledge
   return (
     <div className="mx-auto w-full max-w-[1400px]">
       <PageHead title="Craft" lead={SECTION_TITLES.crafting.lead} />
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        {tabs}
+      <div className="mb-4 flex flex-wrap items-end justify-end gap-4">
         <dl className="mb-4 flex flex-wrap gap-x-6 gap-y-2" aria-label="Account totals">
           {totals.map((t) => (
             <div key={t.label} className="min-w-[7rem]">

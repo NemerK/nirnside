@@ -5,10 +5,10 @@ import { Pencil, Trash2 } from "lucide-react";
 import { Modal } from "@/components/modal";
 import { ACTIVITY_KIND_LABEL, dayDistance, pageKey, RAID_LIMITS, raidKind, readSeat, type CharacterOption, type Day, type PageOption, type Raid, type RaidPlan, type RaidSeat, type SeatReading } from "@/lib/game/raids";
 import type { RaidReading } from "@/lib/party/raids";
-import { timeAgo } from "@/lib/format";
 import { ActivitySearch } from "./activity-search";
 import { PieceList, ReadyMark, seatLine, seatState } from "./ready";
 import { dayWords, whenWords } from "./words";
+import { Ago } from "@/components/live-time";
 
 const FIELD = "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent/60 focus:outline-none disabled:opacity-60";
 const LABEL = "mb-1 block text-[12px] text-fg-subtle";
@@ -36,7 +36,12 @@ export function SeatCheck({ reading }: { reading: SeatReading }) {
       {reading.problem ? null : (
         <>
           <p className="mt-0.5 text-[12px] leading-relaxed text-fg-subtle">
-            As of {character?.name}&rsquo;s last save{character?.lastSeen ? `, ${timeAgo(character.lastSeen)}` : ""}
+            As of {character?.name}&rsquo;s last save
+            {character?.lastSeen ? (
+              <>
+                , <Ago at={character.lastSeen} />
+              </>
+            ) : null}
             {r.by === "name" ? <span title={BY_NAME}>, matched by name</span> : null}.
           </p>
           <div className="mt-2">

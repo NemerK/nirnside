@@ -4,7 +4,7 @@ import { PageHead } from "@/components/party/page-head";
 import { SortableTable } from "@/components/sortable-table";
 import { GameIcon } from "@/components/game-icon";
 import { classColor, classIcon } from "@/lib/classes";
-import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
+import { ALLIANCE_ACCENT, formatNumber } from "@/lib/format";
 import { compareLines, lightSubjects, roster } from "@/lib/party/data";
 import { SubTabs } from "@/components/party/sub-tabs";
 import { ProgressGrid } from "@/components/progress/progress-grid";
@@ -15,6 +15,7 @@ import { RosterFilters } from "@/components/party/roster-filters";
 import { buildLineGrid } from "@/lib/progress/grid";
 import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/overview";
 import { skyshardTallies, type SkyshardTally } from "@/lib/party/skyshards";
+import { Ago } from "@/components/live-time";
 
 type View = "cards" | "table" | "skills";
 
@@ -100,7 +101,7 @@ function RosterTable({ ids }: { ids: Set<string> }) {
               ) : (
                 <span key="s" className="text-fg-subtle" title="No logout with Snapshot 0.9.57 or later on this character">—</span>
               ),
-              r.lastSeen == null ? "not yet" : timeAgo(r.lastSeen),
+              r.lastSeen == null ? "not yet" : <Ago key="seen" at={r.lastSeen} />,
             ],
           }))}
         />
@@ -247,7 +248,7 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
                     </span>
                     <span className="block text-[12px] text-fg-subtle">
                       <span style={{ color: ALLIANCE_ACCENT[c.alliance] }}>{c.alliance}</span> ·{" "}
-                      {known ? `last logout ${timeAgo(c.lastSeen)}` : "not logged out yet"}
+                      {known ? <>last logout <Ago at={c.lastSeen} /></> : "not logged out yet"}
                     </span>
                     {known ? <SkyshardLine tally={skyshards?.get(c.id) ?? null} /> : null}
                   </span>

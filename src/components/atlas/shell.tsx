@@ -25,12 +25,12 @@ import {
 } from "lucide-react";
 import { ATLAS_NAV, atlasItemVisible } from "@/lib/ia";
 import type { ModuleDef } from "@/lib/modules";
-import { timeAgo } from "@/lib/format";
 import { ActivityReturn } from "../activity-return";
 import { clearLoadingRetry } from "../loading-recovery";
 import { NirnsideMark } from "../nirnside-mark";
 import { NirnsideSettings } from "../nirnside-settings";
 import { ThemeToggle } from "../theme-toggle";
+import { Ago } from "@/components/live-time";
 
 const ICONS: Record<string, LucideIcon> = {
   home: Home,
@@ -209,7 +209,7 @@ export function AtlasShell({
           {account && (
             <div className="flex items-center gap-2 text-xs text-fg-subtle">
               <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />
-              Snapshot {timeAgo(account.lastSnapshot)}
+              Snapshot <Ago at={account.lastSnapshot} />
             </div>
           )}
         </header>
