@@ -149,9 +149,9 @@ export const ATLAS_NAV: IaGroup[] = [
       },
       {
         id: "raids",
-        label: "Raids",
+        label: "Calendar",
         href: "/raids",
-        blurb: "A calendar of raid nights: who goes, which Wizard's Wardrobe setups they bring, ready or not.",
+        blurb: "Raids and dungeons by day: the character going, the Wizard's Wardrobe page it brings, ready or not.",
       },
     ],
   },

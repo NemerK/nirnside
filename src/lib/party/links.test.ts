@@ -22,7 +22,6 @@ test("one character's skill points are that character's own page", () => {
   assert.equal(toPartyHref("/skill-points"), "/party/skill-points");
   assert.equal(toPartyHref("/raids"), "/party/raids");
   assert.equal(toPartyHref("/raids?month=2027-01"), "/party/raids?month=2027-01");
-  assert.equal(toPartyHref("/raids/new?day=2026-12-10"), "/party/raids/new?day=2026-12-10");
   assert.equal(toPartyHref("/skill-points/8798292059678874"), "/party/c/8798292059678874/points");
   assert.equal(toPartyHref("/skill-points/8798292059678874?part=group&show=left"), "/party/c/8798292059678874/points?part=group&show=left");
   assert.equal(toPartyHref("/skill-points/8798292059678874/"), "/party/c/8798292059678874/points");

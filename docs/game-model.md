@@ -22,7 +22,7 @@ The model lives in `src/lib/game/`:
 | `addons.ts` | What an ESO addon is, how its saved data reaches Nirnside, the addons Nirnside works with, where each fact comes from and how fresh it is |
 | `setups.ts` | A Wizard's Wardrobe setup read against the model: each bar's weapon line, skills a bar can't use, planned vs worn gear |
 | `setup-ready.ts` | Whether a setup's gear is on the character: each piece worn, in the bag, in the bank or not on the character, found by the game's unique id (by name and trait on older saves) |
-| `raids.ts` | The raid calendar: a raid's days (once or weekly), a month's weeks, who goes and which Wizard's Wardrobe page and setups they bring, ready or not |
+| `raids.ts` | The calendar of raids and dungeons: the trials, arenas and dungeons to pick from and the search over them, a run's days (once or weekly), a month's weeks, the character going and the Wizard's Wardrobe page it brings, ready or not |
 | `motifs.ts` | The 14 motif chapters and the pieces each covers, per-character style knowledge, the shared style key linking motifs and outfit styles |
 | `mundus.ts` | The 13 Mundus stones as of Update 51 and what each boosts, one blessing (two with Twice-Born Star), Divines strengthening it, and the game's own text for each blessing |
 | `buffs.ts` | Lasting buffs at the save (Mundus, food, drink), counted down from the save |
@@ -216,24 +216,42 @@ answer on each piece: `uid`, and `where` as `worn`, `bag`, `bank` or
   says "matched by name". Quality is left out of the match: the link is
   from the day the setup was saved, and a piece improved since is still
   the same piece.
+- **Where a missing piece is.** A piece that is not on its character
+  and not in the bank is looked for on the other characters, among the
+  gear each one's latest save listed. Snapshot 0.9.60 puts the game's
+  unique id (`GetItemUniqueId`) on every gear item in the bags, so the
+  very item is found; a save without ids is matched by name and trait
+  and marked "by name". Found on no character, it is said so: it may be
+  in a guild bank or a house chest, which are never read.
 - **Not encoded:** bag room to swap, or whether the bank is in reach.
 - The player's own bank is read; guild and house banks never are.
 
-### The raid calendar (`raids.ts`)
+### The calendar of raids and dungeons (`raids.ts`)
 
-A raid is the player's own plan (source `player`): a name, a day and time
-on the player's own clock, once or every week, a note, and the characters
-going. Each character points at one Wizard's Wardrobe page, all of its
-setups or the ones picked. A raid holds no gear of its own: builds are
-made in one place only, Wizard's Wardrobe (owner, December 2026).
+A run is the player's own plan (source `player`): what to run, a day and
+time on the player's own clock, once or every week, a note, and
+optionally the character going and the Wizard's Wardrobe page it brings.
+A run holds no gear of its own: builds are made in one place only,
+Wizard's Wardrobe (owner, December 2026).
+
+- **What to run** is picked from one list, built from the model's own
+  lists and not copied: the trials and arenas of `pithka.ts`, and every
+  group dungeon of `skill-point-dungeons.ts`, each with the abbreviation
+  `pithka.ts` gives it. The search matches the abbreviation (a leading v
+  or n for veteran or normal is let through), the start of the name, the
+  start of any word, then anywhere. A name of the player's own is kept
+  as typed; a run's kind is whatever its name is in the list.
+- **Checked only where both are linked.** With no character, or a
+  character and no page, there is nothing to check and no mark is drawn.
+- Storage keeps a list of characters and, per character, an optional
+  pick of setups; the window edits one character and the whole page.
 
 - A linked page is found again in the character's latest save by zone,
   page number and name; by its name alone when the number moved; by its
   number when it has no name. A picked setup is found by its place and
   name, then by its name.
 - A page or setup that is gone is said to be gone, never called ready.
-- A raid is ready when everyone going is. With no one assigned, or a
-  character with nothing linked, it says it cannot tell.
+- A run is ready when every character with a linked page is.
 - The module reads no clock: callers say what today is.
 
 ## Who a character is
