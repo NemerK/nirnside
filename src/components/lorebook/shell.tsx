@@ -24,7 +24,6 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { timeAgo } from "@/lib/format";
 import { toLorebookHref } from "@/lib/lorebook/links";
 import { CHARACTER_SECTIONS } from "@/lib/party/sections";
 import { PARTY_NAV, navItemVisible, type PartyIcon } from "@/components/party/areas";
@@ -34,6 +33,7 @@ import { UpdateButton } from "@/components/app-update";
 import { ResetCountdown } from "@/components/reset-countdown";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
 import { Banner, Lozenge } from "./ui";
+import { Ago } from "@/components/live-time";
 
 const ICONS: Record<PartyIcon, LucideIcon> = {
   home: Feather,
@@ -299,7 +299,7 @@ export function LorebookShell({
             <div className="flex shrink-0 items-center gap-4">
               <p className="hidden items-center gap-4 text-[13px] text-fg-subtle sm:flex">
                 {reset ? <ResetCountdown compact resetAt={reset.at} resetHourUtc={reset.hourUtc} /> : null}
-                {account ? <span title="Everything here is as of each character's last save">Last save {timeAgo(account.lastSnapshot)}</span> : null}
+                {account ? <span title="Everything here is as of each character's last save">Last save <Ago at={account.lastSnapshot} title="Everything here is as of each character's last save" /></span> : null}
               </p>
               {/* Squared, like every plate in this look. */}
               <UpdateButton className="rounded-[3px]" />

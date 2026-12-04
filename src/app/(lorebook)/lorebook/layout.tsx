@@ -9,6 +9,7 @@ import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily
 import { idleSlots } from "@/lib/game/research";
 import { presentResearch } from "@/lib/knowledge/present";
 import { readSky } from "@/lib/orrery/events";
+import { Live } from "@/components/live";
 
 // Bundled, not fetched: Nirnside has to work with no network at all.
 const body = localFont({
@@ -62,6 +63,7 @@ export default function LorebookLayout({ children }: { children: React.ReactNode
         <LorebookShell account={account} members={members} disabled={disabled} reset={reset} status={status}>
           {children}
         </LorebookShell>
+        <Live />
       </body>
     </html>
   );

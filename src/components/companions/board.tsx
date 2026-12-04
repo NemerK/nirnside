@@ -8,6 +8,7 @@ import { timeAgo } from "@/lib/format";
 import { qualityColor } from "@/lib/game/quality";
 import { COMPANION_FILTERS, companionShortName, companionTags, type CompanionProfile, type KeepsakeInput } from "@/lib/game/companions";
 import type { CompanionPageData } from "@/lib/party/companions";
+import { Ago } from "@/components/live-time";
 
 /**
  * The Companions page, written once for every look. Two halves, the way
@@ -20,7 +21,7 @@ const HEAD = "text-[15px] font-semibold text-fg";
 const NOTE = "text-[13px] text-fg-muted";
 
 function Seen({ at }: { at: number | null }) {
-  return at ? <span title={new Date(at * 1000).toLocaleString()}>{timeAgo(at)}</span> : <span className="text-fg-subtle" title="The game only reports a companion's level, skills and gear while they are summoned. Nothing has been saved with this one out yet.">Not read yet</span>;
+  return at ? <Ago at={at} /> : <span className="text-fg-subtle" title="The game only reports a companion's level, skills and gear while they are summoned. Nothing has been saved with this one out yet.">Not read yet</span>;
 }
 
 function KeepsakeLine({ keepsake }: { keepsake: KeepsakeInput | null }) {

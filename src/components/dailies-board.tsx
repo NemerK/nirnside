@@ -15,6 +15,7 @@ import { PLEDGE_GIVER_NAMES, type PledgeGiver } from "@/lib/game/pledges";
 import { sortRows, statusRank } from "@/lib/ui/column-sort";
 import type { SortState } from "@/lib/ui/column-sort";
 import { ZoneDailiesBoard } from "@/components/zone-dailies-board";
+import { useNowFrom } from "@/components/live-time";
 
 type Filter = "all" | "open" | "done";
 type BoardTab = "today" | "zones";
@@ -60,8 +61,11 @@ function DailyCellView({ cell }: { cell: DailyCell }) {
  * The riding lesson: its own timer, not the reset. An empty box is a lesson
  * waiting; a check is taken, with the hours until the next one beside it.
  */
-function RidingCellView({ cell }: { cell: DailyCell }) {
-  const hours = cell.status === "cooldown" && cell.remainingSeconds != null ? Math.ceil(cell.remainingSeconds / 3600) : null;
+function RidingCellView({ cell, drawnAt }: { cell: DailyCell; drawnAt: number }) {
+  // The hours run down by themselves from the moment the board was drawn.
+  const now = useNowFrom(drawnAt);
+  const left = cell.status === "cooldown" && cell.remainingSeconds != null ? cell.remainingSeconds - (now - drawnAt) : null;
+  const hours = left != null && left > 0 ? Math.ceil(left / 3600) : null;
   return (
     <span className="inline-flex items-center gap-1" title={cell.title}>
       <DailyCellView cell={cell} />
@@ -133,11 +137,14 @@ function PledgeHead({
 
 export function DailiesBoard({
   rows,
+  now,
   resetAt,
   todayPledges,
   resetLabel,
 }: {
   rows: PresentedCharacterDailies[];
+  /** When the rows were counted down to, Unix seconds. */
+  now: number;
   resetAt: number;
   todayPledges: Record<PledgeGiver, string>;
   resetLabel?: string;
@@ -299,7 +306,7 @@ export function DailiesBoard({
                     <DailyCellView cell={r.pledges.urgarlag} />
                   </td>
                   <td className="px-1.5 py-0.5 text-left">
-                    <RidingCellView cell={r.riding} />
+                    <RidingCellView cell={r.riding} drawnAt={now} />
                   </td>
                 </tr>
               ))}

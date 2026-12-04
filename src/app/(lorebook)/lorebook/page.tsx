@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { Countdown } from "@/components/countdown";
 import { SortableTable } from "@/components/sortable-table";
-import { DayLine, momentTone } from "@/components/lorebook/day-line";
-import { Panel, LoreHead, MomentDot, Progress, Quiet, Row, Banner, inWords } from "@/components/lorebook/ui";
+import { LiveDayLine } from "@/components/live-sky";
+import { momentTone } from "@/components/lorebook/day-line";
+import { Panel, LoreHead, MomentDot, Progress, Quiet, Row, Banner } from "@/components/lorebook/ui";
 import { classColor } from "@/lib/classes";
-import { formatNumber, timeAgo } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { gameRules, resetClock } from "@/lib/db/game-knowledge";
 import { readAccountCompanions } from "@/lib/game/companions";
 import { currentUnix } from "@/lib/game/daily-reset";
 import { readSky, type OrreryEvent } from "@/lib/orrery/events";
 import { motionCharacters, roster } from "@/lib/party/data";
 import { account, achievementsSummary, collectionsSummary, planProgress, rosterRows, treasury } from "@/lib/party/overview";
+import { Ago, Away, Until } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +30,7 @@ const HAND_ROWS = 8;
 /** How many moments past the reset "The day ahead" lists. */
 const AFTER_ROWS = 5;
 
-function Moment({ e, now, ready }: { e: OrreryEvent; now: number; ready: boolean }) {
+function Moment({ e, ready }: { e: OrreryEvent; ready: boolean }) {
   const body = (
     <>
       <MomentDot tone={momentTone(e, ready)} />
@@ -37,7 +39,7 @@ function Moment({ e, now, ready }: { e: OrreryEvent; now: number; ready: boolean
         {e.label}
       </span>
       <span className={`shrink-0 text-[14px] ${ready ? "text-ok" : "text-fg-subtle"}`}>
-        {ready ? (e.at < now - 60 ? `ready, ${timeAgo(e.at)}` : "ready") : `in ${inWords(e.at - now)}`}
+        <Until at={e.at} />
       </span>
     </>
   );
@@ -122,7 +124,7 @@ export default function LorebookOverview() {
               {sky.ready.length > 0 ? (
                 <div className="border-b border-border px-4 py-2.5">
                   {sky.ready.map((e, i) => (
-                    <Moment key={i} e={e} now={now} ready />
+                    <Moment key={i} e={e} ready />
                   ))}
                 </div>
               ) : null}
@@ -186,21 +188,21 @@ export default function LorebookOverview() {
             <Countdown to={sky.resetAt} className="font-display text-[34px] leading-none text-fg" />
             <span className="text-[14px] text-fg-subtle">until the daily reset</span>
           </p>
-          <DayLine sky={sky} />
+          <LiveDayLine sky={sky} />
           <div className="mt-3">
             {soon.map((e, i) => (
-              <Moment key={i} e={e} now={now} ready={false} />
+              <Moment key={i} e={e} ready={false} />
             ))}
           </div>
           {after.length > 0 ? (
             <div className="mt-2 border-t border-border pt-2">
               <p className="mb-0.5 text-[13px] text-fg-subtle">After the reset</p>
               {after.slice(0, AFTER_ROWS).map((e, i) => (
-                <Moment key={i} e={e} now={now} ready={false} />
+                <Moment key={i} e={e} ready={false} />
               ))}
               {after.length > AFTER_ROWS ? (
                 <p className="mt-1 text-[13px] text-fg-subtle">
-                  and {after.length - AFTER_ROWS} more; the furthest is {inWords(after[after.length - 1].at - now)} away.
+                  and {after.length - AFTER_ROWS} more; the furthest is <Away at={after[after.length - 1].at} /> away.
                 </p>
               ) : null}
             </div>
@@ -229,7 +231,11 @@ export default function LorebookOverview() {
                   r.research && r.research.idle > 0 ? `${r.research.idle} idle` : null,
                 ]
                   .filter(Boolean)
-                  .join(" · ") || `saved ${timeAgo(r.lastSeen)}`;
+                  .join(" · ") || (
+                  <>
+                    saved <Ago at={r.lastSeen} />
+                  </>
+                );
             return (
               <li key={r.id}>
                 <Link href={page(r.id)} className="lore-panel flex items-center gap-3 px-3 py-2">

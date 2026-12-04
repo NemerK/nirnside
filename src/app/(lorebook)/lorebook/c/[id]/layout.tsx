@@ -4,7 +4,8 @@ import { CharacterTabs } from "@/components/lorebook/character-tabs";
 import { Banner } from "@/components/lorebook/ui";
 import { getCharacter } from "@/lib/db/queries";
 import { classColor } from "@/lib/classes";
-import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
+import { ALLIANCE_ACCENT, formatNumber } from "@/lib/format";
+import { Ago } from "@/components/live-time";
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {
@@ -49,7 +50,7 @@ export default async function LorebookCharacterLayout({ children, params }: Layo
                     · <Moon className="h-3 w-3 text-info" aria-hidden /> Werewolf
                   </span>
                 ) : null}
-                <span className="text-fg-subtle">· {c.lastSeen != null ? `saved ${timeAgo(c.lastSeen)}` : "not saved yet"}</span>
+                <span className="text-fg-subtle">· {c.lastSeen != null ? <>saved <Ago at={c.lastSeen} /></> : "not saved yet"}</span>
               </p>
             </div>
           </div>

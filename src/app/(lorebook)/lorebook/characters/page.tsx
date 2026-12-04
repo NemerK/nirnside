@@ -4,7 +4,7 @@ import { LoreHead, Panel, Quiet, Banner, Views } from "@/components/lorebook/ui"
 import { RosterFilters } from "@/components/party/roster-filters";
 import { ProgressGrid } from "@/components/progress/progress-grid";
 import { classColor } from "@/lib/classes";
-import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
+import { ALLIANCE_ACCENT, formatNumber } from "@/lib/format";
 import { compareLines, lightSubjects, roster } from "@/lib/party/data";
 import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/overview";
 import { SortableTable } from "@/components/sortable-table";
@@ -12,6 +12,7 @@ import { listGoals } from "@/lib/db/goals";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
 import { buildLineGrid } from "@/lib/progress/grid";
+import { Ago } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
@@ -189,7 +190,7 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
                       <span className="text-fg-subtle" title="No logout with Snapshot 0.9.57 or later on this character">—</span>
                     ),
                     <span key="seen" className="text-fg-subtle">
-                      {r.lastSeen == null ? "not yet" : timeAgo(r.lastSeen)}
+                      {r.lastSeen == null ? "not yet" : <Ago at={r.lastSeen} />}
                     </span>,
                   ],
                 };

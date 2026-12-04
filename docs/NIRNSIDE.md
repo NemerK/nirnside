@@ -56,6 +56,9 @@ ESO client ──(public API)──▶ Nirnside addons ──(SavedVariables .lu
    allow.
 5. **Pages** (`src/app`, `src/components`) ask the model and the database.
    They never re-derive game rules themselves.
+6. **Open windows keep themselves current.** The importer watches the
+   file, so a logout or `/reloadui` is imported within seconds, and every
+   open window redraws from it with no reload (see "Live" in §7's table).
 
 Other addons: Nirnside Snapshot declares `## OptionalDependsOn:
 WizardsWardrobe`, so it loads after Wizard's Wardrobe and copies the
@@ -123,7 +126,9 @@ These come from the owner and apply to every change.
    parsers (`parsePieceType`, `canonicalTrait`, `styleKey`, …).
 6. **Every fact is "as of the last save".** Count timers down from the save
    (`countDown`). Treat dailies as unknown once a reset has passed. Show
-   when data was saved.
+   when data was saved. On screen, time never stands still: a label that
+   counts time is one of the live ones (`Ago`, `TimeLeft`, `Until`,
+   `Countdown`), never a string the server formatted once.
 7. **Plans aren't state.** Wizard's Wardrobe setups, targets and builds are
    intentions. Compare them with the game's state (`readSetup`); never
    show them as what the character is wearing.
@@ -408,6 +413,7 @@ Write these once; a new look lays them out.
 | Collectibles (a Collections tab in Party, Orrery and Lorebook, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
 | The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery and Lorebook show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail | `src/components/app-update.tsx`, `src/app/update.css` |
+| **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |
 | The row-and-column crosshair on grids | `src/components/crosshair.tsx`, `src/app/crosshair.css` |

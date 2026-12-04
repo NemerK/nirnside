@@ -18,9 +18,13 @@ const R_DAY = 186;
 const R_BODIES = 140;
 const DAY = 86_400;
 
+// Rounded: the dial is drawn on the server and again in the browser (it runs
+// live), and the two do not agree on the last digit of a sine.
+const round = (n: number) => Math.round(n * 100) / 100;
+
 function point(turn: number, r: number): [number, number] {
   const a = turn * Math.PI * 2 - Math.PI / 2;
-  return [C + r * Math.cos(a), C + r * Math.sin(a)];
+  return [round(C + r * Math.cos(a)), round(C + r * Math.sin(a))];
 }
 
 function arcPath(from: number, to: number, r: number): string {

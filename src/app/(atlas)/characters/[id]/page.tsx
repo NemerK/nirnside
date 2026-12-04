@@ -37,9 +37,10 @@ import { SetCatalogProvider } from "@/components/set-hover";
 import { SkillCatalogProvider } from "@/components/skill-hover";
 import { goalAppliesTo, toGoalSubject } from "@/lib/goals/progress";
 import { buildGoalIndexes, characterGoalRows } from "@/lib/planner/data";
-import { ALLIANCE_ACCENT, formatGold, formatNumber, timeAgo } from "@/lib/format";
+import { ALLIANCE_ACCENT, formatGold, formatNumber } from "@/lib/format";
 import { formatResearchRemaining, presentMotifs, presentRecipeLists, presentResearch } from "@/lib/knowledge/present";
 import type { AbilityPlan, LineSkillView } from "@/lib/planner/line-plan";
+import { Ago } from "@/components/live-time";
 
 function skillLineHref(name: string, className?: string | null): string | null {
   try {
@@ -264,7 +265,7 @@ export default async function CharacterPage({ params, searchParams }: PageProps<
               <h1 className="text-lg font-semibold tracking-tight text-fg">{c.name}</h1>
               <p className="text-sm text-fg-muted">
                 {c.race} {c.class} · <span style={{ color: accent }}>{c.alliance}</span>
-                {c.lastSeen ? <span className="text-fg-subtle"> · {timeAgo(c.lastSeen)}</span> : null}
+                {c.lastSeen ? <span className="text-fg-subtle"> · <Ago at={c.lastSeen} /></span> : null}
               </p>
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

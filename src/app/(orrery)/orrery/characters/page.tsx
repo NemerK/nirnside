@@ -5,7 +5,7 @@ import { RosterFilters } from "@/components/party/roster-filters";
 import { ProgressGrid } from "@/components/progress/progress-grid";
 import { GameIcon } from "@/components/game-icon";
 import { classColor, classIcon } from "@/lib/classes";
-import { ALLIANCE_ACCENT, formatNumber, timeAgo } from "@/lib/format";
+import { ALLIANCE_ACCENT, formatNumber } from "@/lib/format";
 import { compareLines, lightSubjects, roster } from "@/lib/party/data";
 import { account, rosterRows } from "@/lib/party/overview";
 import { getChampionAllocations } from "@/lib/db/queries";
@@ -14,6 +14,7 @@ import { listAssignments, listRoles } from "@/lib/db/roles";
 import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
 import { buildLineGrid } from "@/lib/progress/grid";
 import { constellationColor } from "@/lib/ui/game-colors";
+import { Ago } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
@@ -158,7 +159,7 @@ export default async function OrreryRoster({ searchParams }: PageProps<"/orrery/
                     </div>
                     <div>
                       <dt className="text-fg-subtle">Saved</dt>
-                      <dd className="text-fg">{known ? timeAgo(c.lastSeen) : "not yet"}</dd>
+                      <dd className="text-fg">{known ? <Ago at={c.lastSeen} /> : "not yet"}</dd>
                     </div>
                   </dl>
                 </Link>

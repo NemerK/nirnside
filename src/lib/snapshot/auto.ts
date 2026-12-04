@@ -15,6 +15,7 @@ import {
 } from "./locate";
 import { importSnapshot } from "../db/import";
 import { getDb, getMeta, setMeta } from "../db";
+import { bumpLive } from "../db/live";
 import { isBundledSampleAccount } from "./load";
 import { loadReferenceCatalog, loadCatalogFromLua } from "../catalog/load";
 import { installAddons } from "../setup/install-addons";
@@ -144,6 +145,8 @@ function doImport(src: SnapshotSource, reason: string) {
     if (!isSampleSource(src) && !isBundledSampleAccount(snap.displayName)) {
       rememberLiveSource(src);
     }
+    // Open windows redraw themselves from the new save.
+    bumpLive(`import:${reason}`);
     console.log(
       `[nirnside] (${reason}) imported ${snap.displayName} from ${src.label} — ` +
         `${result.characters} chars, ${result.items} items, ${result.sets} sets`,
@@ -151,6 +154,7 @@ function doImport(src: SnapshotSource, reason: string) {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     setMeta("dataSource", { kind: src.kind, path: src.path, label: src.label, at: Date.now(), ok: false, error: message });
+    bumpLive(`import-failed:${reason}`);
     console.error(`[nirnside] import failed for ${src.path}: ${message}`);
   }
 }
@@ -218,6 +222,7 @@ function catalogCandidates(): string[] {
 function applyCatalogFile(catalogPath: string, reason: string) {
   try {
     loadCatalogFromLua(catalogPath);
+    bumpLive(`catalog:${reason}`);
     console.log(`[nirnside] catalog: applied in-game dump from ${catalogPath} (${reason})`);
   } catch (err) {
     console.error(`[nirnside] in-game catalog import failed: ${err instanceof Error ? err.message : err}`);
@@ -413,6 +418,7 @@ export function clearAccountData(): void {
     const db = getDb();
     db.exec("DELETE FROM characters; DELETE FROM items; DELETE FROM stickerbook; DELETE FROM achievements;");
     db.prepare("DELETE FROM meta WHERE key IN ('account','dataSource')").run();
+    bumpLive("cleared");
   } catch (err) {
     console.error(`[nirnside] clear failed: ${err instanceof Error ? err.message : err}`);
   }

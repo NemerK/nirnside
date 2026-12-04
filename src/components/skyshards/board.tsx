@@ -6,8 +6,8 @@ import { TABLE } from "@/components/companions/table-style";
 import type { SkillPointSource } from "@/lib/game/skill-points";
 import type { SkyshardPageData } from "@/lib/party/skyshards";
 import { haveState } from "@/lib/ui/have";
-import { timeAgo } from "@/lib/format";
 import { PANEL, skillPointsHref } from "./parts";
+import { Ago } from "@/components/live-time";
 
 const ROSTER_FILTERS = [
   { id: "left", label: "Skyshards left" },
@@ -83,7 +83,7 @@ export function SkyshardBoard({ data }: { data: SkyshardPageData }) {
                 figure("q", "quests", quests),
                 figure("g", "group", group),
                 figure("p", "public", open),
-                <span key="l">{row.lastSeen ? timeAgo(row.lastSeen) : "–"}</span>,
+                <span key="l">{row.lastSeen ? <Ago at={row.lastSeen} /> : "–"}</span>,
               ],
             };
           })}
