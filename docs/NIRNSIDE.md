@@ -60,7 +60,9 @@ ESO client ──(public API)──▶ Nirnside addons ──(SavedVariables .lu
 Other addons: Nirnside Snapshot declares `## OptionalDependsOn:
 WizardsWardrobe`, so it loads after Wizard's Wardrobe and copies the
 setups the player has open. Those are **another addon's record of the
-player's plans**, not the game's state (see §4).
+player's plans**, not the game's state (see §4). For each piece of a
+setup it also saves whether that very item is on the character, in the
+bank or neither, found by the unique id Wizard's Wardrobe keeps.
 
 ---
 
@@ -74,7 +76,7 @@ it). Tables fall into three groups:
 | **The account** (replaced by each scan) | `characters`, `items`, `stickerbook`, `achievements`, `meta['account']` | Deleted and rewritten in one transaction, so no stale rows survive |
 | **What Nirnside has learned** | `catalog` (game catalog), `completed_achievements`, `character_completed_achievements` | Merged: better sources win, gaps fill in, nothing is forgotten |
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
-| **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, …) | Never touched by an import |
+| **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, …) | Never touched by an import |
 
 Schema changes go in `src/lib/db/index.ts` (`migrate`). Write them as
 idempotent `CREATE … IF NOT EXISTS`, plus a guarded column or table
@@ -157,7 +159,8 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Dailies | `daily-reset.ts`, `pledges.ts`, `pledge-objectives.ts`, `world-bosses.ts`, `zone-dailies.ts`, `writs.ts`, `riding.ts` | The reset clock, pledges, world bosses, zone dailies, crafting writs, riding lessons |
 | Account | `currencies.ts`, `pithka.ts`, `mythics.ts`, `outfits.ts`, `transmute.ts` | Wallet, content achievements, mythics, outfit styles filed as the game's outfit window files them, crystal costs |
 | Game rules | `rules.ts` | The game's caps, timers and costs from the save; reference values only until a save carries them |
-| Addons | `addons.ts`, `setups.ts` | What addons are, sources and freshness, Wizard's Wardrobe setups |
+| Addons | `addons.ts`, `setups.ts`, `setup-ready.ts` | What addons are, sources and freshness, Wizard's Wardrobe setups, and whether a setup's gear is on the character |
+| Raids | `raids.ts` | The raid calendar: when a raid falls, who goes, the Wizard's Wardrobe page and setups each brings, ready or not |
 | Everything at once | `understand.ts` | `readCharacter(c, classLines(), abilityLines())` |
 | The item index | `item-index.ts`, `db/game-items.ts` | Every item the account holds, by item id, in its place; set profiles |
 | Catalog lookups | `db/game-knowledge.ts` | Class → lines; ability → line |
@@ -358,7 +361,7 @@ small night landscapes built from plain silhouettes, one for each part of
 the app (`sceneFor` maps an address to its scene: two moons over the
 mountains, a camp for Companions, a manor for houses and collections, a
 summit for Achievements, a road at dawn for Dailies, standards for the
-roster, a forge for Craft, a tower for the Library, a star chart for
+roster and for raids, a forge for Craft, a tower for the Library, a star chart for
 planning, a hoard for the inventory).
 
 - **It never takes room or clicks.** A scene stands behind a page's
@@ -398,6 +401,7 @@ Write these once; a new look lays them out.
 | "Do I have it?": states, tallies, groups and filters (`lib/ui/have.ts`), the mark and the count (`HaveMark`, `HaveCount`), and the Library's reads (`librarySets`, `librarySkillLines`, `libraryTallies`) | `src/components/have.tsx`, `src/lib/party/library.ts`, `src/components/library/` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | Skill points: the overview (one row a character: earned, skyshards, quests, dungeons; `board.tsx`, one page re-exported by every look) and one character's own pages (`character.tsx`: the ledger of sources down the side, then skyshards, quests, group or public dungeons). The character's pages are the "Skill points" section of a character in Party, Orrery and Lorebook and `/skill-points/[id]` in Atlas. Every roster shows skyshards absorbed (`skyshardTallies`) | `src/components/skyshards/`, `src/lib/party/skyshards.ts`, `src/app/(atlas)/skill-points`, `src/app/(party)/party/c/[id]/[module]` |
+| The raid calendar (`calendar.tsx`: what is next, the month, every raid as a table) and a raid's own page (`editor.tsx`: when, who goes, the linked Wizard's Wardrobe page and setups, each piece and where it is). One page each, re-exported by every look. Builds are made in Wizard's Wardrobe only (owner, December 2026): a raid links setups and holds no gear. Ready or not is the tick box (`ReadyMark`) | `src/components/raids/`, `src/lib/party/raids.ts`, `src/lib/db/raids.ts`, `src/app/(atlas)/raids`, `src/app/api/raids` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery and Lorebook, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |

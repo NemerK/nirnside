@@ -9,6 +9,7 @@ import {
   BookOpen,
   CalendarDays,
   Handshake,
+  CalendarClock,
   Diamond,
   Gem,
   FolderCog,
@@ -44,6 +45,7 @@ const ICONS: Record<string, LucideIcon> = {
   knowledge: BookOpen,
   encyclopedia: Library,
   planner: ListChecks,
+  raids: CalendarClock,
   setup: FolderCog,
 };
 

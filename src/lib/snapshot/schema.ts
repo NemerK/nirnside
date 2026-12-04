@@ -719,6 +719,15 @@ export const WardrobeGearPiece = z.object({
   trait: z.string().nullable().default(null),
   quality: ItemQuality.nullable().optional(),
   mythic: z.boolean().default(false),
+  /**
+   * Where the piece was when the character saved, found by the unique id
+   * Wizard's Wardrobe keeps for it: worn, in the character's bag, in the
+   * bank, or none of those (on another character, or gone). Addon 0.9.59+;
+   * absent on older saves.
+   */
+  where: z.enum(["worn", "bag", "bank", "elsewhere"]).optional().catch(undefined),
+  /** The item's unique id, as Wizard's Wardrobe keeps it. Addon 0.9.59+. */
+  uid: z.string().optional().catch(undefined),
 });
 
 export const WardrobeSkill = z.object({

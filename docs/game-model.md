@@ -21,6 +21,8 @@ The model lives in `src/lib/game/`:
 | `weapon-lines.ts` | The six weapon lines and what each needs on the bar (two one-handers make Dual Wield, one plus a shield One Hand and Shield, a lone one-hander nothing), staff elements, per-weapon passives, armor lines |
 | `addons.ts` | What an ESO addon is, how its saved data reaches Nirnside, the addons Nirnside works with, where each fact comes from and how fresh it is |
 | `setups.ts` | A Wizard's Wardrobe setup read against the model: each bar's weapon line, skills a bar can't use, planned vs worn gear |
+| `setup-ready.ts` | Whether a setup's gear is on the character: each piece worn, in the bag, in the bank or not on the character, found by the game's unique id (by name and trait on older saves) |
+| `raids.ts` | The raid calendar: a raid's days (once or weekly), a month's weeks, who goes and which Wizard's Wardrobe page and setups they bring, ready or not |
 | `motifs.ts` | The 14 motif chapters and the pieces each covers, per-character style knowledge, the shared style key linking motifs and outfit styles |
 | `mundus.ts` | The 13 Mundus stones as of Update 51 and what each boosts, one blessing (two with Twice-Born Star), Divines strengthening it, and the game's own text for each blessing |
 | `buffs.ts` | Lasting buffs at the save (Mundus, food, drink), counted down from the save |
@@ -187,6 +189,52 @@ the game (`readSetup`):
 
 Each fact carries a source (`FactSource`). In order of trust for "how the
 game is": game, catalog, addon, player, reference.
+
+### Is a setup's gear on the character? (`setup-ready.ts`)
+
+Wizard's Wardrobe saves each piece of a setup as the item's link and its
+unique id (`Id64ToString(GetItemUniqueId(BAG_WORN, slot))`, `WW.SaveGear`)
+and finds the piece again by that id before it equips a setup
+(`WW.GetItemLocation` over the worn and backpack bags, `WWB.ScanBank` over
+the bank and the subscriber bank). Source: the addon's own code,
+github.com/nicokimmel/wizardswardrobe at 6dc18bd (29 January 2026).
+
+Nirnside Snapshot 0.9.59 does the same lookup at logout and saves the
+answer on each piece: `uid`, and `where` as `worn`, `bag`, `bank` or
+`elsewhere` (on another character, or gone).
+
+- **Ready** means every piece of every linked setup is worn or in the bag.
+  A piece in the bank is reported as in the bank, and the setup as not
+  ready: Wizard's Wardrobe withdraws only at a bank.
+- **Only for setups the character can wear.** When Wizard's Wardrobe is
+  showing another character's setups, no place is saved for them. If the
+  ids cannot be read at all, no place is saved either, so nothing is
+  called missing by mistake.
+- **Older saves** carry no `where`. Each piece is then looked for among
+  the items the same save listed, by name and trait, one held item to one
+  piece. That finds an item like it, not that very item, and the page
+  says "matched by name". Quality is left out of the match: the link is
+  from the day the setup was saved, and a piece improved since is still
+  the same piece.
+- **Not encoded:** bag room to swap, or whether the bank is in reach.
+- The player's own bank is read; guild and house banks never are.
+
+### The raid calendar (`raids.ts`)
+
+A raid is the player's own plan (source `player`): a name, a day and time
+on the player's own clock, once or every week, a note, and the characters
+going. Each character points at one Wizard's Wardrobe page, all of its
+setups or the ones picked. A raid holds no gear of its own: builds are
+made in one place only, Wizard's Wardrobe (owner, December 2026).
+
+- A linked page is found again in the character's latest save by zone,
+  page number and name; by its name alone when the number moved; by its
+  number when it has no name. A picked setup is found by its place and
+  name, then by its name.
+- A page or setup that is gone is said to be gone, never called ready.
+- A raid is ready when everyone going is. With no one assigned, or a
+  character with nothing linked, it says it cannot tell.
+- The module reads no clock: callers say what today is.
 
 ## Who a character is
 

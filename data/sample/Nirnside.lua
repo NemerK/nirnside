@@ -555,10 +555,10 @@ NirnsideData =
                                                     ["name"] = "Trash",
                                                     ["gear"] =
                                                     {
-                                                        { ["slot"] = "Head", ["name"] = "Nazaray Helm", ["setName"] = "Nazaray", ["trait"] = "Sturdy", ["quality"] = "legendary", ["icon"] = "/esoui/art/icons/gear_undglitteringgoad_head_a.dds" },
-                                                        { ["slot"] = "Chest", ["name"] = "Pearlescent Ward Robe", ["setName"] = "Pearlescent Ward", ["trait"] = "Sturdy", ["quality"] = "legendary" },
-                                                        { ["slot"] = "Main Hand", ["name"] = "Lucent Echoes Sword", ["setName"] = "Lucent Echoes", ["trait"] = "Infused", ["quality"] = "legendary" },
-                                                        { ["slot"] = "Ring", ["name"] = "Ring of the Pale Order", ["setName"] = "Pale Order", ["trait"] = "Healthy", ["quality"] = "legendary", ["mythic"] = true },
+                                                        { ["slot"] = "Head", ["name"] = "Nazaray Helm", ["setName"] = "Nazaray", ["trait"] = "Sturdy", ["quality"] = "legendary", ["icon"] = "/esoui/art/icons/gear_undglitteringgoad_head_a.dds", ["uid"] = "4611686018500000101", ["where"] = "worn" },
+                                                        { ["slot"] = "Chest", ["name"] = "Pearlescent Ward Robe", ["setName"] = "Pearlescent Ward", ["trait"] = "Sturdy", ["quality"] = "legendary", ["uid"] = "4611686018500000102", ["where"] = "worn" },
+                                                        { ["slot"] = "Main Hand", ["name"] = "Lucent Echoes Sword", ["setName"] = "Lucent Echoes", ["trait"] = "Infused", ["quality"] = "legendary", ["uid"] = "4611686018500000103", ["where"] = "bag" },
+                                                        { ["slot"] = "Ring", ["name"] = "Ring of the Pale Order", ["setName"] = "Pale Order", ["trait"] = "Healthy", ["quality"] = "legendary", ["mythic"] = true, ["uid"] = "4611686018500000104", ["where"] = "worn" },
                                                     },
                                                     ["bars"] =
                                                     {
@@ -572,8 +572,8 @@ NirnsideData =
                                                     ["name"] = "Boss",
                                                     ["gear"] =
                                                     {
-                                                        { ["slot"] = "Head", ["name"] = "Archdruid Devyric Helm", ["setName"] = "Archdruid Devyric", ["trait"] = "Sturdy", ["quality"] = "legendary" },
-                                                        { ["slot"] = "Chest", ["name"] = "Turning Tide Cuirass", ["setName"] = "Turning Tide", ["trait"] = "Reinforced", ["quality"] = "legendary" },
+                                                        { ["slot"] = "Head", ["name"] = "Archdruid Devyric Helm", ["setName"] = "Archdruid Devyric", ["trait"] = "Sturdy", ["quality"] = "legendary", ["uid"] = "4611686018500000105", ["where"] = "bank" },
+                                                        { ["slot"] = "Chest", ["name"] = "Turning Tide Cuirass", ["setName"] = "Turning Tide", ["trait"] = "Reinforced", ["quality"] = "legendary", ["uid"] = "4611686018500000106", ["where"] = "elsewhere" },
                                                     },
                                                     ["bars"] =
                                                     {
