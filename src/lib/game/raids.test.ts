@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeSetupGear } from "./setup-ready";
-import { addDays, addMonths, dayDistance, findPage, isDay, isTime, monthWeeks, nextRaidDay, normalizeRaid, raidDays, raidState, readSeat, weekday, type CharacterOption, type PageOption, type RaidSeat } from "./raids";
+import { ACTIVITIES, activityOf, addDays, addMonths, dayDistance, findPage, raidKind, searchActivities, isDay, isTime, monthWeeks, nextRaidDay, normalizeRaid, raidDays, raidState, readSeat, weekday, type CharacterOption, type PageOption, type RaidSeat } from "./raids";
 
 test("days: real dates only, and plain arithmetic across months and leap years", () => {
   assert.ok(isDay("2026-12-04"));
@@ -44,8 +44,8 @@ test("a raid falls once, or every week from its first day on", () => {
 });
 
 test("what the player typed is tidied, and refused in words when it cannot be a raid", () => {
-  assert.deepEqual(normalizeRaid({ title: "  ", day: "2026-12-10", time: "20:00" }), { error: "Give the raid a name." });
-  assert.deepEqual(normalizeRaid({ title: "vCR", day: "soon", time: "20:00" }), { error: "Pick the raid's day." });
+  assert.deepEqual(normalizeRaid({ title: "  ", day: "2026-12-10", time: "20:00" }), { error: "Pick what to run." });
+  assert.deepEqual(normalizeRaid({ title: "vCR", day: "soon", time: "20:00" }), { error: "Pick the day." });
   const ok = normalizeRaid({
     title: "  vCR+3   prog ",
     day: "2026-12-10",
@@ -114,12 +114,43 @@ test("a page is found again by its name when its number moved, and seats say wha
   assert.equal(readSeat(seat({ zone: "CR" }), [tank]).problem, "page-gone");
 });
 
-test("a raid is ready only when everyone going is", () => {
+test("a run is checked only where a character and a page are both linked", () => {
   const ready = readSeat(seat({ setups: [{ index: 0, name: "Trash" }] }), [tank]);
   const not = readSeat(seat({}), [tank]);
   const unlinked = readSeat(seat({ zone: null }), [tank]);
-  assert.equal(raidState([]), "empty");
+  const noSetups = readSeat(seat({ characterId: "2", zone: null }), [tank, bare]);
+  const pageGone = readSeat(seat({ zone: "CR" }), [tank]);
+  assert.equal(raidState([]), "empty", "no character: nothing to check");
+  assert.equal(raidState([unlinked]), "empty", "a character with no page: nothing to check");
+  assert.equal(raidState([noSetups]), "empty");
   assert.equal(raidState([ready]), "ready");
-  assert.equal(raidState([ready, unlinked]), "unknown");
+  assert.equal(raidState([ready, unlinked]), "ready");
+  assert.equal(raidState([pageGone]), "unknown", "a linked page that is gone cannot be called ready");
   assert.equal(raidState([ready, unlinked, not]), "not-ready");
+});
+
+test("the list to pick from is the model's own trials, arenas and dungeons", () => {
+  const count = (kind: string) => ACTIVITIES.filter((a) => a.kind === kind).length;
+  assert.deepEqual([count("trial"), count("arena"), count("dungeon")], [15, 4, 58]);
+  assert.equal(new Set(ACTIVITIES.map((a) => a.name)).size, ACTIVITIES.length, "no name twice");
+  assert.ok(ACTIVITIES.every((a) => a.short), "each has its abbreviation");
+  assert.equal(activityOf("sanity's edge")?.kind, "trial");
+  assert.equal(activityOf("Fungal Grotto II")?.short, "FG2");
+  assert.equal(raidKind("Guild night"), "other");
+});
+
+test("search finds by abbreviation, by the start of the name or of a word, then anywhere", () => {
+  const names = (q: string) => searchActivities(q).map((a) => a.name);
+  assert.equal(names("")[0], ACTIVITIES[0].name);
+  assert.equal(names("").length, ACTIVITIES.length);
+  assert.equal(names("cr")[0], "Cloudrest", "the abbreviation comes before names that start with it");
+  assert.ok(names("cr").includes("Crypt of Hearts I"));
+  assert.equal(names("vss")[0], "Sunspire", "a leading v for veteran is let through");
+  assert.equal(names("nKA")[0], "Kyne's Aegis");
+  assert.deepEqual(names("fg1"), ["Fungal Grotto I"]);
+  assert.deepEqual(names("kynes"), ["Kyne's Aegis"], "an apostrophe does not matter");
+  assert.deepEqual(names("fungal g"), ["Fungal Grotto I", "Fungal Grotto II"]);
+  assert.deepEqual(names("hearts"), ["Crypt of Hearts I", "Crypt of Hearts II"]);
+  assert.ok(names("arena").includes("Maelstrom Arena") && names("arena").includes("Dragonstar Arena"));
+  assert.deepEqual(names("zzz"), []);
 });

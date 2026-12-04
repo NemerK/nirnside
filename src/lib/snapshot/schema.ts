@@ -146,6 +146,11 @@ export const Item = z.object({
   /** The finer kind (SPECIALIZED_ITEMTYPE_*) and its label. Addon 0.9.43+. */
   specializedType: z.number().int().nonnegative().nullable().optional(),
   specializedTypeLabel: z.string().nullable().optional(),
+  /**
+   * The game's unique id for this very item (gear only), as a string: an
+   * id64 does not fit a number. Addon 0.9.60+; absent on older saves.
+   */
+  uid: z.string().nullable().optional().catch(undefined),
 });
 export type Item = z.infer<typeof Item>;
 

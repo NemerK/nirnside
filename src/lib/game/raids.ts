@@ -1,9 +1,10 @@
-import { PITHKA_ARENAS, PITHKA_TRIALS } from "./pithka";
+import { PITHKA_ARENAS, PITHKA_BASE_DUNGEONS, PITHKA_TRIALS, PITHKA_TRIFECTA_DUNGEONS } from "./pithka";
+import { GROUP_DUNGEONS } from "./skill-point-dungeons";
 import { readReadiness, type PlacedPiece, type Readiness, type ReadyState } from "./setup-ready";
 
 /**
- * The raid calendar: nights the player plans to raid, who goes, and which
- * Wizard's Wardrobe setups each character brings.
+ * The calendar of raids and dungeons: what the player plans to run and
+ * when, which character goes, and which Wizard's Wardrobe page it brings.
  *
  * Everything here is the player's own plan (source `player`), kept in
  * Nirnside and never touched by an import. The one thing read from the
@@ -44,8 +45,80 @@ export interface Raid extends RaidPlan {
 
 export const RAID_LIMITS = { title: 80, note: 600, seats: 24 } as const;
 
-/** Names offered when titling a raid: the trials and group arenas, from the one list of them. */
-export const RAID_TITLE_HINTS: string[] = [...PITHKA_TRIALS.map((t) => t.name), ...PITHKA_ARENAS.filter((a) => a.abbv === "DSA" || a.abbv === "BRP").map((a) => a.name)];
+/* ───────────────────────── what can be run ───────────────────────── */
+
+export type ActivityKind = "trial" | "arena" | "dungeon";
+
+export interface Activity {
+  name: string;
+  kind: ActivityKind;
+  /** The abbreviation players use (CR, vSS without its v, FG1). */
+  short: string | null;
+}
+
+export const ACTIVITY_KIND_LABEL: Record<ActivityKind | "other", string> = { trial: "Trial", arena: "Arena", dungeon: "Dungeon", other: "Other" };
+
+const DUNGEON_SHORT = new Map([...PITHKA_TRIFECTA_DUNGEONS, ...PITHKA_BASE_DUNGEONS].map((d) => [d.name, d.abbv]));
+
+/**
+ * Everything the calendar offers to run, from the model's own lists (no
+ * copy of them here): the trials and arenas as the content-achievement
+ * model lists them (`pithka.ts`), and every group dungeon as the skill
+ * point model does (`skill-point-dungeons.ts`), each with the
+ * abbreviation `pithka.ts` gives it.
+ */
+export const ACTIVITIES: Activity[] = [
+  ...PITHKA_TRIALS.map((t): Activity => ({ name: t.name, kind: "trial", short: t.abbv })),
+  ...PITHKA_ARENAS.map((a): Activity => ({ name: a.name, kind: "arena", short: a.abbv })),
+  ...GROUP_DUNGEONS.map((d): Activity => ({ name: d[0], kind: "dungeon", short: DUNGEON_SHORT.get(d[0]) ?? null })),
+];
+
+function plain(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** The activity a raid's name is, when it is one from the list. */
+export function activityOf(title: string): Activity | null {
+  const want = plain(title);
+  return want ? (ACTIVITIES.find((a) => plain(a.name) === want) ?? null) : null;
+}
+
+export function raidKind(title: string): ActivityKind | "other" {
+  return activityOf(title)?.kind ?? "other";
+}
+
+/**
+ * Search the list as a player types: by abbreviation ("cr", "vss", "fg1":
+ * a leading v or n for veteran or normal is let through), by the start of
+ * the name, by the start of any of its words, then anywhere in it. The
+ * best matches first; the list's own order inside each rank. An empty
+ * search is the whole list.
+ */
+export function searchActivities(query: string): Activity[] {
+  const q = plain(query);
+  if (!q) return ACTIVITIES;
+  const tight = q.replace(/ /g, "");
+  const tokens = q.split(" ");
+  const rank = (a: Activity): number | null => {
+    const short = a.short?.toLowerCase() ?? "";
+    const name = plain(a.name);
+    const words = name.split(" ");
+    if (short && (short === tight || (/^[vn]/.test(tight) && short === tight.slice(1)))) return 0;
+    if (name.startsWith(q)) return 1;
+    if (short && short.startsWith(tight)) return 2;
+    if (tokens.every((t) => words.some((w) => w.startsWith(t)))) return 3;
+    if (name.includes(q)) return 4;
+    return null;
+  };
+  return ACTIVITIES.map((a, i) => ({ a, i, r: rank(a) }))
+    .filter((x): x is { a: Activity; i: number; r: number } => x.r != null)
+    .sort((x, y) => x.r - y.r || x.i - y.i)
+    .map((x) => x.a);
+}
 
 /* ───────────────────────── days ───────────────────────── */
 
@@ -170,9 +243,9 @@ export function normalizeRaid(value: unknown): { plan: RaidPlan } | { error: str
   if (!value || typeof value !== "object") return { error: "Nothing to save." };
   const v = value as Record<string, unknown>;
   const title = clean(v.title, RAID_LIMITS.title);
-  if (!title) return { error: "Give the raid a name." };
-  if (!isDay(v.day)) return { error: "Pick the raid's day." };
-  if (!isTime(v.time)) return { error: "Pick the raid's time." };
+  if (!title) return { error: "Pick what to run." };
+  if (!isDay(v.day)) return { error: "Pick the day." };
+  if (!isTime(v.time)) return { error: "Pick the time." };
   const note = typeof v.note === "string" ? v.note.trim().slice(0, RAID_LIMITS.note) : "";
   const seats = (Array.isArray(v.seats) ? v.seats : []).map(seat).filter((s): s is RaidSeat => s != null).slice(0, RAID_LIMITS.seats);
   return { plan: { title, day: v.day, time: v.time, repeat: v.repeat === "weekly" ? "weekly" : "none", note, seats } };
@@ -263,10 +336,14 @@ export function readSeat(seat: RaidSeat, characters: CharacterOption[]): SeatRea
   return { seat, character, page, setups, lost, problem: null, readiness };
 }
 
-/** A raid is ready when everyone going is. */
+/**
+ * A run is checked only where a character and a Wizard's Wardrobe page
+ * are both linked: ready when every such character is, "empty" (nothing
+ * to check, so no mark) when none is linked.
+ */
 export function raidState(seats: SeatReading[]): ReadyState {
-  if (seats.length === 0) return "empty";
-  const states = seats.map((s) => (s.problem ? "unknown" : s.readiness.state === "empty" ? "unknown" : s.readiness.state));
+  const states = seats.filter((s) => s.problem !== "not-linked" && s.problem !== "no-setups").map((s) => (s.problem ? "unknown" : s.readiness.state === "empty" ? "unknown" : s.readiness.state));
+  if (states.length === 0) return "empty";
   if (states.includes("not-ready")) return "not-ready";
   if (states.includes("unknown")) return "unknown";
   return "ready";
@@ -276,5 +353,5 @@ export const READY_LABEL: Record<ReadyState, string> = {
   ready: "Ready",
   "not-ready": "Not ready",
   unknown: "Can't tell yet",
-  empty: "No one assigned",
+  empty: "Nothing to check",
 };

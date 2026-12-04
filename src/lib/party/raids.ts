@@ -7,7 +7,7 @@
 import { getDb } from "../db";
 import { getRaid, listRaids } from "../db/raids";
 import { localNow, nextRaidDay, raidState, readSeat, type CharacterOption, type Day, type PageOption, type Raid, type SeatReading } from "../game/raids";
-import { placeSetupGear, type HeldGear, type ReadyState } from "../game/setup-ready";
+import { placeSetupGear, type HeldGear, type OtherGear, type ReadyState } from "../game/setup-ready";
 import type { Wardrobe } from "../snapshot/schema";
 import { visibleWardrobePages, wardrobePageTitle } from "../wardrobe/pages";
 import { roster } from "./data";
@@ -37,51 +37,55 @@ function wardrobes(): Map<string, Wardrobe | null> {
   );
 }
 
+type Carried = OtherGear & { ownerId: string | null };
+
 /**
- * What each character carries and what is in the bank, for saves from
- * before the addon said where a setup's piece is (see setup-ready.ts).
- * Only gear is read: an item with a slot to wear it in.
+ * The gear each character carries and the gear in the bank, as the saves
+ * list it: to place a setup's piece on saves from before the addon said
+ * where it is, and to say which other character has a piece that is
+ * elsewhere (see setup-ready.ts). Only gear is read: an item with a slot
+ * to wear it in.
  */
-function heldGear(): { byCharacter: Map<string, HeldGear[]>; byName: Map<string, HeldGear[]>; bank: HeldGear[] } {
+function heldGear(): { carried: Carried[]; bank: HeldGear[] } {
   const rows = safe(
     () =>
       getDb()
         .prepare(
-          `SELECT name, trait, location, ownerCharacter, json_extract(json, '$.ownerCharacterId') AS ownerId
+          `SELECT name, trait, location, ownerCharacter, json_extract(json, '$.ownerCharacterId') AS ownerId, json_extract(json, '$.uid') AS uid
            FROM items
            WHERE location IN ('worn', 'backpack', 'bank', 'subscriberBank') AND equipSlot IS NOT NULL AND equipSlot <> ''`,
         )
-        .all() as { name: string; trait: string | null; location: string; ownerCharacter: string | null; ownerId: string | null }[],
+        .all() as { name: string; trait: string | null; location: string; ownerCharacter: string | null; ownerId: string | null; uid: string | null }[],
     [],
   );
-  const byCharacter = new Map<string, HeldGear[]>();
-  const byName = new Map<string, HeldGear[]>();
+  const carried: Carried[] = [];
   const bank: HeldGear[] = [];
-  const push = (map: Map<string, HeldGear[]>, key: string, item: HeldGear) => map.set(key, [...(map.get(key) ?? []), item]);
   for (const r of rows) {
-    if (r.location === "bank" || r.location === "subscriberBank") bank.push({ name: r.name, trait: r.trait, place: "bank" });
-    else {
-      const item: HeldGear = { name: r.name, trait: r.trait, place: r.location === "worn" ? "worn" : "bag" };
-      if (r.ownerId) push(byCharacter, r.ownerId, item);
-      else if (r.ownerCharacter) push(byName, r.ownerCharacter, item);
-    }
+    if (r.location === "bank" || r.location === "subscriberBank") bank.push({ name: r.name, trait: r.trait, place: "bank", uid: r.uid });
+    else if (r.ownerId || r.ownerCharacter) carried.push({ owner: r.ownerCharacter ?? "", ownerId: r.ownerId, name: r.name, trait: r.trait, place: r.location === "worn" ? "worn" : "bag", uid: r.uid });
   }
-  return { byCharacter, byName, bank };
+  return { carried, bank };
 }
 
 /** Every character with the Wizard's Wardrobe pages a raid can point at. */
 export function raidCharacters(): CharacterOption[] {
   const byId = wardrobes();
   const held = heldGear();
-  return roster().map((c) => {
+  const live = roster();
+  const liveIds = new Set(live.map((c) => c.id));
+  const liveNames = new Set(live.map((c) => c.name));
+  return live.map((c) => {
     const wardrobe = byId.get(c.id) ?? null;
-    const mine = [...(held.byCharacter.get(c.id) ?? held.byName.get(c.name) ?? []), ...held.bank];
+    // An item with the game's id on it is its owner's by that id; only one without is matched by name.
+    const isMine = (g: Carried) => (g.ownerId ? g.ownerId === c.id : g.owner === c.name);
+    const mine: HeldGear[] = [...held.carried.filter(isMine), ...held.bank];
+    const others = held.carried.filter((g) => !isMine(g) && (g.ownerId ? liveIds.has(g.ownerId) : liveNames.has(g.owner)));
     const pages: PageOption[] = [];
     for (const zone of wardrobe?.zones ?? []) {
       const visible = visibleWardrobePages(zone);
       visible.forEach((page, index) => {
         const setups = page.setups
-          .map((setup, at) => ({ index: at, name: setup.name ?? "", pieces: placeSetupGear(setup.gear, mine) }))
+          .map((setup, at) => ({ index: at, name: setup.name ?? "", pieces: placeSetupGear(setup.gear, mine, others) }))
           .filter((s) => s.pieces.length > 0);
         if (setups.length === 0) return;
         pages.push({ zone: zone.tag, zoneName: zone.name || zone.tag, pageId: page.id ?? null, pageName: page.name.trim(), title: wardrobePageTitle(page, index), setups });

@@ -51,6 +51,13 @@ describe("wizard's wardrobe snapshot", () => {
     assert.equal(WardrobeGearPiece.parse({ slot: "Head", name: "Helm", where: "the moon" }).where, undefined, "a place the app does not know is no place");
   });
 
+  it("keeps a gear item's unique id (Snapshot 0.9.60+), so a setup piece can be found on another character", () => {
+    const cuirass = snap.items.find((i) => i.uid === "4611686018500000106");
+    assert.equal(cuirass?.ownerCharacter, "Draugr-Bane");
+    assert.equal(cuirass?.location, "backpack");
+    assert.ok(snap.items.some((i) => i.uid == null), "older items carry none");
+  });
+
   it("is null for a character without Wizard's Wardrobe", () => {
     const other = snap.characters.find((c) => c.id === "char-002");
     assert.equal(other?.wardrobe, null);

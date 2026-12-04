@@ -84,6 +84,11 @@
     "src/lib/ledger/links.ts",
     "src/app/fonts/bodoni-moda-latin-opsz-italic.woff2",
     "src/app/fonts/bodoni-moda-latin-opsz-normal.woff2",
-    "src/app/fonts/OFL-BodoniModa.txt"
+    "src/app/fonts/OFL-BodoniModa.txt",
+    "src/app/(atlas)/raids/[id]/page.tsx",
+    "src/app/(lorebook)/lorebook/raids/[id]/page.tsx",
+    "src/app/(orrery)/orrery/raids/[id]/page.tsx",
+    "src/app/(party)/party/raids/[id]/page.tsx",
+    "src/components/raids/editor.tsx"
   ]
 }

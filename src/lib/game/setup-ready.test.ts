@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { WardrobeSetup } from "../snapshot/schema";
-import { placeSetupGear, readReadiness, readinessLine, type HeldGear } from "./setup-ready";
+import { placeSetupGear, readReadiness, readinessLine, type HeldGear, type OtherGear } from "./setup-ready";
 
 type Piece = WardrobeSetup["gear"][number];
 const piece = (slot: string, name: string, more: Partial<Piece> = {}): Piece => ({ slot, name, setName: null, trait: "Divines", mythic: false, ...more });
@@ -51,6 +51,39 @@ test("with no place and nothing to match against, nothing is claimed", () => {
   assert.equal(r.state, "unknown");
   assert.equal(r.unknown, 2);
   assert.equal(r.by, null);
+});
+
+test("a piece that is elsewhere is looked for on the other characters, by id first", () => {
+  const others: OtherGear[] = [
+    { owner: "Veloth", name: "Boots", trait: "Divines", place: "bag", uid: "999" },
+    { owner: "Xyvien", name: "Boots", trait: "Divines", place: "worn", uid: "4" },
+    { owner: "Faris", name: "Belt", trait: "Divines", place: "bag" },
+  ];
+  const placed = placeSetupGear(
+    [
+      piece("Feet", "Boots", { uid: "4", where: "elsewhere" }),
+      piece("Waist", "Belt", { uid: "3", where: "elsewhere" }),
+      piece("Head", "Helm", { uid: "1", where: "elsewhere" }),
+      piece("Chest", "Jack", { uid: "2", where: "bank" }),
+    ],
+    null,
+    others,
+  );
+  assert.deepEqual(placed[0].holder, { name: "Xyvien", place: "worn", by: "id" }, "the very item, not the first of its name");
+  assert.deepEqual(placed[1].holder, { name: "Faris", place: "bag", by: "name" }, "a save without ids is matched by name");
+  assert.equal(placed[2].holder, null, "on no character");
+  assert.equal(placed[3].holder, null, "a banked piece is in the bank, whoever has one like it");
+  // By name on an older save too.
+  const old = placeSetupGear([piece("Feet", "Boots")], [], others);
+  assert.deepEqual([old[0].place, old[0].holder?.name, old[0].holder?.by], ["elsewhere", "Veloth", "name"]);
+});
+
+test("a save that lists the very item among what the character holds places it by id", () => {
+  const placed = placeSetupGear([piece("Head", "Helm", { uid: "1" }), piece("Chest", "Jack", { uid: "2" })], [
+    { name: "Renamed Helm", trait: "Sturdy", place: "bank", uid: "1" },
+    { name: "Jack", trait: "Divines", place: "bag" },
+  ]);
+  assert.deepEqual(placed.map((p) => [p.place, p.by]), [["bank", "id"], ["bag", "name"]]);
 });
 
 test("an item two setups share is counted once", () => {

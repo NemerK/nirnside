@@ -62,7 +62,9 @@ WizardsWardrobe`, so it loads after Wizard's Wardrobe and copies the
 setups the player has open. Those are **another addon's record of the
 player's plans**, not the game's state (see §4). For each piece of a
 setup it also saves whether that very item is on the character, in the
-bank or neither, found by the unique id Wizard's Wardrobe keeps.
+bank or neither, found by the unique id Wizard's Wardrobe keeps. Every
+gear item in the bags carries that same unique id, so a piece that is
+not on its character can be found on another one.
 
 ---
 
@@ -160,7 +162,7 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Account | `currencies.ts`, `pithka.ts`, `mythics.ts`, `outfits.ts`, `transmute.ts` | Wallet, content achievements, mythics, outfit styles filed as the game's outfit window files them, crystal costs |
 | Game rules | `rules.ts` | The game's caps, timers and costs from the save; reference values only until a save carries them |
 | Addons | `addons.ts`, `setups.ts`, `setup-ready.ts` | What addons are, sources and freshness, Wizard's Wardrobe setups, and whether a setup's gear is on the character |
-| Raids | `raids.ts` | The raid calendar: when a raid falls, who goes, the Wizard's Wardrobe page and setups each brings, ready or not |
+| Calendar | `raids.ts` | The calendar of raids and dungeons: the trials, arenas and dungeons to pick from and the search over them, when a run falls, the character going and the Wizard's Wardrobe page it brings, ready or not |
 | Everything at once | `understand.ts` | `readCharacter(c, classLines(), abilityLines())` |
 | The item index | `item-index.ts`, `db/game-items.ts` | Every item the account holds, by item id, in its place; set profiles |
 | Catalog lookups | `db/game-knowledge.ts` | Class → lines; ability → line |
@@ -401,7 +403,7 @@ Write these once; a new look lays them out.
 | "Do I have it?": states, tallies, groups and filters (`lib/ui/have.ts`), the mark and the count (`HaveMark`, `HaveCount`), and the Library's reads (`librarySets`, `librarySkillLines`, `libraryTallies`) | `src/components/have.tsx`, `src/lib/party/library.ts`, `src/components/library/` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | Skill points: the overview (one row a character: earned, skyshards, quests, dungeons; `board.tsx`, one page re-exported by every look) and one character's own pages (`character.tsx`: the ledger of sources down the side, then skyshards, quests, group or public dungeons). The character's pages are the "Skill points" section of a character in Party, Orrery and Lorebook and `/skill-points/[id]` in Atlas. Every roster shows skyshards absorbed (`skyshardTallies`) | `src/components/skyshards/`, `src/lib/party/skyshards.ts`, `src/app/(atlas)/skill-points`, `src/app/(party)/party/c/[id]/[module]` |
-| The raid calendar (`calendar.tsx`: what is next, the month, every raid as a table) and a raid's own page (`editor.tsx`: when, who goes, the linked Wizard's Wardrobe page and setups, each piece and where it is). One page each, re-exported by every look. Builds are made in Wizard's Wardrobe only (owner, December 2026): a raid links setups and holds no gear. Ready or not is the tick box (`ReadyMark`) | `src/components/raids/`, `src/lib/party/raids.ts`, `src/lib/db/raids.ts`, `src/app/(atlas)/raids`, `src/app/api/raids` |
+| The Calendar of raids and dungeons (`calendar.tsx`: what is next, the month, everything as a table), one page re-exported by every look. By the owner's wish (December 2026) a run has no page of its own: adding and changing one is a window over the calendar (`RaidForm`: what to run, picked by search from the model's trials, arenas and dungeons or named freely; when; optionally a character and its Wizard's Wardrobe page), and clicking a run opens a window that says ready, or where each missing piece is (`RaidView`). Builds are made in Wizard's Wardrobe only: a run links a page and holds no gear. Ready or not is the tick box (`ReadyMark`), drawn only where a character and a page are both linked | `src/components/raids/`, `src/lib/party/raids.ts`, `src/lib/db/raids.ts`, `src/app/(atlas)/raids`, `src/app/api/raids` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery and Lorebook, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |

@@ -611,7 +611,16 @@ local function readItem(bagId, slotIndex, location, owner, ownerId)
   -- medium piece word the planner must not guess ("Guards"). The equip type
   -- is what says these are pants.
   local typeLabel = pieceTypeInfo(link)
-  if typeLabel and typeLabel ~= "" then item.equipSlot = typeLabel end
+  if typeLabel and typeLabel ~= "" then
+    item.equipSlot = typeLabel
+    -- 0.9.60: gear carries the game's unique id, so a Wizard's Wardrobe
+    -- piece that is not on its character can be found on another one.
+    local uid = safe(function()
+      if type(GetItemUniqueId) ~= "function" or type(Id64ToString) ~= "function" then return nil end
+      return Id64ToString(GetItemUniqueId(bagId, slotIndex))
+    end, nil)
+    if type(uid) == "string" and uid ~= "" and uid ~= "0" then item.uid = uid end
+  end
   item.icon = safe(function() return normIcon(GetItemLinkIcon(link)) end, nil)
   -- The game's own item type ("Food", "Style Material", "Furnishing") and its
   -- finer kind, so Nirnside files every item where the game does.
