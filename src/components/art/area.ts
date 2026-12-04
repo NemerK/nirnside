@@ -26,6 +26,7 @@ const BY_AREA: Record<string, SceneKind> = {
   planner: "chart",
   goals: "chart",
   builds: "chart",
+  raids: "banners",
 };
 
 const LOOK_ROOTS = new Set(["party", "orrery", "lorebook"]);

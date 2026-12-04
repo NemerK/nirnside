@@ -1404,7 +1404,10 @@ local WW_ZONE_NAMES = {
   OC = "Ossein Cage", IA = "Infinite Archive", BRP = "Blackrose Prison",
 }
 
-local function wwResolveGear(gearTable)
+-- `places` (Readers.gearPlaces) says where each item is right now, by the
+-- unique id Wizard's Wardrobe saved the piece under: the same lookup WW does
+-- before it equips a setup (WW.GetItemLocation, WWB.ScanBank).
+local function wwResolveGear(gearTable, places)
   if type(gearTable) ~= "table" then return {} end
   local mythicSlot = gearTable.mythic
   local pieces = {}
@@ -1423,6 +1426,14 @@ local function wwResolveGear(gearTable)
         quality = qualityString(link),
         mythic = (mythicSlot ~= nil and entry.slot == mythicSlot) or false,
       }
+      -- 0.9.59: the item's unique id as WW keeps it, and whether that item
+      -- is on the character saving, in the bank, or neither.
+      if g.id ~= nil then
+        pieces[#pieces].uid = tostring(g.id)
+        if type(places) == "table" then
+          pieces[#pieces].where = places[tostring(g.id)] or "elsewhere"
+        end
+      end
     end
   end
   return pieces
@@ -1494,7 +1505,7 @@ local function wwPageInfo(pages, tag, pageId)
   return pages[tag][pageId] or pages[tag][tostring(pageId)]
 end
 
-local function wwBuildZones(setups, pages)
+local function wwBuildZones(setups, pages, places)
   local zones = {}
   if type(setups) ~= "table" then return zones end
   for tag, pageMap in pairs(setups) do
@@ -1516,7 +1527,7 @@ local function wwBuildZones(setups, pages)
             if type(s) == "table" then
               page.setups[#page.setups + 1] = {
                 name = s.name or "",
-                gear = wwResolveGear(s.gear),
+                gear = wwResolveGear(s.gear, places),
                 bars = wwResolveBars(s.skills),
                 cp = wwResolveCP(s.cp),
                 food = wwResolveFood(s.food),
@@ -1565,7 +1576,7 @@ local function wwLookupStore(root, id)
 end
 
 -- Read the Wizard's Wardrobe the player currently has open.
-local function gatherWardrobe(charId)
+local function gatherWardrobe(charId, places)
   return safe(function()
     if type(WizardsWardrobeSV) ~= "table" then return nil end
     local displayName = GetDisplayName()
@@ -1580,15 +1591,22 @@ local function gatherWardrobe(charId)
     end
 
     local store, accountWide = wwLookupStore(root, selectedId)
+    local from = selectedId
     if type(store) ~= "table" or type(store.setups) ~= "table" then
       store, accountWide = wwLookupStore(root, rawId or charId)
+      from = rawId or charId
     end
     if type(store) ~= "table" or type(store.setups) ~= "table" then
       store, accountWide = wwLookupStore(root, "$AccountWide")
+      from = "$AccountWide"
     end
     if type(store) ~= "table" or type(store.setups) ~= "table" then return nil end
 
-    local zones = wwBuildZones(store.setups, store.pages)
+    -- Where a piece is only means something for setups this character can
+    -- wear: its own, or the account's. When WW is showing another
+    -- character's setups, their gear is not called missing here.
+    local mine = accountWide or tostring(from) == tostring(rawId) or tostring(from) == tostring(charId)
+    local zones = wwBuildZones(store.setups, store.pages, mine and places or nil)
     if #zones == 0 then return nil end
     return { accountWide = accountWide, zones = zones }
   end, nil)
@@ -2967,6 +2985,35 @@ end
 -- Readers added after the file reached Lua's limit of 200 locals live here.
 local Readers = {}
 
+-- Where every item this character can reach is, by unique id: worn, in the
+-- bag, or in the bank (the player's own; never a guild or house bank). An id
+-- found nowhere is on another character or no longer exists. Read at logout
+-- for the Wizard's Wardrobe setups, so a raid can be called ready or not.
+-- Returns nil when the ids cannot be read, so no piece is called missing by
+-- mistake.
+function Readers.gearPlaces()
+  if type(GetItemUniqueId) ~= "function" or type(Id64ToString) ~= "function" or type(GetBagSize) ~= "function" then return nil end
+  local at = {}
+  local read = 0
+  local function scan(bag, place)
+    if bag == nil then return end
+    local size = safe(function() return GetBagSize(bag) end, 0) or 0
+    for slot = 0, size do
+      local id = safe(function() return Id64ToString(GetItemUniqueId(bag, slot)) end, nil)
+      if type(id) == "string" and id ~= "" and id ~= "0" then
+        read = read + 1
+        if not at[id] then at[id] = place end
+      end
+    end
+  end
+  scan(BAG_WORN, "worn")
+  scan(BAG_BACKPACK, "bag")
+  scan(BAG_BANK, "bank")
+  scan(BAG_SUBSCRIBER_BANK, "bank")
+  if read == 0 then return nil end
+  return at
+end
+
 -- The item style an outfit style belongs to, only when the game names one.
 -- (Before 0.9.55 this fell back to the outfit style's own id, which is not
 -- an item style and filed styles under the wrong names.)
@@ -3709,7 +3756,7 @@ local function gatherCharacter()
     wallet = safe(function() return Readers.carriedWallet() end, nil),
     dailies = safe(function() return gatherDailies(charId) end, nil),
     archivedAt = nil,
-    wardrobe = gatherWardrobe(charId),
+    wardrobe = gatherWardrobe(charId, safe(Readers.gearPlaces, nil)),
   }
 end
 

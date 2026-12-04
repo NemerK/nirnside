@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { loadSnapshotFromFile } from "./load";
+import { WardrobeGearPiece } from "./schema";
 
 describe("wizard's wardrobe snapshot", () => {
   const snap = loadSnapshotFromFile(resolve("data/sample/Nirnside.lua"));
@@ -33,6 +34,21 @@ describe("wizard's wardrobe snapshot", () => {
     assert.equal(mythic?.setName, "Pale Order");
     assert.ok(trash.gear.some((g) => g.setName === "Nazaray"));
     assert.ok(trash.bars.some((b) => b.bar === "front" && b.skills.length > 0));
+  });
+
+  it("keeps where each piece is and its unique id (Snapshot 0.9.59+), and nothing where the save says nothing", () => {
+    const gen = sings!.wardrobe!.zones.find((z) => z.tag === "GEN")!;
+    const tank = gen.pages.find((p) => p.name === "Tank")!;
+    assert.deepEqual(
+      tank.setups.find((s) => s.name === "Trash")!.gear.map((g) => g.where),
+      ["worn", "worn", "bag", "worn"],
+    );
+    const boss = tank.setups.find((s) => s.name === "Boss")!.gear;
+    assert.deepEqual(boss.map((g) => g.where), ["bank", "elsewhere"]);
+    assert.equal(boss[0].uid, "4611686018500000105", "an id64 stays a string");
+    const dps = gen.pages.find((p) => p.name === "DPS")!;
+    assert.ok(dps.setups.every((s) => s.gear.every((g) => g.where === undefined && g.uid === undefined)));
+    assert.equal(WardrobeGearPiece.parse({ slot: "Head", name: "Helm", where: "the moon" }).where, undefined, "a place the app does not know is no place");
   });
 
   it("is null for a character without Wizard's Wardrobe", () => {

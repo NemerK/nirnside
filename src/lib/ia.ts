@@ -147,6 +147,12 @@ export const ATLAS_NAV: IaGroup[] = [
         href: "/builds",
         blurb: "Gear builds slotted from what this account owns, can craft, or can reconstruct.",
       },
+      {
+        id: "raids",
+        label: "Raids",
+        href: "/raids",
+        blurb: "A calendar of raid nights: who goes, which Wizard's Wardrobe setups they bring, ready or not.",
+      },
     ],
   },
   {

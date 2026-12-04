@@ -192,6 +192,16 @@ function migrate(db: Database.Database) {
       createdAt INTEGER NOT NULL
     );
 
+    -- The raid calendar: nights the player plans to raid, who goes and
+    -- which Wizard's Wardrobe setups they bring. The player's own; a
+    -- snapshot re-import must not wipe it. The json is the plan
+    -- (game/raids.ts RaidPlan).
+    CREATE TABLE IF NOT EXISTS raids (
+      id        TEXT PRIMARY KEY,
+      json      TEXT NOT NULL,
+      createdAt INTEGER NOT NULL
+    );
+
     -- Player photos for a character or an owned house. Not game data;
     -- a snapshot re-import must not wipe them. Files live beside the db.
     CREATE TABLE IF NOT EXISTS gallery_photos (

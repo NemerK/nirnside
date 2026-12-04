@@ -22,6 +22,7 @@ const PARTY_ROUTES: [RegExp, string][] = [
   [/^\/progress(?=$|[?#])/, "/party/characters?view=skills"],
   [/^\/(?:goals|planner)(?=$|[/?#])/, "/party/planner"],
   [/^\/builds(?=$|[/?#])/, "/party/builds"],
+  [/^\/raids(?=$|[/?#])/, "/party/raids"],
   [/^\/setup(?=$|[/?#])/, "/party/setup"],
 ];
 
