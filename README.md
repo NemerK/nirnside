@@ -82,6 +82,8 @@ The project is public: **https://github.com/NemerK/nirnside**
    `Documents\Elder Scrolls Online` by itself.
 
 That is the whole install. No Nirnside account, no extra server, nothing uploaded.
+Nirnside is free: no price, no ads. [PRIVACY.md](PRIVACY.md) lists what it reads
+and every host it connects to.
 
 macOS / Linux, or a zip if you already use Node: download
 <https://github.com/NemerK/nirnside/archive/refs/heads/main.zip>, then
@@ -236,3 +238,15 @@ mail, PvP ranks, and quest logs are out of scope by design. See the rules file.
 Next.js (App Router) · TypeScript · Tailwind CSS · better-sqlite3 · Zod · chokidar.
 Windows install is a single Go exe that downloads a private Node runtime.
 Everything runs locally.
+
+---
+
+## Not affiliated
+
+This Add-on is not created by, affiliated with or sponsored by ZeniMax Media
+Inc. or its affiliates. The Elder Scrolls® and related logos are registered
+trademarks or trademarks of ZeniMax Media Inc. in the United States and/or other
+countries. All rights reserved.
+
+The addons are made and shared under ZeniMax Online Studios' Add-on Terms of
+Use: <https://account.elderscrollsonline.com/add-on-terms>.

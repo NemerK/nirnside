@@ -1,0 +1,56 @@
+# Nirnside and your data
+
+Nirnside runs on your own computer. Your account data stays there.
+
+## What Nirnside reads
+
+- The files its own two addons write: `NirnsideSnapshot.lua` and
+  `NirnsideCatalog.lua` in ESO's `SavedVariables` folder. The game writes
+  them at a logout or `/reloadui`.
+- Nothing else of the game. Nirnside never asks for an ESO password, never
+  touches the game while it runs, and reads no other addon's files. If
+  Wizard's Wardrobe is installed, the Nirnside Snapshot addon copies your
+  open setups inside the game, into its own file.
+- Only your own account. Guild banks and house banks are not collected, and
+  nothing about other players is.
+
+## Where it is kept
+
+In the `data` folder beside the app: one SQLite database, the pictures you
+add, and a cache of icons. Deleting that folder removes everything Nirnside
+knows. Updates never touch it.
+
+## What leaves your computer
+
+No account data, ever. There is no Nirnside account, no telemetry, no
+analytics and no ads.
+
+Nirnside does make these requests, and each of these hosts sees your
+computer's internet address when it does, as any website would:
+
+| When | Host | What is asked for |
+| --- | --- | --- |
+| Starting Nirnside, and the update check | `github.com`, `api.github.com` | The newest version of Nirnside and its download |
+| Installing with `Nirnside.exe` | `nodejs.org` | The Node.js runtime Nirnside runs on |
+| The first time an icon is shown | `esoicons.uesp.net`, then `assets.rpglogs.com` and `eso-hub.com` | That icon's picture, by the game's own file name. It is then kept in `data` and not asked for again |
+
+An icon request names a game icon (for example `ability_2handed_006`), not
+you or your account.
+
+## A web version, later
+
+A web version with friends and sharing is planned and not built. It will be
+something you turn on. Until you do, nothing above changes. When it exists
+this page will say exactly what is sent, and every part of a profile will
+start as "Only me".
+
+## Free
+
+Nirnside is free: no price, no ads, no paid features.
+
+## Not affiliated
+
+This Add-on is not created by, affiliated with or sponsored by ZeniMax Media
+Inc. or its affiliates. The Elder Scrolls® and related logos are registered
+trademarks or trademarks of ZeniMax Media Inc. in the United States and/or
+other countries. All rights reserved.

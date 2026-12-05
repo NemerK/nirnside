@@ -57,7 +57,7 @@ export default function ProfilePage() {
     );
   }
 
-  const profile = safe(() => getPartyProfile(), null) ?? { status: "", mainCharacterId: null, showcase: [] };
+  const profile = safe(() => getPartyProfile(), null) ?? { version: 2, status: "", mainCharacterId: null, showcase: [] };
   const lastPlayed = [...characters].filter((c) => c.lastSeen != null).sort((x, y) => (y.lastSeen ?? 0) - (x.lastSeen ?? 0))[0];
   const mainLight = characters.find((c) => c.id === profile.mainCharacterId) ?? lastPlayed ?? characters[0];
   const main = safe(() => getCharacter(mainLight.id), null);

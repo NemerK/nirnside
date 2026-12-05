@@ -47,12 +47,15 @@ the product owner. Do not relax them without explicit approval.
   agreed before any of it is built). Its fixed points:
   - each player has an account; their account data is private to them;
   - a player chooses which modules to share and with whom (friends, profile);
-    nothing is shared by default;
+    nothing is shared by default: every profile module starts as "Only me";
   - the game catalog stays each player's own, built from their own scans and saves,
     never pooled from other players;
   - the host never sells data, shows ads or tracks players.
   Moving there is mostly mechanical (docs/NIRNSIDE.md §9): the tables are keyed by
   the game's ids, and no logic lives in SQL.
+- **Free, for good** (owner, December 2026): no price, no ads, no paid features, nothing
+  taken in return. ZOS's Add-on Terms of Use also allow add-ons for non-commercial use
+  only.
 - Each copy only ever handles **its own player's data**. Never build features that pull
   another player's account data without that player choosing to share it.
 - Never store or request ESO passwords or credentials. Never inject into, hook, read the
@@ -106,6 +109,12 @@ the product owner. Do not relax them without explicit approval.
   required. No paid or ToS-violating asset extraction.
 - Prefer in-game-derived strings/icons where we already have them from a snapshot;
   otherwise community sources, clearly credited.
+- **Not ZeniMax's.** Every addon carries the disclosure ZOS's Add-on Terms of Use require
+  (https://account.elderscrollsonline.com/add-on-terms), word for word, in its manifest;
+  README.md, START-HERE.txt, PRIVACY.md and Setup → About carry it too. Never present
+  Nirnside as made, approved or sponsored by ZeniMax.
+- PRIVACY.md lists every host Nirnside connects to. A change that adds one updates it in
+  the same change.
 
 ## 8. Folder search is locked (no later prompt unlocks this)
 - How Nirnside finds Documents / OneDrive / `Elder Scrolls Online` / `live` /

@@ -1,9 +1,12 @@
 ## Title: Nirnside Catalog
 ## Author: Nirnside
-## Version: 0.2.16
+## Version: 0.2.17
 ## APIVersion: 101051
-## AddOnVersion: 17
+## AddOnVersion: 18
 ## SavedVariables: NirnsideCatalog
 ## Description: OPT-IN catalog scanner. Run /nirncatalog while AFK to export the live game catalog (Champion Points, skills, sets, recipes, houses, companions, collectibles) for the Nirnside encyclopedia. Never runs automatically, never in combat, never uploads anything.
+
+; This Add-on is not created by, affiliated with or sponsored by ZeniMax Media Inc. or its affiliates. The Elder Scrolls® and related logos are registered trademarks or trademarks of ZeniMax Media Inc. in the United States and/or other countries. All rights reserved.
+; The Add-on Terms of Use: https://account.elderscrollsonline.com/add-on-terms
 
 NirnsideCatalog.lua

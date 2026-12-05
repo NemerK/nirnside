@@ -9,6 +9,7 @@ test("a missing or broken profile becomes the default", () => {
 
 test("unknown modules, duplicates and bad values are dropped or repaired", () => {
   const p = normalizeProfile({
+    version: 2,
     status: "  Farming   Slimecraw  ",
     mainCharacterId: "char-1",
     showcase: [
@@ -36,4 +37,26 @@ test("friends see friends and public modules; everyone sees only public", () => 
   assert.equal(canSee("friend", "friends"), true);
   assert.equal(canSee("public", "friends"), false);
   assert.equal(canSee("public", "public"), true);
+});
+
+test("nothing is shared until the player chooses", () => {
+  for (const item of defaultProfile().showcase) assert.equal(item.visibility, "private", item.id);
+});
+
+test("a profile saved before sharing was a choice is set back to Only me", () => {
+  const old = normalizeProfile({
+    status: "hi",
+    showcase: [
+      { id: "characters", visibility: "public", size: "full" },
+      { id: "guilds", visibility: "friends", size: "half" },
+    ],
+  });
+  assert.equal(old.version, 2);
+  assert.deepEqual(old.showcase, [
+    { id: "characters", visibility: "private", size: "full" },
+    { id: "guilds", visibility: "private", size: "half" },
+  ]);
+  // Saved again, the player's own choices now stay.
+  const chosen = normalizeProfile({ ...old, showcase: [{ id: "characters", visibility: "friends", size: "full" }] });
+  assert.deepEqual(chosen.showcase, [{ id: "characters", visibility: "friends", size: "full" }]);
 });
