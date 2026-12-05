@@ -271,7 +271,8 @@ function autoSetup() {
       const changed = res.installed.length + res.updated.length + res.upToDate.length;
       console.log(
         `[nirnside] auto-setup: ${res.addOnsDirs.length} AddOns folder(s); ` +
-          `${res.installed.length} installed, ${res.updated.length} updated, ${res.upToDate.length} up-to-date.`,
+          `${res.installed.length} installed, ${res.updated.length} updated, ${res.upToDate.length} up-to-date` +
+          `${res.newer.length ? `, ${res.newer.length} newer than this Nirnside's and left alone` : ""}.`,
       );
       setMeta("autoSetup", {
         addOnsDirs: res.addOnsDirs,

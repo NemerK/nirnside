@@ -50,15 +50,18 @@ Not legal advice. Nobody here is a lawyer.
   tested and decompiled (seen quoted on the ESO forum; not found on ESOUI's
   own rules page). TTC is such a case: its `Client.exe` ships inside the
   addon folder.
-- **Proposed:** two plain-Lua listings, **Nirnside Snapshot** in an ordinary
-  category and **Nirnside Catalog** as its own optional listing (rules file
-  §4: the catalog scanner is never loaded in normal play). Since Nirnside
-  ships its own catalog (§5), most players need only Snapshot. The app
-  stays a download from our own page, linked from the description.
-- **Proposed:** ESOUI and Minion become the only source of the addons. The
-  app installs an addon only when it is missing and otherwise says "update
-  in Minion". Today it overwrites both at every start
-  (`src/lib/setup/install-addons.ts`), which would fight Minion.
+- **Agreed** (owner, December 2026): two plain-Lua listings, **Nirnside
+  Snapshot** and **Nirnside Catalog** as its own optional listing, both
+  under Data Mods. Since Nirnside ships its own catalog (§5), most players
+  need only Snapshot. The app stays a download from our own page, linked
+  from the description. `docs/esoui.md` has the listing text and the steps;
+  every release builds the two zips.
+- **Built:** Nirnside and Minion can both keep the addons up to date. The
+  first plan was for the app to stop updating addons Minion manages, but
+  the app cannot know that without reading Minion's own files, and players
+  without Minion would be left behind. Instead both carry the same files
+  for the same version, and the app never puts an older addon over a newer
+  one (it used to copy its own over whatever was there, at every start).
 - ESOUI has an update API (a zip and a token,
   <https://www.esoui.com/forums/showthread.php?p=39219>), so the release
   workflow can upload each addon version. The first upload is by hand.

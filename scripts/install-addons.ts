@@ -22,6 +22,9 @@ function main() {
   for (const line of [...res.installed, ...res.updated, ...res.upToDate]) {
     console.log(`[nirnside] addon copied: ${line}`);
   }
+  for (const line of res.newer) {
+    console.log(`[nirnside] addon left alone: ${line}`);
+  }
   for (const err of res.errors) {
     console.error(`[nirnside] addon copy failed: ${err}`);
   }
