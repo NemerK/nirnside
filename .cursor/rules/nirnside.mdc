@@ -56,6 +56,9 @@ the product owner. Do not relax them without explicit approval.
 - **Free, for good** (owner, December 2026): no price, no ads, no paid features, nothing
   taken in return. ZOS's Add-on Terms of Use also allow add-ons for non-commercial use
   only.
+- **Free software**: the code is under the GNU Affero General Public License, version 3
+  (owner, December 2026; `LICENSE`). Setup → About links to the source, and a hosted
+  Nirnside must keep that link (the licence's section 13).
 - Each copy only ever handles **its own player's data**. Never build features that pull
   another player's account data without that player choosing to share it.
 - Never store or request ESO passwords or credentials. Never inject into, hook, read the

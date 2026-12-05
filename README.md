@@ -241,6 +241,21 @@ Everything runs locally.
 
 ---
 
+## Licence
+
+Nirnside is free software under the
+[GNU Affero General Public License, version 3](LICENSE) (owner's choice,
+December 2026). In short: anyone may use, copy, change and share it, free. Who
+shares a changed Nirnside, or runs one as a website for other people, must
+give those people the changed source under the same licence. It comes with no
+warranty.
+
+Copyright (C) 2026 NemerK and the Nirnside contributors.
+
+The fonts in `src/app/fonts/` are under the SIL Open Font License (their
+licence files sit beside them). The licence does not cover The Elder Scrolls
+Online itself: the game's names, text and icons belong to ZeniMax.
+
 ## Not affiliated
 
 This Add-on is not created by, affiliated with or sponsored by ZeniMax Media

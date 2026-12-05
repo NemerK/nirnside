@@ -67,9 +67,9 @@ Not legal advice. Nobody here is a lawyer.
 
 ## 3. The download
 
-- The repository is public and has no licence yet (**open**; MIT proposed).
-  Without one nobody else may legally reuse the code, and free signing is
-  not available.
+- **Agreed:** the code is under the GNU Affero General Public License,
+  version 3 (owner, December 2026). Anyone may use, change and share it;
+  who shares or hosts a changed Nirnside must publish their changes.
 - An unsigned program gets Windows' SmartScreen warning. **Proposed:** apply
   to SignPath Foundation (free for open source: an OSI-approved licence, a
   public repository, an earlier release, two-step sign-in on the accounts;
@@ -165,7 +165,7 @@ is ever collected. This needs the owner's yes, because it changes a rule.
 ## 6. Steps
 
 1. **Paperwork.** The disclosure everywhere, PRIVACY.md, profile modules
-   start as "Only me" (done, December 2026). The licence (**open**).
+   start as "Only me", the licence (done, December 2026).
 2. **ESOUI and Minion.** A real-game check of the newest addon; the two
    zips built by the release workflow; the installer change; the first
    upload by hand; the API token.
