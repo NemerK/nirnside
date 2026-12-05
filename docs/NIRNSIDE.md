@@ -510,11 +510,22 @@ Write these once; a new look lays them out.
   - build a clean checkout before pushing (a `git worktree` with
     `node_modules` hard-linked);
   - open a pull request; the Check workflow runs typegen, tsc and tests.
-- **After a live patch.** Scan the new patch (`/nirncatalog`, then
-  `/reloadui`), run `npm run catalog:publish -- <path to
-  NirnsideCatalog.lua>`, and commit `data/catalog/published.json.gz`. A
-  test holds the file to one whole scan with nothing of the scanner's
-  account in it.
+- **After a live patch** (patch day):
+  1. Set `## APIVersion` in both addon manifests to the new API version
+     and bump their versions, or the game lists them as out of date.
+  2. Scan the new patch in game (`/nirncatalog` while AFK, then
+     `/reloadui`).
+  3. Run `npm run catalog:publish -- <path to NirnsideCatalog.lua>` and
+     commit `data/catalog/published.json.gz`. A test holds the file to one
+     whole scan with nothing of the scanner's account in it.
+  4. Update the live patch named in the rules file (§1), merge, and upload
+     the addons to ESOUI.
+
+  Nirnside reminds whoever runs it: from the first save made on a new
+  patch, the Library and Setup's data health say the catalog is one patch
+  behind (`catalogBehind` in `game/health.ts`, `CatalogPatchNotice`). For a
+  player the next Nirnside update clears it; for the owner it is the cue
+  to scan and publish.
 - **Release.** Merging to `main` runs *Pack download*. It builds the
   ready-to-run Windows bundle (`scripts/make-bundle.mjs`), tests it, and
   publishes it with a manifest at the `latest` release. The launcher

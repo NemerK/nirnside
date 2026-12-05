@@ -164,7 +164,9 @@ the game makes each player scan; the earlier rule was the owner's.
   own saves on the same account read 4567 and 8803. The Library says whose
   scan it is, and a character's own pages show that character's numbers.
 - After each live patch the owner scans again and runs
-  `npm run catalog:publish` (guide §8).
+  `npm run catalog:publish` (guide §8 has the patch-day list). Nirnside
+  itself says when that is due: from the first save on a new patch, the
+  Library shows that the catalog is one patch behind.
 - On the web version the catalog is stored once instead of once a player.
 
 ## 6. Steps

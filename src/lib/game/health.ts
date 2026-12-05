@@ -11,7 +11,7 @@
  * here is one of those mistakes, or a reason the data may be out of date,
  * stated plainly with what fixes it.
  */
-import { fromGame, type CatalogDomain } from "../catalog/schema";
+import { apiOf, fromGame, type CatalogDomain } from "../catalog/schema";
 import type { Character } from "../snapshot/schema";
 import { catalogId } from "./catalog-ids";
 import { findConstellation } from "./champion";
@@ -50,6 +50,22 @@ export interface HealthInput {
   /** The highest API version the addons Nirnside ships declare. */
   addonApiVersion: number | null;
 }
+
+/**
+ * The game has moved to a newer patch than the catalog was scanned on: the
+ * two API versions, else null. The game's version is the latest save's, so
+ * this turns true the first time a player logs out after a patch, which is
+ * the moment a new scan is due (rules file §1).
+ */
+export function catalogBehind(catalogPatch: string | null, gameApi: number | null): { catalogApi: number; gameApi: number } | null {
+  const catalogApi = apiOf(catalogPatch);
+  if (catalogApi == null || !gameApi || catalogApi >= gameApi) return null;
+  return { catalogApi, gameApi };
+}
+
+/** What a player can do about a catalog from an older patch. */
+export const CATALOG_BEHIND_FIX =
+  "The next Nirnside update brings the new patch's catalog. To have it now, type /nirncatalog in game while AFK, then /reloadui.";
 
 const fold = (s: string) => s.trim().toLowerCase().replace(/['’]/g, "");
 const examples = (list: string[]) => (list.length ? list.slice(0, 5) : undefined);
@@ -177,9 +193,10 @@ export function checkHealth(input: HealthInput): HealthCheck[] {
 
   // 6. The catalog scanned on the game's current patch.
   const live = input.account?.apiVersion ?? null;
-  const scannedApi = Number(/^API(\d+)$/.exec(input.catalogPatch ?? "")?.[1] ?? NaN);
+  const scannedApi = apiOf(input.catalogPatch);
+  const behind = catalogBehind(input.catalogPatch, live);
   out.push(
-    !input.catalogPatch || !Number.isFinite(scannedApi)
+    scannedApi == null
       ? {
           id: "catalog-patch",
           title: "Game catalog",
@@ -187,13 +204,13 @@ export function checkHealth(input: HealthInput): HealthCheck[] {
           detail: "No in-game catalog scan yet: sets, skills and Champion Points come from Nirnside's own starter data.",
           fix: "In game, type /nirncatalog while AFK, then /reloadui.",
         }
-      : live && scannedApi < live
+      : behind
         ? {
             id: "catalog-patch",
             title: "Game catalog",
             status: "note",
-            detail: `The catalog was scanned on an older patch (API ${scannedApi}; the game is on ${live}).`,
-            fix: "In game, type /nirncatalog while AFK, then /reloadui.",
+            detail: `The catalog was scanned on an older patch (API ${behind.catalogApi}; the game is on ${behind.gameApi}).`,
+            fix: CATALOG_BEHIND_FIX,
           }
         : { id: "catalog-patch", title: "Game catalog", status: "ok", detail: `Scanned on the game's current patch (API ${scannedApi}).` },
   );

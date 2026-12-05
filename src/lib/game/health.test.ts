@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { checkHealth, type CatalogRowInput, type HealthInput } from "./health";
+import { CATALOG_BEHIND_FIX, catalogBehind, checkHealth, type CatalogRowInput, type HealthInput } from "./health";
 import { Character } from "../snapshot/schema";
 
 const row = (domain: CatalogRowInput["domain"], id: string, entry: Record<string, unknown>, source = "ingame"): CatalogRowInput => ({
@@ -91,5 +91,26 @@ describe("health check", () => {
     assert.equal(s["item-places"], "note");
     assert.equal(s["save-age"], "note");
     assert.equal(status(checkHealth(input({ catalogPatch: null })))["catalog-patch"], "note");
+  });
+});
+
+describe("a catalog one patch behind the game", () => {
+  it("is behind only when the latest save is from a newer API version than the scan", () => {
+    assert.deepEqual(catalogBehind("API101051", 101052), { catalogApi: 101051, gameApi: 101052 });
+    assert.equal(catalogBehind("API101051", 101051), null);
+    assert.equal(catalogBehind("API101052", 101051), null);
+    // No save yet, or a catalog that names no API version: nothing to compare.
+    assert.equal(catalogBehind("API101051", null), null);
+    assert.equal(catalogBehind("U51", 101052), null);
+    assert.equal(catalogBehind(null, 101052), null);
+  });
+
+  it("tells the player an update brings the new catalog, and how to have it now", () => {
+    const note = checkHealth(input({ catalogPatch: "API101051", account: { apiVersion: 101052, lastSnapshot: 1_000_000 } })).find((c) => c.id === "catalog-patch");
+    assert.equal(note?.status, "note");
+    assert.match(note?.detail ?? "", /API 101051; the game is on 101052/);
+    assert.equal(note?.fix, CATALOG_BEHIND_FIX);
+    assert.match(CATALOG_BEHIND_FIX, /next Nirnside update/);
+    assert.match(CATALOG_BEHIND_FIX, /\/nirncatalog/);
   });
 });
