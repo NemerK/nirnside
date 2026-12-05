@@ -29,7 +29,7 @@ const BY_AREA: Record<string, SceneKind> = {
   raids: "banners",
 };
 
-const LOOK_ROOTS = new Set(["party", "orrery", "lorebook"]);
+const LOOK_ROOTS = new Set(["party", "orrery", "lorebook", "inkwash"]);
 
 /** The scene for an address; the two moons over the mountains wherever nothing else fits. */
 export function sceneFor(pathname: string): SceneKind {

@@ -18,7 +18,7 @@ import { CLASSES } from "@/lib/game/classes";
 function RankPips({ rank, max = 4 }: { rank: number | null; max?: number }) {
   const filled = rank ?? 0;
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5">
       <span className="inline-flex items-center gap-0.5" aria-hidden>
         {Array.from({ length: max }, (_, i) => (
           <span

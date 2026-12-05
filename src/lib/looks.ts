@@ -3,7 +3,7 @@
  * look opens this look's page for the same thing, so a click never drops
  * the reader into a different look.
  *
- * Orrery and Lorebook keep Party's address layout under their own
+ * Orrery, Lorebook and Inkwash keep Party's address layout under their own
  * root, so an Atlas address goes through Party's map first and a Party
  * address only changes prefix.
  */
@@ -11,6 +11,7 @@ import { toPartyHref } from "@/lib/party/links";
 
 /** Every look's switcher lists these. */
 export const LOOKS = [
+  { id: "inkwash", label: "Inkwash", href: "/inkwash", blurb: "Ink on paper, easy on the eyes: light and dark" },
   { id: "lorebook", label: "Lorebook", href: "/lorebook", blurb: "Stone, iron and bronze: the game's own materials" },
   { id: "orrery", label: "Orrery", href: "/orrery", blurb: "The night sky: your account in motion" },
   { id: "party", label: "Party", href: "/party", blurb: "Character first, night plum" },

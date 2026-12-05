@@ -39,8 +39,15 @@ export const CLASS_COLORS: Record<ClassName, string> = {
   Arcanist: "#2fbfb0",
 };
 
+/**
+ * A class's color for a style: the hue above, unless the look gives its
+ * own for that class (`--class-templar`, …). A look on a light page does:
+ * the game's hues were made for dark screens, and sun yellow cannot be
+ * read on paper.
+ */
 export function classColor(className: string): string | undefined {
-  return CLASS_COLORS[className as ClassName];
+  const hex = CLASS_COLORS[className as ClassName];
+  return hex ? `var(--class-${className.toLowerCase()}, ${hex})` : undefined;
 }
 
 /** Live classes first, then any extra names a snapshot still carries. */

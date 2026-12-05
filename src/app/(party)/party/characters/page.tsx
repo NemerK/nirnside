@@ -238,7 +238,7 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
                     <GameIcon name={c.class} icon={classIcon(c.class)} size={30} bare />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-[15px] ${known ? "text-fg" : "text-fg-muted"}`}>{c.name}</span>
+                    <span className={`block text-[15px] leading-snug [overflow-wrap:anywhere] ${known ? "text-fg" : "text-fg-muted"}`}>{c.name}</span>
                     <span className="flex items-center gap-1.5 text-[12px] text-fg-muted">
                       <span style={{ color }}>{c.class}</span>
                       <span className="text-fg-subtle">·</span>

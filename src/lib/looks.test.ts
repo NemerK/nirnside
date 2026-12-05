@@ -7,6 +7,7 @@ test("the front door sends a remembered look to its own home, and leaves Atlas a
   assert.equal(lookFrontDoor("orrery"), "/orrery");
   assert.equal(lookFrontDoor("party"), "/party");
   assert.equal(lookFrontDoor("lorebook"), "/lorebook");
+  assert.equal(lookFrontDoor("inkwash"), "/inkwash");
   assert.equal(lookFrontDoor("atlas"), null);
   assert.equal(lookFrontDoor(null), null);
 });

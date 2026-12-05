@@ -61,11 +61,15 @@ export function locationLabel(loc: string): string {
   return LOCATION_LABELS[loc] ?? loc;
 }
 
-/** Each alliance's color, keyed by the model's alliances (game/character.ts). */
+/**
+ * Each alliance's color for a style, keyed by the model's alliances
+ * (game/character.ts): the hue given here, unless the look gives its own
+ * (`--alliance-dominion`, …), as a look on a light page does.
+ */
 export const ALLIANCE_ACCENT: Record<Alliance, string> = {
-  "Aldmeri Dominion": "#e3c34a",
-  "Daggerfall Covenant": "#3f7fd6",
-  "Ebonheart Pact": "#c0453b",
+  "Aldmeri Dominion": "var(--alliance-dominion, #e3c34a)",
+  "Daggerfall Covenant": "var(--alliance-covenant, #3f7fd6)",
+  "Ebonheart Pact": "var(--alliance-pact, #c0453b)",
 };
 
 /** An alliance's color from any spelling of its name; undefined when it isn't one. */
