@@ -62,9 +62,11 @@ Not legal advice. Nobody here is a lawyer.
 - ESOUI has an update API (a zip and a token,
   <https://www.esoui.com/forums/showthread.php?p=39219>), so the release
   workflow can upload each addon version. The first upload is by hand.
-- Before the first upload: one real play session with the newest addon, and
-  its save checked. Snapshot 0.9.59 and 0.9.60 added fields no real save has
-  carried yet.
+- Checked against a real save (6 December 2026, Snapshot 0.9.61): the
+  fields 0.9.59 and 0.9.60 added are there. Of 937 Wizard's Wardrobe
+  pieces, 925 were placed by the game's unique item id and 12 by name;
+  all 81 pieces not on their character were found on another one; 979 of
+  3,488 items carry a unique id.
 
 ## 3. The download
 

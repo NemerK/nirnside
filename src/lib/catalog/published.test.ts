@@ -134,6 +134,33 @@ describe("Nirnside's published scan and a player's own", () => {
   });
 });
 
+describe("publishing a second scan", () => {
+  const scanOf = (patch: string, foods: string[], generatedAt: number) =>
+    load.asPublished({
+      patch,
+      generatedAt,
+      food: foods.map((name, i) => ({ id: `food-${name}`, name, itemId: 100 + i, kind: "Food", buff: `${name} at ${generatedAt}` })),
+      sets: [{ id: "set-a", name: "A", category: "Trial", dropSource: `scan ${generatedAt}` }],
+    });
+
+  it("adds up scans of one patch: what the earlier one read and the new one did not is kept", () => {
+    const { bundle, kept } = load.addScan(scanOf("API101051", ["bread", "soup", "stew"], 1), scanOf("API101051", ["bread"], 2));
+    assert.deepEqual(bundle.food.map((f) => f.name), ["bread", "soup", "stew"]);
+    // Where both scans have the entry, the new scan's stands.
+    assert.equal(bundle.food[0].buff, "bread at 2");
+    assert.equal(bundle.sets[0].dropSource, "scan 2");
+    assert.equal(bundle.generatedAt, 2);
+    assert.deepEqual(kept, { food: 2 });
+  });
+
+  it("starts afresh on a new patch, so nothing a patch removed lives on", () => {
+    const { bundle, kept } = load.addScan(scanOf("API101051", ["bread", "soup"], 1), scanOf("API101052", ["bread"], 2));
+    assert.deepEqual(bundle.food.map((f) => f.name), ["bread"]);
+    assert.deepEqual(kept, {});
+    assert.deepEqual(load.addScan(null, scanOf("API101052", ["bread"], 2)).bundle.food.map((f) => f.name), ["bread"]);
+  });
+});
+
 describe("the file Nirnside ships", () => {
   it("is one scan of the game, every entry published, with nothing of the scanner's account", () => {
     assert.ok(existsSync(load.PUBLISHED_CATALOG), "data/catalog/published.json.gz is missing: run npm run catalog:publish");
