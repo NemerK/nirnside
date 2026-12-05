@@ -28,3 +28,9 @@ Updates
   addon update.
 
 Nirnside never asks for an ESO password and never uploads anything.
+It is free: no price, no ads. What it connects to is listed in PRIVACY.md.
+
+This Add-on is not created by, affiliated with or sponsored by ZeniMax
+Media Inc. or its affiliates. The Elder Scrolls® and related logos are
+registered trademarks or trademarks of ZeniMax Media Inc. in the United
+States and/or other countries. All rights reserved.

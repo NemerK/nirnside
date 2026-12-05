@@ -18,10 +18,12 @@ work and delete it here.
   chance and damage included), with the game's own numbers. Still open:
   working values out (what a change of gear would do). That is combat math,
   which the rules leave out today, so it needs its own decision first.
-- **Web version and privacy.** The rules now record the direction: private
-  accounts, sharing chosen modules, no pooled catalog. Still to decide:
-  how shared data is protected (the old rule asked for end-to-end
-  encryption), accounts and sign-in, hosting.
+- **Going live and the web version.** Researched in December 2026:
+  `docs/going-live.md` has what ESO allows, the ESOUI and Minion route, the
+  download, hosting, the database, friends and sharing, costs and the steps,
+  each marked agreed, proposed or open. Open with the owner: the licence,
+  and whether Nirnside publishes one catalog for everyone instead of each
+  player scanning (it would change the rule above).
 
 ## Open questions
 

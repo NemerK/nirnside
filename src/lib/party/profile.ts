@@ -17,16 +17,19 @@ export interface ShowcaseModuleDef {
   size: ShowcaseSize;
 }
 
-/** Every module the profile can show, in the default order. */
+/**
+ * Every module the profile can show, in the default order. Each starts as
+ * "Only me": nothing is shared until the player chooses (rules file §3).
+ */
 export const SHOWCASE_MODULES: ShowcaseModuleDef[] = [
-  { id: "characters", label: "Characters", blurb: "Everyone on the account, with class and Champion Points.", visibility: "public", size: "full" },
-  { id: "wearing", label: "Wearing now", blurb: "The sets your main character has on.", visibility: "public", size: "half" },
-  { id: "achievements", label: "Trials, dungeons and arenas", blurb: "Clears, as the game reports them.", visibility: "public", size: "half" },
-  { id: "collections", label: "Collections", blurb: "Set pieces, mythics and outfit styles collected.", visibility: "friends", size: "half" },
-  { id: "companions", label: "Companions", blurb: "Companions you've unlocked, with level and rapport.", visibility: "friends", size: "half" },
-  { id: "houses", label: "Houses", blurb: "Houses you own, with their photos.", visibility: "public", size: "half" },
-  { id: "guilds", label: "Guilds", blurb: "Your guilds and ranks.", visibility: "friends", size: "half" },
-  { id: "plan", label: "Plan progress", blurb: "How far each character is towards your targets.", visibility: "friends", size: "half" },
+  { id: "characters", label: "Characters", blurb: "Everyone on the account, with class and Champion Points.", visibility: "private", size: "full" },
+  { id: "wearing", label: "Wearing now", blurb: "The sets your main character has on.", visibility: "private", size: "half" },
+  { id: "achievements", label: "Trials, dungeons and arenas", blurb: "Clears, as the game reports them.", visibility: "private", size: "half" },
+  { id: "collections", label: "Collections", blurb: "Set pieces, mythics and outfit styles collected.", visibility: "private", size: "half" },
+  { id: "companions", label: "Companions", blurb: "Companions you've unlocked, with level and rapport.", visibility: "private", size: "half" },
+  { id: "houses", label: "Houses", blurb: "Houses you own, with their photos.", visibility: "private", size: "half" },
+  { id: "guilds", label: "Guilds", blurb: "Your guilds and ranks.", visibility: "private", size: "half" },
+  { id: "plan", label: "Plan progress", blurb: "How far each character is towards your targets.", visibility: "private", size: "half" },
   { id: "treasury", label: "Treasury", blurb: "Gold, account currencies and bank space.", visibility: "private", size: "half" },
   { id: "dailies", label: "Today", blurb: "Today's dailies for every character.", visibility: "private", size: "half" },
 ];
@@ -39,7 +42,16 @@ export interface ShowcaseItem {
   size: ShowcaseSize;
 }
 
+/**
+ * The profile's version. Before 2 a module could start as "Friends" or
+ * "Everyone" without the player choosing it, so a profile saved then has
+ * every module set back to "Only me" when it is read (nothing was shared
+ * with anyone yet: sharing does not exist until the web version).
+ */
+export const PROFILE_VERSION = 2;
+
 export interface PartyProfile {
+  version: number;
   status: string;
   /** The character the profile leads with; null picks the last one played. */
   mainCharacterId: string | null;
@@ -51,6 +63,7 @@ export const STATUS_MAX = 140;
 
 export function defaultProfile(): PartyProfile {
   return {
+    version: PROFILE_VERSION,
     status: "",
     mainCharacterId: null,
     showcase: SHOWCASE_MODULES.map(({ id, visibility, size }) => ({ id, visibility, size })),
@@ -67,6 +80,8 @@ export function normalizeProfile(raw: unknown): PartyProfile {
   const r = raw as Record<string, unknown>;
   const status = typeof r.status === "string" ? r.status.replace(/\s+/g, " ").trim().slice(0, STATUS_MAX) : "";
   const main = typeof r.mainCharacterId === "string" && r.mainCharacterId.length <= 200 ? r.mainCharacterId : null;
+  // Choices made before version 2 were defaults, not choices.
+  const chosen = r.version === PROFILE_VERSION;
   let showcase = base.showcase;
   if (Array.isArray(r.showcase)) {
     const seen = new Set<string>();
@@ -79,12 +94,12 @@ export function normalizeProfile(raw: unknown): PartyProfile {
       seen.add(def.id);
       showcase.push({
         id: def.id,
-        visibility: VIS.has(o.visibility as Visibility) ? (o.visibility as Visibility) : def.visibility,
+        visibility: chosen && VIS.has(o.visibility as Visibility) ? (o.visibility as Visibility) : def.visibility,
         size: SIZES.has(o.size as ShowcaseSize) ? (o.size as ShowcaseSize) : def.size,
       });
     }
   }
-  return { status, mainCharacterId: main, showcase };
+  return { version: PROFILE_VERSION, status, mainCharacterId: main, showcase };
 }
 
 /** Whether a viewer may see a module with this visibility. */

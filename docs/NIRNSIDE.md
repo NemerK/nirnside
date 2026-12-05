@@ -503,8 +503,8 @@ Write these once; a new look lays them out.
 Nothing here is built yet. The owner approved the direction in November
 2026, and the rules file (§3) now records it: private accounts, sharing
 chosen modules, and each player's catalog built from their own scans.
-Still to agree before building: how shared data is protected, sign-in and
-hosting (docs/notes.md).
+The research and the plan, step by step, are in `docs/going-live.md`; what
+is still open with the owner is marked there.
 
 **What would go where.** The layout already separates these:
 
@@ -530,6 +530,8 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Finding SavedVariables | `.cursor/rules/eso-paths.mdc`, `src/lib/snapshot/locate.ts` |
 | Game model | `src/lib/game/`, `docs/game-model.md` |
 | Notes for later, open questions | `docs/notes.md` |
+| Going live: ESOUI, the download, hosting, friends and sharing | `docs/going-live.md` |
+| What Nirnside reads, keeps and connects to | `PRIVACY.md` |
 | Snapshot shape | `src/lib/snapshot/schema.ts` |
 | Database | `src/lib/db/index.ts` (schema), `import.ts`, `queries.ts`, `game-items.ts`, `game-knowledge.ts` |
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |

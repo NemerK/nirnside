@@ -5,6 +5,7 @@ import { getSetupStatus } from "@/lib/setup/status";
 import { getDisabledModules, TOGGLEABLE_MODULES } from "@/lib/modules";
 import { HealthPanel } from "@/components/health-panel";
 import { dataHealth } from "@/lib/db/health";
+import { AboutPanel } from "@/components/about-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default function SetupPage() {
             {health.length ? <HealthPanel checks={health} /> : null}
             {setup}
             {modules}
+            <AboutPanel />
           </div>
         </AtlasSection>
   );
