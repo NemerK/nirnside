@@ -1,6 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { esoRoots, envFolders } from "../snapshot/locate";
+import { addonAction, readManifestVersions, type AddonManifest } from "./addon-versions";
 
 /**
  * Zero-touch addon installation. When Nirnside runs on the same PC as ESO, we
@@ -8,6 +9,11 @@ import { esoRoots, envFolders } from "../snapshot/locate";
  * so the user never has to move files by hand. Read-only toward the game
  * otherwise: we only write our own addon folders, never touch other addons or
  * game settings, and every step is guarded so it can never crash startup.
+ *
+ * The addons are also on ESOUI, so Minion may be keeping them up to date
+ * (docs/esoui.md). Both carry the same files for the same version, so the
+ * one rule that keeps the two from fighting is: never put an older addon
+ * over a newer one (`addonAction`).
  */
 
 const ADDONS = ["NirnsideSnapshot", "NirnsideCatalog"] as const;
@@ -17,6 +23,8 @@ export interface AddonInstallResult {
   installed: string[]; // "Addon -> dir"
   updated: string[];
   upToDate: string[];
+  /** Left alone: the installed addon is newer than the one this Nirnside carries. */
+  newer: string[];
   errors: string[];
 }
 
@@ -24,11 +32,10 @@ function sourceDir(addon: string): string {
   return join(process.cwd(), "addon", addon);
 }
 
-/** Read the `## Version:` line from an addon manifest, or null. */
-function manifestVersion(txtPath: string): string | null {
+/** An addon manifest's version lines, or null when the file cannot be read. */
+function manifestOf(txtPath: string): AddonManifest | null {
   try {
-    const m = readFileSync(txtPath, "utf8").match(/^##\s*Version:\s*(.+)$/im);
-    return m ? m[1].trim() : null;
+    return readManifestVersions(readFileSync(txtPath, "utf8"));
   } catch {
     return null;
   }
@@ -70,7 +77,7 @@ export function findAddOnsDirs(): string[] {
 }
 
 export function installAddons(): AddonInstallResult {
-  const result: AddonInstallResult = { addOnsDirs: [], installed: [], updated: [], upToDate: [], errors: [] };
+  const result: AddonInstallResult = { addOnsDirs: [], installed: [], updated: [], upToDate: [], newer: [], errors: [] };
   const dirs = findAddOnsDirs();
   result.addOnsDirs = dirs;
   if (dirs.length === 0) return result;
@@ -78,23 +85,26 @@ export function installAddons(): AddonInstallResult {
   for (const addon of ADDONS) {
     const src = sourceDir(addon);
     if (!existsSync(src)) continue;
-    const srcVer = manifestVersion(join(/* turbopackIgnore: true */ src, `${addon}.txt`));
+    const bundled = manifestOf(join(/* turbopackIgnore: true */ src, `${addon}.txt`));
+    if (!bundled) continue;
+    const srcVer = bundled.version;
 
     for (const dir of dirs) {
       const dest = join(/* turbopackIgnore: true */ dir, addon);
       try {
-        const existed = existsSync(dest);
-        const destVer = existed ? manifestVersion(join(/* turbopackIgnore: true */ dest, `${addon}.txt`)) : null;
-        // Always copy. A matching Version: line used to skip, which left missing
-        // files (e.g. Bindings.xml) and no "modified today" on disk.
-        cpSync(src, dest, { recursive: true });
-        if (!existed) {
-          result.installed.push(`${addon} ${srcVer ?? "?"} -> ${dir}`);
-        } else if (destVer === srcVer && srcVer !== null) {
-          result.upToDate.push(`${addon} ${srcVer} -> ${dir}`);
-        } else {
-          result.updated.push(`${addon} ${destVer ?? "?"} → ${srcVer ?? "?"} -> ${dir}`);
+        // A folder with no manifest in it counts as there with no version: it is overwritten.
+        const installed = existsSync(dest) ? (manifestOf(join(/* turbopackIgnore: true */ dest, `${addon}.txt`)) ?? { version: null, addOnVersion: null }) : null;
+        const action = addonAction(installed, bundled);
+        if (action === "keep") {
+          result.newer.push(`${addon} ${installed?.version ?? "?"} (newer than ${srcVer ?? "?"}) -> ${dir}`);
+          continue;
         }
+        // The same version is copied again too: a matching Version: line used
+        // to skip, which left missing files (e.g. Bindings.xml).
+        cpSync(src, dest, { recursive: true });
+        if (action === "install") result.installed.push(`${addon} ${srcVer ?? "?"} -> ${dir}`);
+        else if (action === "repair") result.upToDate.push(`${addon} ${srcVer ?? "?"} -> ${dir}`);
+        else result.updated.push(`${addon} ${installed?.version ?? "?"} → ${srcVer ?? "?"} -> ${dir}`);
       } catch (err) {
         result.errors.push(`${addon} -> ${dir}: ${err instanceof Error ? err.message : String(err)}`);
       }

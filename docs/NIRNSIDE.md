@@ -531,7 +531,11 @@ Write these once; a new look lays them out.
 - **Release.** Merging to `main` runs *Pack download*. It builds the
   ready-to-run Windows bundle (`scripts/make-bundle.mjs`), tests it, and
   publishes it with a manifest at the `latest` release. The launcher
-  verifies and installs it, and players get it on restart. Player data
+  verifies and installs it, and players get it on restart. The release
+  also carries the two addons as zips for ESOUI
+  (`scripts/make-addon-zips.mjs`). The app installs and updates the addons
+  itself, and never puts an older one over a newer one, since Minion may
+  have updated it first (`addonAction`). Player data
   lives in `data/` outside the bundle and is never shipped.
 
 ---
@@ -569,6 +573,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Game model | `src/lib/game/`, `docs/game-model.md` |
 | Notes for later, open questions | `docs/notes.md` |
 | Going live: ESOUI, the download, hosting, friends and sharing | `docs/going-live.md` |
+| The ESOUI listings: what to upload, the text, how updates go out | `docs/esoui.md` |
 | What Nirnside reads, keeps and connects to | `PRIVACY.md` |
 | Snapshot shape | `src/lib/snapshot/schema.ts` |
 | Database | `src/lib/db/index.ts` (schema), `import.ts`, `queries.ts`, `game-items.ts`, `game-knowledge.ts` |

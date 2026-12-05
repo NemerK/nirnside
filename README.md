@@ -114,7 +114,8 @@ macOS/Linux) still build from source on each start:
 Your `data/` folder (the SQLite account database, and any `.lua` you dropped in
 `data/incoming`) is **never overwritten**. Every start also copies
 `NirnsideSnapshot` and `NirnsideCatalog` into each ESO `AddOns` folder it finds
-(only those two folders). `/reloadui` in game so the new Lua actually loads.
+(only those two folders, and never an older one over a newer one, in case
+Minion updated it first). `/reloadui` in game so the new Lua actually loads.
 
 To skip an update: `NIRNSIDE_SKIP_UPDATE=1` then start as usual.
 

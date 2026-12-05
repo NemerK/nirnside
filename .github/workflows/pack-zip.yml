@@ -126,6 +126,13 @@ jobs:
             --certificate-profile-name "$TRUSTED_SIGNING_CERT_PROFILE" \
             --file-path "$PWD/dist/Nirnside.exe" \
             --file-digest SHA256
+      # The two in-game addons as ESOUI and Minion take them: one folder each.
+      # The names stay the same, so the release links do too (docs/esoui.md).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Addon zips for ESOUI
+        run: node scripts/make-addon-zips.mjs
       - name: Zip (no node_modules, no account data)
         run: |
           mkdir -p dist
@@ -153,8 +160,12 @@ jobs:
             The zip + `start-nirnside.cmd` is for people who already have Node, and for macOS/Linux (`start-nirnside.sh`).
 
             Your `data` folder is never overwritten. Nirnside never uploads your account.
+
+            `NirnsideSnapshot.zip` and `NirnsideCatalog.zip` are the in-game addons by themselves, as on ESOUI. Nirnside.exe installs them for you.
           files: |
             dist/Nirnside.exe
             dist/nirnside.zip
+            dist/addons/NirnsideSnapshot.zip
+            dist/addons/NirnsideCatalog.zip
           make_latest: true
           overwrite_files: true
