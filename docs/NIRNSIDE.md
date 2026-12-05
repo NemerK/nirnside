@@ -18,12 +18,15 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Four looks, one app.** *Party* (character first, under `/party`),
+- **Five looks, one app.** *Party* (character first, under `/party`),
   *Orrery* (the night sky, time as its axis, `/orrery`), *Lorebook* (stone,
-  iron and bronze, `/lorebook`) and *Atlas* (the original). They share one
-  database and one game model, and each links to the others
-  (`src/lib/looks.ts`). Nirnside opens in the look used last. A fifth, *Ledger*, was removed in November 2026;
-  its `/ledger` addresses redirect to Party's.
+  iron and bronze, `/lorebook`), *Inkwash* (made for the eyes: ink on
+  paper, light and dark, `/inkwash`) and *Atlas* (the original). They share
+  one database and one game model, and each links to the others
+  (`src/lib/looks.ts`). Nirnside opens in the look used last. An earlier
+  look, *Ledger* (sage paper, a teal accent), was removed in November 2026;
+  its `/ledger` addresses redirect to Party's. Do not bring it back under
+  another name.
 - **Later: a web version** with profiles, friends and sharing chosen
   modules. The owner approved the direction; details come first. See §9.
 
@@ -229,7 +232,7 @@ including a server. Database access lives in `src/lib/db/`.
   character bar, its tabs and the switcher around it. Never put one
   character's detail under the roster's table on the same sheet. A new
   kind of per-character page is a section in `CHARACTER_SECTIONS`
-  (`lib/party/sections.ts`), which the Party, Orrery and Lorebook tabs and
+  (`lib/party/sections.ts`), which the Party, Orrery, Lorebook and Inkwash tabs and
   the module page all read; Atlas gets a page of its own under the
   overview's address, and `lib/party/links.ts` sends that address to the
   section. Inside such a page, a rail down the side navigates its parts
@@ -361,6 +364,55 @@ introduced. Dark only (torchlit).
   research, dailies left, most urgent first) and **The day ahead**, Orrery's
   model (`readSky`) ruled flat as a line from reset to reset (`day-line.tsx`).
 
+### The Inkwash look
+
+Inkwash (`src/app/(inkwash)/inkwash`, `src/components/inkwash`,
+`src/app/inkwash.css`) has a different purpose from the other looks
+(owner, December 2026): whatever is on the page, it should be easy to look
+at for a long time, for as many eyes as possible, and a pleasure besides.
+The stylesheet's header gives each rule with its source; in short:
+
+- **An ink painting.** The interface is ink on paper by day and chalk on
+  a dark sheet by night, and has no color of its own. **The accent is the
+  ink itself**: what is selected is shown by ink and weight, never by a
+  hue. Color appears only where it means something (done, danger, a
+  timer, gold, an item's quality, a class). The one hue that means
+  nothing, **indigo**, is kept for the pictures: the scenes are printed
+  in indigo washes and a graded wash of sky stands at the top of every
+  page. The Nirnside mark is the painting's seal.
+- **Light and dark, both.** No one polarity suits every eye, so the look
+  follows the computer's setting until the player picks (`ModeSwitch`:
+  Light, Auto, Dark). The choice is a cookie (`lib/inkwash/mode.ts`), so
+  the server draws the right mode and nothing flashes; on Auto a line in
+  the page's head settles it before the first paint.
+- **The palette is held to numbers by a test**
+  (`lib/inkwash/palette.test.ts` reads the stylesheet): no pure black or
+  white; body text between 10:1 and 14:1 and at least APCA Lc 75 on every
+  ground; quieter text at least 4.5:1; every color that speaks at least
+  4.5:1 on every ground; the signals at one lightness; the grounds free of
+  color; nothing saturated on the dark ground. Change a color and the
+  test says whether it still holds.
+- **Never color alone.** Done, not done and unknown differ in shape (the
+  tick box); the signal hues are bluish green, vermilion and blue, which
+  stay apart for every kind of color vision.
+- **Type.** Atkinson Hyperlegible Next for everything, made with the
+  Braille Institute so that no letter or figure is mistaken for another
+  (its zero is slashed on purpose). Figures are tabular everywhere.
+- **Still.** No pattern lies under text, the scene behind a heading is
+  fainter than in the other looks, placeholders do not shimmer, and a new
+  page settles in with one short fade.
+- **The frame.** A rail down the side that always names every section,
+  with a brush stroke beside where you are; a quiet strip across the top
+  with where you are, the reset, the last save, the light and dark switch
+  and the look menu. The first page is the whole account at a glance:
+  what waits for you, what is coming, then **every section as a plate**
+  with its scene and one line of where it stands.
+- Every other page is Party's or Atlas's, re-exported in the Inkwash
+  frame; `toInkwashHref` maps links. Class and alliance colors are given
+  as ink for paper through `--class-*` and `--alliance-*`, which
+  `classColor` and `ALLIANCE_ACCENT` read with the game's hue as the
+  fallback, so the other looks are unchanged.
+
 ### Art
 
 Nirnside's art is drawn for Nirnside (`src/components/art/`, `src/app/art.css`):
@@ -378,8 +430,9 @@ planning, a hoard for the inventory).
   under its sky along the foot of the window (`Horizon`). Atlas stays
   plain: its headings carry controls where a scene would stand.
 - **A scene has no colors of its own.** Its ink is `currentColor` and its
-  lights are `--art-glow`; each look tints it in art.css (violet dusk,
-  starlight, bronze etching). Gold is never used.
+  lights are `--art-glow`; each look tints it (violet dusk, starlight,
+  bronze etching in art.css; indigo washes in inkwash.css). Gold is never
+  used.
 - **Never copy the game's artwork** or ZeniMax's marks, and never ship
   them. A new scene is original shapes only, added to `scenes.tsx` and
   `area.ts`.
@@ -399,8 +452,9 @@ Write these once; a new look lays them out.
 | Piece | Where |
 | --- | --- |
 | The list of looks, and `lookHref(root)` (the link rule) | `src/lib/looks.ts` |
+| Class and alliance colors: the game's hues, which a look may replace with its own (`--class-templar`, `--alliance-pact`, …), as Inkwash does for paper | `classColor` in `src/lib/classes.ts`, `ALLIANCE_ACCENT` in `src/lib/format.ts` |
 | Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
-| The look Nirnside opens in: the one used last. Being in Party, Orrery or Lorebook remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn, with Atlas's home page as the fallback | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts` |
+| The look Nirnside opens in: the one used last. Being in Party, Orrery, Lorebook or Inkwash remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn, with Atlas's home page as the fallback | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts` |
 | The frame's account and roster read | `src/lib/party/shell.ts` |
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
 | Roster rows | `src/lib/party/overview.ts` |
@@ -410,9 +464,9 @@ Write these once; a new look lays them out.
 | Skill points: the overview (one row a character: earned, skyshards, quests, dungeons; `board.tsx`, one page re-exported by every look) and one character's own pages (`character.tsx`: the ledger of sources down the side, then skyshards, quests, group or public dungeons). The character's pages are the "Skill points" section of a character in Party, Orrery and Lorebook and `/skill-points/[id]` in Atlas. Every roster shows skyshards absorbed (`skyshardTallies`) | `src/components/skyshards/`, `src/lib/party/skyshards.ts`, `src/app/(atlas)/skill-points`, `src/app/(party)/party/c/[id]/[module]` |
 | The Calendar of raids and dungeons (`calendar.tsx`: what is next, the month, everything as a table), one page re-exported by every look. By the owner's wish (December 2026) a run has no page of its own: adding and changing one is a window over the calendar (`RaidForm`: what to run, picked by search from the model's trials, arenas and dungeons or named freely; when; optionally a character and its Wizard's Wardrobe page), and clicking a run opens a window that says ready, or where each missing piece is (`RaidView`). Builds are made in Wizard's Wardrobe only: a run links a page and holds no gear. Ready or not is the tick box (`ReadyMark`), drawn only where a character and a page are both linked | `src/components/raids/`, `src/lib/party/raids.ts`, `src/lib/db/raids.ts`, `src/app/(atlas)/raids`, `src/app/api/raids` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
-| Collectibles (a Collections tab in Party, Orrery and Lorebook, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
+| Collectibles (a Collections tab in Party, Orrery, Lorebook and Inkwash, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
-| The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery and Lorebook show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail | `src/components/app-update.tsx`, `src/app/update.css` |
+| The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery, Lorebook and Inkwash show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail | `src/components/app-update.tsx`, `src/app/update.css` |
 | **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |
@@ -481,6 +535,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
+| Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
 | Launcher | `installer/` (Go) |
 | Release | `.github/workflows/pack-zip.yml`, `scripts/make-bundle.mjs` |

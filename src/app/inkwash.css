@@ -1,0 +1,465 @@
+@import "tailwindcss";
+@import "./quality.css";
+@import "./crosshair.css";
+@import "./update.css";
+@import "./boards.css";
+
+/*
+ * Inkwash — the look made for the eyes.
+ *
+ * Its purpose is different from the other looks': whatever is on the page
+ * and however it is laid out, it should be easy to look at for a long time,
+ * for as many eyes as possible, and a pleasure besides.
+ *
+ * The idea: an ink painting. The interface is ink on paper by day and
+ * chalk on a dark sheet by night, and has no color of its own. Color
+ * appears only where it means something (done, danger, a timer, gold, an
+ * item's quality, a class). The one hue that means nothing, indigo, is
+ * kept for the pictures: the scenes are printed in indigo washes, and a
+ * graded wash of sky stands at the top of every page, as on a woodblock
+ * print. The Nirnside mark is the painting's seal.
+ *
+ * Every choice follows something that is known, and says what:
+ *
+ *  1. Light and dark, both. No one polarity suits every eye. Dark text on a
+ *     light page reads best for most people (the "positive polarity
+ *     advantage": a brighter page narrows the pupil and sharpens the image;
+ *     Piepenbrock, Mayr & Buchner 2013-14, Dobres et al. 2017). People who
+ *     are troubled by glare often read better light on dark (RNIB, "Colour
+ *     and contrast for people with sight loss"). So Inkwash follows the
+ *     computer's setting and lets the player switch (lib/inkwash/mode.ts).
+ *  2. No pure black, no pure white. White text on black blurs into a halo
+ *     for the many people with astigmatism; a dark grey ground with
+ *     off-white text lowers the contrast enough to stop it (Material
+ *     Design dark theme: #121212 and "smoky greys"; The Washington Post
+ *     design system: never white on black). On the light side an
+ *     off-white page is recommended over white for reading on screen
+ *     (Harvard and NYU digital accessibility guidance).
+ *  3. Contrast that is strong but not harsh. Body text sits at 10:1 to
+ *     13:1 on every surface: past WCAG's AAA (7:1) and in APCA's range for
+ *     body text (Lc 75 the least, Lc 90 preferred), and well below the
+ *     21:1 of black on white, which some readers find tiring (Harvard:
+ *     "avoid very high contrast"). Every other text color keeps at least
+ *     4.5:1 on every surface. A test holds the palette to these numbers
+ *     (lib/inkwash/palette.test.ts).
+ *  4. Even lightness, chosen in a perceptual color space. The palette is
+ *     set in OKLCH: the grounds step evenly, and every signal color in a
+ *     mode has nearly the same lightness, so none of them shouts. That is
+ *     the method of Solarized and Selenized (CIELAB there), the best
+ *     documented palettes made for long hours.
+ *  5. Soft color on dark. Saturated color vibrates against a dark ground;
+ *     the dark mode's colors are desaturated pastels (Material Design).
+ *  6. Never color alone. One man in twelve does not tell red from green.
+ *     What is selected is shown by ink and weight, never by hue; done,
+ *     not done and unknown differ in shape (the tick box); and the signal
+ *     hues are the ones that stay apart for every kind of color vision:
+ *     bluish green, vermilion and blue (Okabe & Ito 2008).
+ *  7. Letters that cannot be mistaken. Atkinson Hyperlegible Next, made
+ *     with the Braille Institute for readers with low vision: every
+ *     letter and figure is drawn to differ from its look-alikes.
+ *  8. Nothing moves that does not have to, and no pattern lies under text.
+ *
+ * What it does not claim: there is no evidence that the blue light of a
+ * screen harms the eye (American Academy of Ophthalmology); tired eyes
+ * come from long looking and too little blinking. A palette cannot fix
+ * that; looking away every twenty minutes does.
+ *
+ * Colors and their one meaning each (docs/NIRNSIDE.md §7):
+ *   ink        the accent is the ink itself: what is selected, what you can act on
+ *   green      done, ready            vermilion  danger only
+ *   blue       information, timers    gold       gold amounts and legendary items
+ *   indigo     nothing: the pictures and the sky
+ * Meters are neutral.
+ */
+
+/* Day: ink on paper. */
+html.inkwash {
+  color-scheme: light;
+  --bg: #efece8;
+  --bg-elev: #f3f2ee;
+  --surface: #f9f7f4;
+  --surface-2: #e7e4df;
+  --border: #d4d1ca;
+  --border-strong: #9e9b94;
+  --fg: #282b33;
+  --fg-muted: #494d55;
+  --fg-subtle: #60636b;
+  --accent: #1d222b;
+  --accent-fg: #f9f7f4;
+  --accent-soft: rgb(29 34 43 / 0.075);
+  --ok: #076941;
+  --danger: #a03b22;
+  --info: #1b5f80;
+  --gold: #775800;
+  --meter: #6f7278;
+  --meter-track: #d7d4ce;
+  --rank-mandatory: #282b33;
+  --rank-extra: #1b5f80;
+  --rank-completionist: #5d6066;
+  --cp-craft: #1b6c36;
+  --cp-warfare: #1d5b92;
+  --cp-fitness: #a13835;
+  --craft-blacksmithing: #4c5d6e;
+  --craft-clothing: #76522e;
+  --craft-woodworking: #3a6830;
+  --craft-enchanting: #454e9f;
+  --craft-alchemy: #913968;
+  --craft-provisioning: #984b16;
+  --craft-jewelry: #00656a;
+  /* The game's item colors, deepened for paper (same hues). */
+  --q-trash: #656565;
+  --q-normal: #4a4d54;
+  --q-fine: #197112;
+  --q-superior: #1256b2;
+  --q-epic: #722daa;
+  --q-legendary: #7d5e00;
+  --q-mythic: #a24900;
+  /* Class and alliance hues, as ink (lib/classes.ts, lib/format.ts). */
+  --class-dragonknight: #a63d02;
+  --class-sorcerer: #005a9d;
+  --class-nightblade: #763790;
+  --class-templar: #7a5f00;
+  --class-warden: #0f6a31;
+  --class-necromancer: #446630;
+  --class-arcanist: #006762;
+  --alliance-dominion: #7a5f00;
+  --alliance-covenant: #1a52a1;
+  --alliance-pact: #9e2d26;
+  /* The one hue that means nothing: indigo, for the washes of the pictures and the sky. */
+  --wash: #426aa2;
+  --wash-deep: #1f3c6c;
+  --wash-pale: #afc7e1;
+  --sky: color-mix(in oklab, var(--wash-pale) 46%, transparent);
+  --shadow-pop: 0 14px 34px rgb(40 43 51 / 0.16), 0 2px 6px rgb(40 43 51 / 0.08);
+  --shadow-rest: 0 1px 2px rgb(40 43 51 / 0.05);
+  --art-ink: var(--wash);
+  --art-light: var(--wash-deep);
+  --art-strength: 0.5;
+}
+
+/* Night: chalk on a dark sheet. */
+html.inkwash[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #1a1917;
+  --bg-elev: #1f1e1c;
+  --surface: #242320;
+  --surface-2: #2e2c2a;
+  --border: #403e3b;
+  --border-strong: #6b6964;
+  --fg: #dfdcd4;
+  --fg-muted: #bfbcb4;
+  --fg-subtle: #a2a098;
+  --accent: #ebe8de;
+  --accent-fg: #1a1917;
+  --accent-soft: rgb(235 232 222 / 0.1);
+  --ok: #80d3a4;
+  --danger: #f0977b;
+  --info: #89c4e3;
+  --gold: #dfc176;
+  --meter: #a19e99;
+  --meter-track: #373532;
+  --rank-mandatory: #dfdcd4;
+  --rank-extra: #89c4e3;
+  --rank-completionist: #a7a49f;
+  --cp-craft: #86d396;
+  --cp-warfare: #8bbcef;
+  --cp-fitness: #f1938c;
+  --craft-blacksmithing: #a9b9ca;
+  --craft-clothing: #d5af8c;
+  --craft-woodworking: #95c78a;
+  --craft-enchanting: #9eacf1;
+  --craft-alchemy: #e89dc0;
+  --craft-provisioning: #f0a276;
+  --craft-jewelry: #76c7cc;
+  /* The game's item colors, softened for a dark ground (same hues). */
+  --q-trash: #989898;
+  --q-normal: #cfcec7;
+  --q-fine: #83d670;
+  --q-superior: #75aef5;
+  --q-epic: #bf93f1;
+  --q-legendary: #e2c157;
+  --q-mythic: #f89a56;
+  /* Class and alliance hues (lib/classes.ts, lib/format.ts). */
+  --class-dragonknight: #f59569;
+  --class-sorcerer: #7fb6ee;
+  --class-nightblade: #cb96e2;
+  --class-templar: #e3ca69;
+  --class-warden: #76cf8a;
+  --class-necromancer: #a5cb90;
+  --class-arcanist: #75d1c5;
+  --alliance-dominion: #e3ca69;
+  --alliance-covenant: #7aaeef;
+  --alliance-pact: #f2897c;
+  /* The one hue that means nothing: indigo, for the washes of the pictures and the sky. */
+  --wash: #6e95c6;
+  --wash-deep: #426496;
+  --wash-pale: #c3d3e4;
+  --sky: color-mix(in oklab, var(--wash-deep) 26%, transparent);
+  --shadow-pop: 0 18px 44px rgb(6 6 5 / 0.55);
+  --shadow-rest: none;
+  --art-ink: var(--wash);
+  --art-light: var(--wash-pale);
+  --art-strength: 0.5;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-meter: var(--meter);
+  --color-meter-track: var(--meter-track);
+  --color-gold: var(--gold);
+  --color-tier-mandatory: var(--rank-mandatory);
+  --color-tier-extra: var(--rank-extra);
+  --color-tier-completionist: var(--rank-completionist);
+  --color-cp-craft: var(--cp-craft);
+  --color-cp-warfare: var(--cp-warfare);
+  --color-cp-fitness: var(--cp-fitness);
+  --font-sans: var(--font-inkwash);
+  --font-display: var(--font-inkwash);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --color-q-trash: var(--q-trash);
+  --color-q-normal: var(--q-normal);
+  --color-q-fine: var(--q-fine);
+  --color-q-superior: var(--q-superior);
+  --color-q-epic: var(--q-epic);
+  --color-q-legendary: var(--q-legendary);
+  --color-q-mythic: var(--q-mythic);
+}
+
+html.inkwash body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inkwash), system-ui, sans-serif;
+  line-height: 1.5;
+  /* Figures line up in every column without each table asking. */
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+
+/*
+ * The ground: paper, with a graded wash of sky along the top that thins
+ * to nothing before the page's content begins (the printmaker's bokashi).
+ * Still: no pattern, no movement.
+ */
+.inkwash-ground {
+  background:
+    linear-gradient(to bottom, var(--sky), transparent 210px),
+    var(--bg);
+}
+
+/* Titles: the same letters, a little heavier and closer. */
+html.inkwash .font-display,
+.inkwash-title {
+  font-family: var(--font-inkwash), system-ui, sans-serif;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+
+/* Panels differ from the ground by lightness; the line around them is only a hint. */
+.inkwash-panel,
+html.inkwash .party-module {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow-rest);
+}
+html.inkwash a.party-module:hover,
+a.inkwash-panel:hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 80%, var(--surface-2));
+}
+
+/* The rail: a tone of its own, no line. */
+.inkwash-rail {
+  background: var(--bg-elev);
+  box-shadow: 1px 0 0 var(--border);
+}
+.inkwash-nav-item {
+  border-radius: 10px;
+  color: var(--fg-muted);
+}
+.inkwash-nav-item:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+/* Where you are: full ink, heavier, and one brush stroke beside it. Never a hue. */
+.inkwash-nav-item[aria-current="page"] {
+  position: relative;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-weight: 620;
+}
+.inkwash-nav-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 22%;
+  bottom: 22%;
+  width: 3.5px;
+  border-radius: 3px 3px 3px 1px;
+  background: var(--accent);
+}
+
+/* A module's plate on the first page: its scene stands behind its name. */
+.inkwash-plate {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.inkwash-plate-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 62%;
+  max-width: 230px;
+  pointer-events: none;
+  color: var(--art-ink);
+  --art-glow: var(--art-light);
+  opacity: calc(var(--art-strength) * 0.85);
+  -webkit-mask-image: linear-gradient(to left, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 35%, transparent 100%);
+  transition: opacity 160ms ease;
+}
+.inkwash-plate-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+a.inkwash-plate:hover .inkwash-plate-art {
+  opacity: var(--art-strength);
+}
+
+/* The light and dark switch. */
+.inkwash-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 2px;
+}
+.inkwash-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.28rem 0.6rem;
+  color: var(--fg-subtle);
+  font-size: 13px;
+  line-height: 1;
+}
+.inkwash-switch button:hover {
+  color: var(--fg);
+}
+.inkwash-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* The scene behind a page's heading: fainter here than in the other looks, so no shape competes with the figures set over it. */
+html.inkwash .area-art {
+  opacity: 0.34;
+}
+
+html.inkwash :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+html.inkwash ::selection {
+  background: color-mix(in srgb, var(--wash) 30%, transparent);
+}
+
+/* Shared boards, in this look. */
+html.inkwash[data-mode="dark"] .craft-station-icon {
+  filter: none;
+}
+html.inkwash:not([data-mode="dark"]) .craft-station-icon {
+  opacity: 0.8;
+}
+/* The game's text colors were made for dark tooltips: on paper, keep the hue but take on ink. */
+html.inkwash:not([data-mode="dark"]) .eso-run {
+  color: color-mix(in oklab, var(--eso) 38%, var(--fg));
+}
+html.inkwash .nirn-tip {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pop);
+}
+html.inkwash .sort-header {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html.inkwash .trait-cell {
+  border-color: transparent;
+  background: transparent;
+}
+html.inkwash .trait-known {
+  color: var(--ok);
+}
+html.inkwash .trait-researching,
+html.inkwash .research-timer {
+  color: var(--info);
+  border-color: color-mix(in srgb, var(--info) 40%, transparent);
+  background: color-mix(in srgb, var(--info) 11%, transparent);
+}
+
+/* A new page settles in, once and briefly. */
+@keyframes inkwash-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.inkwash-enter {
+  animation: inkwash-enter 160ms ease-out both;
+}
+
+/* Loading placeholders: still, not shimmering. */
+.inkwash-placeholder,
+html.inkwash .party-shimmer {
+  background: var(--surface-2);
+  animation: none;
+}
+
+html.inkwash ::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+html.inkwash ::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+html.inkwash ::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html.inkwash ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inkwash-enter,
+  .inkwash-plate-art {
+    animation: none;
+    transition: none;
+  }
+}

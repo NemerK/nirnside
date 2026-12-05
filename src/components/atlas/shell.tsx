@@ -155,6 +155,12 @@ export function AtlasShell({
           >
             Try the Lorebook look
           </a>
+          <a
+            href="/inkwash"
+            className="block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
+          >
+            Try the Inkwash look
+          </a>
           <div className="flex items-center justify-between gap-2">
             <ThemeToggle />
             <NirnsideSettings modules={modules ?? []} hiddenModules={hiddenModules ?? []} compact />
