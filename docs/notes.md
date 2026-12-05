@@ -21,8 +21,7 @@ work and delete it here.
 - **Going live and the web version.** Researched in December 2026:
   `docs/going-live.md` has what ESO allows, the ESOUI and Minion route, the
   download, hosting, the database, friends and sharing, costs and the steps,
-  each marked agreed, proposed or open. Open with the owner: the licence,
-  and whether Nirnside publishes one catalog for everyone instead of each
+  each marked agreed, proposed or open. Open with the owner: whether Nirnside publishes one catalog for everyone instead of each
   player scanning (it would change the rule above).
 
 ## Open questions
