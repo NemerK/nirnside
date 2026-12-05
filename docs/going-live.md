@@ -52,8 +52,9 @@ Not legal advice. Nobody here is a lawyer.
   addon folder.
 - **Proposed:** two plain-Lua listings, **Nirnside Snapshot** in an ordinary
   category and **Nirnside Catalog** as its own optional listing (rules file
-  §4: the catalog scanner is never loaded in normal play). The app stays a
-  download from our own page, linked from the description.
+  §4: the catalog scanner is never loaded in normal play). Since Nirnside
+  ships its own catalog (§5), most players need only Snapshot. The app
+  stays a download from our own page, linked from the description.
 - **Proposed:** ESOUI and Minion become the only source of the addons. The
   app installs an addon only when it is missing and otherwise says "update
   in Minion". Today it overwrites both at every start
@@ -97,8 +98,9 @@ Nothing is built. The fixed points are in the rules file (§3).
   stays as it is; deleting an account is deleting a file; export is
   downloading it. Postgres would mean rewriting every query, and nothing
   planned joins across players.
-- **Size.** 41 MB per player today, of which the catalog and item index are
-  about 10 MB. About 40 GB per 1,000 players.
+- **Size.** 41 MB per player today, of which the catalog is about 8 MB and
+  the item index 2 MB. With the catalog stored once (§5), about 33 MB a
+  player: 33 GB per 1,000 players.
 - **Server (proposed).** One small EU server running the same app, with
   nightly encrypted backups. In late 2026: about €10 a month for 4 cores,
   8 GB and a 256 GB disk (netcup VPS 1000), €3 to €5 for backup storage.
@@ -135,9 +137,6 @@ Nothing is built. The fixed points are in the rules file (§3).
 
 ### Still open
 
-- **The catalog.** The rule says each player's catalog is their own, never
-  pooled. The owner asked (6 December 2026) whether Nirnside should instead
-  publish one catalog for everyone. See §5.
 - **Icons.** The local app fetches game icons from public hosts, one player
   at a time, and keeps them on that player's disk. A public server doing the
   same for everyone leans on those hosts and passes ZeniMax's art along.
@@ -145,22 +144,28 @@ Nothing is built. The fixed points are in the rules file (§3).
 - **Privacy law.** Account and character names are personal data. EU
   hosting, a privacy page that says what is stored, a delete button, export.
 
-## 5. One catalog for everyone?
+## 5. One catalog for everyone
 
-Nothing in ESO's rules or in the game makes each player scan. The rule was
-the owner's (November 2026). What each way means:
+**Agreed** (owner, 6 December 2026), and built. Nothing in ESO's rules or in
+the game makes each player scan; the earlier rule was the owner's.
 
-| | Each player scans (today) | Nirnside publishes one scan |
-| --- | --- | --- |
-| The player's effort | An AFK `/nirncatalog` after each patch | None |
-| Fresh after a patch | When that player scans | When the owner scans and a release ships |
-| Storage on the web | About 10 MB a player | Once |
-| What Nirnside hands out | Code only; each game client reads its own data | The game's own names, tooltips and numbers, as ESO database sites and LibSets do |
-| Skill and food numbers | Read on the player's own character | Read on the owner's character (to confirm: the game appears to write tooltip numbers for the character that is logged in) |
-
-A middle way: ship the owner's scan as the starting catalog, and let a
-player's own scan, where they make one, win field by field. No player's scan
-is ever collected. This needs the owner's yes, because it changes a rule.
+- Nirnside ships one scan of the live game with the app
+  (`data/catalog/published.json.gz`, about 800 KB). A fresh install has the
+  whole Library with no scan.
+- A player's own scan of the same patch wins over it, field by field. The
+  newer patch wins between two scans, whoever made them.
+- No player's scan or save is ever collected. The published scan is the
+  owner's own; the scanner's account is left out of the file.
+- What it costs: Nirnside now hands out the game's own names, tooltips and
+  numbers, as ESO database sites and LibSets do, where before it handed out
+  only code.
+- What to know: tooltip numbers are the scanning character's. In the scan
+  of 30 November 2026 Lava Whip reads 4944 Flame Damage; two characters'
+  own saves on the same account read 4567 and 8803. The Library says whose
+  scan it is, and a character's own pages show that character's numbers.
+- After each live patch the owner scans again and runs
+  `npm run catalog:publish` (guide §8).
+- On the web version the catalog is stored once instead of once a player.
 
 ## 6. Steps
 

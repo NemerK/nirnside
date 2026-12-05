@@ -21,7 +21,7 @@ export function dataHealth(now: number = Math.floor(Date.now() / 1000)): HealthC
     if (domain.success) catalog.push({ domain: domain.data, id: r.id, source: r.source, entry: JSON.parse(r.json) });
   }
   // The scan's patch, from the scanned rows themselves: the newest API label any of them carries.
-  const scanned = (db.prepare("SELECT DISTINCT patch FROM catalog WHERE source = 'ingame' AND patch LIKE 'API%'").all() as {
+  const scanned = (db.prepare("SELECT DISTINCT patch FROM catalog WHERE source IN ('ingame', 'published') AND patch LIKE 'API%'").all() as {
     patch: string;
   }[])
     .map((r) => Number(r.patch.slice(3)))

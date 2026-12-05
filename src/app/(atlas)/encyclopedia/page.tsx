@@ -42,6 +42,11 @@ export default function EncyclopediaPage() {
           domains={domains}
           source={meta?.source as CatalogSource | undefined}
           patch={meta?.patch}
+          scannedOn={
+            meta?.scannedAt
+              ? new Date(meta.scannedAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+              : null
+          }
           totalsLine={totalsLine}
         />
   );

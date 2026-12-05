@@ -23,11 +23,14 @@ covers both halves.
 ### Accuracy & sources
 
 In-game data is the source of truth. Every catalog entry carries a `source` and
-the UI badges it: **In-game verified** > **Community** > **Reference**. The
-bundled reference seed is mechanic-accurate but deliberately omits volatile
-per-patch numbers until the in-game catalog scan fills them in — so nothing is
-silently wrong. The importer merges in-game data over reference **field by
-field**, so a scan upgrades entries without dropping detail.
+the UI badges it: **In-game verified** (your own scan) > **In-game · Nirnside's
+scan** > **Community** > **Reference**.
+
+Nirnside comes with its own scan of the live game, so the Library is full from
+the first start. Its tooltip numbers are as the game showed them to the
+character that scanned. Your own scan, if you make one, wins over it field by
+field, and is never sent anywhere. The small reference seed underneath is
+mechanic-accurate and deliberately omits volatile per-patch numbers.
 
 > Scope and hard rules live in [`.cursor/rules/nirnside.mdc`](.cursor/rules/nirnside.mdc).
 > The short version: **live patch only, in-game accuracy wins, local & private,
@@ -42,7 +45,8 @@ field**, so a scan upgrades entries without dropping detail.
 | Web app | `src/app` | Next.js UI: Home, Characters, Inventory, Stickerbook, Achievements, Encyclopedia, Search, Setup |
 | Account contract | `src/lib/snapshot/schema.ts` | The single shape of a snapshot (Zod-validated) |
 | Catalog contract | `src/lib/catalog/schema.ts` | The shape of catalog entries + source precedence |
-| Catalog seed | `data/catalog/*.json` | Mechanic-accurate U50 reference data (sets, skills, CP, scribing, achievements) |
+| Catalog seed | `data/catalog/*.json` | Mechanic-accurate reference data (sets, skills, CP, scribing, achievements) |
+| Published catalog | `data/catalog/published.json.gz` | Nirnside's own scan of the live game, shipped with the app (`npm run catalog:publish`) |
 | Lua parser | `src/lib/snapshot/lua-parser.ts` | Reads ESO `SavedVariables` Lua from disk |
 | Local DB | `src/lib/db` | SQLite schema, importer, queries, and account↔catalog overlays |
 | Importer / watcher | `scripts/` | One-shot import and a background auto-import watcher |
@@ -170,16 +174,17 @@ Nirnside remembers that choice.
    (bank, craft bag) come from any character; a character’s own bag/skills/CP
    only appear after *that* character has been snapshotted.
 
-### Optional: in-game-verified catalog
+### Optional: your own catalog scan
 
-The encyclopedia ships with mechanic-accurate reference data. To upgrade it to
-**in-game-verified** values (tooltips and ids straight from your client):
+The Library already comes with Nirnside's own scan of the live game. To read
+the catalog on your own character instead (tooltip numbers as your character
+sees them):
 
 1. Enable **Nirnside Catalog** in the AddOns menu (already installed by Setup).
 2. **While AFK** (not in combat), run `/nirncatalog`, then `/reloadui`.
 
 Nirnside finds `NirnsideCatalog.lua` next to your snapshot, imports it as
-`ingame`, and merges it over the reference data field by field. This addon
+`ingame`, and merges it over the published scan field by field. This addon
 **never runs automatically** and refuses to run in combat.
 
 ### Power-user overrides

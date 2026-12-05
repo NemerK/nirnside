@@ -15,7 +15,9 @@ the product owner. Do not relax them without explicit approval.
 - All game data (skills, sets, items, scribing, Champion Points, tooltips, systems)
   MUST match the **current live ESO patch**. As of this writing that is **Update 51
   (live 28 September 2026)**; Update 52 is due 19 January 2027 and is PTS until then.
-  On a new live patch the catalog must be re-ingested, not frozen at an old update.
+  On a new live patch the catalog must be re-ingested, not frozen at an old update: the
+  catalog Nirnside publishes is scanned again and shipped (`npm run catalog:publish`), and
+  a scan of a newer patch replaces one of an older patch whoever made it.
 - Numbers that move with patches (Mundus, food, set bonuses, skills) come from the
   game: the catalog scan, or what a character's save carries. Never typed from memory.
 - If something is **removed from the live game, it must not appear in the catalog**.
@@ -48,11 +50,19 @@ the product owner. Do not relax them without explicit approval.
   - each player has an account; their account data is private to them;
   - a player chooses which modules to share and with whom (friends, profile);
     nothing is shared by default: every profile module starts as "Only me";
-  - the game catalog stays each player's own, built from their own scans and saves,
-    never pooled from other players;
+  - the game catalog is one that Nirnside publishes for everyone (see the next point),
+    stored once; a player's own scan stays theirs and is never collected;
   - the host never sells data, shows ads or tracks players.
   Moving there is mostly mechanical (docs/NIRNSIDE.md §9): the tables are keyed by
   the game's ids, and no logic lives in SQL.
+- **One catalog for everyone** (owner, 6 December 2026; this replaces "each player's
+  catalog is their own"). Nirnside ships its own scan of the live game with each release
+  (`data/catalog/published.json.gz`, source `published`), so nobody has to scan to have
+  the Library. A player's own scan of the same patch still wins field by field. What must
+  never happen is unchanged: **no player's scan or save is ever collected or pooled**. The
+  published scan is the owner's own, with the scanner's account left out, and the UI says
+  whose scan it is: its tooltip numbers are as the game showed them to the character that
+  scanned.
 - **Free, for good** (owner, December 2026): no price, no ads, no paid features, nothing
   taken in return. ZOS's Add-on Terms of Use also allow add-ons for non-commercial use
   only.
@@ -102,9 +112,11 @@ the product owner. Do not relax them without explicit approval.
 - Everything cross-links **both ways**: an account entity (a worn set, a known skill
   line, a slotted CP star) links to its catalog page, and every catalog page shows the
   player's ownership/knowledge of it.
-- Source precedence is enforced in the importer, not by convention: `ingame` >
-  `community` > `reference`, merged **field by field** so a partial in-game scan upgrades
-  entries without dropping reference detail. Reference seed data must be mechanic-accurate
+- Source precedence is enforced in the importer, not by convention: `ingame` (the
+  player's own scan or save) > `published` (Nirnside's scan) > `community` > `reference`,
+  merged **field by field** so a partial in-game scan upgrades entries without dropping
+  detail. Between two reads of the game the newer patch wins (`replaces` in
+  `src/lib/catalog/schema.ts`). Reference seed data must be mechanic-accurate
   and must NOT invent volatile per-patch numbers — leave those empty for the scan to fill.
 
 ## 7. Assets & sources

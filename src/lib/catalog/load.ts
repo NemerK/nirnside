@@ -1,10 +1,13 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import { join } from "node:path";
 import { importCatalogBundle } from "./import";
 import { healCatalog } from "./heal";
 import { deleteExcludedCatalogAndGoals } from "../db/vengeance-cleanup";
 
-import { getDb } from "../db";
+import { getDb, getMeta, setMeta } from "../db";
+import { CatalogBundle } from "./schema";
 import { parseLua, type LuaValue } from "../snapshot/lua-parser";
 
 const CATALOG_DIR = join(process.cwd(), "data", "catalog");
@@ -17,10 +20,10 @@ const CATALOG_DIR = join(process.cwd(), "data", "catalog");
 function pruneExcludedCatalogRows(): void {
   const db = getDb();
   deleteExcludedCatalogAndGoals(db);
-  // Earlier seeds invented script names such as "Ranged". Drop every
-  // non-ingame script and grimoire so a replaced seed cannot leave those
-  // rows behind. An in-game catalog scan is kept.
-  db.prepare(`DELETE FROM catalog WHERE domain IN ('script', 'grimoire') AND source != 'ingame'`).run();
+  // Earlier seeds invented script names such as "Ranged". Drop every script
+  // and grimoire the game was not read for, so a replaced seed cannot leave
+  // those rows behind. A scan (the player's own, or Nirnside's) is kept.
+  db.prepare(`DELETE FROM catalog WHERE domain IN ('script', 'grimoire') AND source NOT IN ('ingame', 'published')`).run();
   // Every import also heals the catalog (catalog/heal.ts); report what this start repaired.
   const healed = healCatalog(db);
   if (healed.folded || healed.dropped || healed.relabelled || healed.cleaned || healed.recapped) {
@@ -52,6 +55,41 @@ export function loadReferenceCatalog(): { files: number; counts: Record<string, 
   return { files: files.length, counts: total };
 }
 
+/** The scan Nirnside publishes with each release (`npm run catalog:publish`). */
+export const PUBLISHED_CATALOG = join(CATALOG_DIR, "published.json.gz");
+const PUBLISHED_META = "catalog-published";
+
+/** The bundle's entry lists, by key. */
+const ENTRY_LISTS = ["sets", "skillLines", "skills", "cp", "grimoires", "scripts", "achievements", "mundus", "food", "recipes", "houses", "companions", "collectibles"] as const;
+
+/** A scan as a published bundle: every entry marked `published`, nothing else changed. */
+export function asPublished(raw: unknown): CatalogBundle {
+  const bundle = CatalogBundle.parse({ ...(raw as Record<string, unknown>), source: "published" });
+  for (const key of ENTRY_LISTS) {
+    for (const entry of bundle[key] as { source: string }[]) entry.source = "published";
+  }
+  return bundle;
+}
+
+/**
+ * Load the catalog Nirnside publishes (owner, December 2026): one scan of
+ * the live game, shipped with the app, so nobody has to scan to have the
+ * Library. It is applied once per published file. A player's own scan of the
+ * same patch still wins field by field, and no player's scan is ever
+ * collected (`replaces` in schema.ts has the precedence).
+ */
+export function loadPublishedCatalog(file: string = PUBLISHED_CATALOG): { applied: boolean; patch: string | null; counts: Record<string, number> } {
+  if (!existsSync(file)) return { applied: false, patch: null, counts: {} };
+  const bytes = readFileSync(file);
+  const id = createHash("sha256").update(bytes).digest("hex");
+  const seen = getMeta<{ id?: string; patch?: string }>(PUBLISHED_META);
+  if (seen?.id === id) return { applied: false, patch: seen.patch ?? null, counts: {} };
+  const bundle = asPublished(JSON.parse(gunzipSync(bytes).toString("utf8")));
+  const counts = importCatalogBundle(bundle);
+  setMeta(PUBLISHED_META, { id, patch: bundle.patch, scannedAt: bundle.generatedAt ?? null, appliedAt: Date.now() });
+  return { applied: true, patch: bundle.patch, counts };
+}
+
 /**
  * Load an in-game catalog dump produced by the NirnsideCatalog addon. This is
  * the authoritative, in-game-verified source and overrides reference data.
@@ -60,14 +98,15 @@ export function loadReferenceCatalog(): { files: number; counts: Record<string, 
 export function loadCatalogFromLua(path: string): Record<string, number> {
   const program = parseLua(readFileSync(path, "utf8"));
   const root = program["NirnsideCatalog"] ?? program["NirnsideCatalogData"];
-  const payload = unwrap(root);
+  const payload = unwrapCatalog(root);
   if (!payload) throw new Error("NirnsideCatalog table not found in dump");
   // Force in-game source regardless of what the file claims.
   const bundle = { ...(payload as Record<string, unknown>), source: "ingame" };
   return importCatalogBundle(bundle);
 }
 
-function unwrap(node: LuaValue | undefined): Record<string, LuaValue> | null {
+/** The scan's own table, out of ZO_SavedVars' account nesting. */
+export function unwrapCatalog(node: LuaValue | undefined): Record<string, LuaValue> | null {
   if (!node || typeof node !== "object" || Array.isArray(node)) return null;
   // Support either a flat bundle or ZO_SavedVars account-wide nesting.
   if ("Default" in node) {

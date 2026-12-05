@@ -6,7 +6,7 @@ import { getCatalogMeta } from "@/lib/catalog/import";
 import { CatalogScanCallout } from "@/components/catalog-scan-callout";
 import { SourceBadge } from "@/components/source-badge";
 import { librarySets } from "@/lib/party/library";
-import type { CatalogSource } from "@/lib/catalog/schema";
+import { fromGame, type CatalogSource } from "@/lib/catalog/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export default async function SetsPage({ searchParams }: PageProps<"/encyclopedi
   const sp = await searchParams;
   const initialSearch = typeof sp.search === "string" ? sp.search : "";
 
-  const sets: SetTile[] = safe(() => librarySets(), []).map(({ source, ...s }) => ({ ...s, unverified: source !== "ingame" }));
+  const sets: SetTile[] = safe(() => librarySets(), []).map(({ source, ...s }) => ({ ...s, unverified: !fromGame(source) }));
   const source = safe(() => getCatalogMeta()?.source as CatalogSource | undefined, undefined);
   const inCollection = sets.filter((s) => s.state !== "unknown");
   const complete = inCollection.filter((s) => s.state === "all").length;

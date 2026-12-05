@@ -14,6 +14,11 @@ Nirnside runs on your own computer. Your account data stays there.
 - Only your own account. Guild banks and house banks are not collected, and
   nothing about other players is.
 
+Nirnside comes with a catalog of the game itself (sets, skills, collectibles
+and so on), scanned by Nirnside's author and shipped inside the download. If
+you scan the catalog yourself, your scan stays on your computer like
+everything else.
+
 ## Where it is kept
 
 In the `data` folder beside the app: one SQLite database, the pictures you

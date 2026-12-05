@@ -1,11 +1,9 @@
 import { getDb, setMeta } from "../db";
-import { CatalogBundle, SOURCE_RANK, withLastRank, type CatalogDomain, type CatalogSource } from "./schema";
+import { CatalogBundle, replaces, withLastRank, type CatalogDomain } from "./schema";
 import { isExcludedCatalogLineId, isExcludedSkillLine } from "../game/vengeance";
 import { catalogId } from "../game/catalog-ids";
 import { columnsOf, mergeEntry } from "./merge";
 import { healCatalog } from "./heal";
-
-type CatalogSourceKey = CatalogSource;
 
 type Row = {
   domain: CatalogDomain;
@@ -19,10 +17,10 @@ type Row = {
 };
 
 /**
- * Upsert a catalog bundle. Source precedence is enforced in SQL: an incoming row
- * only overwrites an existing one when its source rank (ingame > community >
- * reference) is at least as high. This is the accuracy rule as code — an in-game
- * scan can never be clobbered by reference seed data.
+ * Upsert a catalog bundle. Precedence is enforced here (`replaces`): the
+ * player's own scan > Nirnside's published scan > community > reference, and
+ * between two reads of the game the newer patch wins. This is the accuracy
+ * rule as code: what the game said can never be clobbered by seed data.
  */
 export function importCatalogBundle(
   raw: unknown,
@@ -81,19 +79,17 @@ export function importCatalogBundle(
   for (const c of bundle.companions) push("companion", c, null, null);
   for (const c of bundle.collectibles) push("collectible", c, c.category, c.subcategory);
 
-  const selectStmt = db.prepare("SELECT source, json FROM catalog WHERE domain = ? AND id = ?");
+  const selectStmt = db.prepare("SELECT source, patch, json FROM catalog WHERE domain = ? AND id = ?");
   const upsertStmt = db.prepare(`
     INSERT OR REPLACE INTO catalog (domain, id, name, category, subcategory, source, patch, json)
     VALUES (@domain, @id, @name, @category, @subcategory, @source, @patch, @json)
   `);
 
-  const rank = (s: string) => SOURCE_RANK[(s as CatalogSourceKey)] ?? 1;
-
   const counts: Record<string, number> = {};
   const tx = db.transaction((all: Row[]) => {
     for (const r of all) {
-      const existing = selectStmt.get(r.domain, r.id) as { source: string; json: string } | undefined;
-      if (existing && rank(r.source) < rank(existing.source)) continue; // lower precedence: keep existing
+      const existing = selectStmt.get(r.domain, r.id) as { source: string; patch: string; json: string } | undefined;
+      if (existing && !replaces(r, existing)) continue; // lower precedence: keep existing
 
       let row = r;
       if (existing) {
@@ -119,11 +115,10 @@ export function importCatalogBundle(
 
   if (opts.touchMeta === false) return counts;
   // Record the highest-precedence source present, for UI honesty.
-  const prev = (getCatalogMeta()?.source ?? "reference") as keyof typeof SOURCE_RANK;
-  const incoming = bundle.source;
+  const prev = getCatalogMeta() ?? { source: "reference", patch: "" };
   // The label describes the best source present: a seed loaded after a scan doesn't relabel the scan's patch.
-  if (SOURCE_RANK[incoming] >= SOURCE_RANK[prev]) {
-    setMeta("catalog", { patch: bundle.patch, source: incoming, updatedAt: Date.now() });
+  if (replaces({ source: bundle.source, patch: bundle.patch }, prev)) {
+    setMeta("catalog", { patch: bundle.patch, source: bundle.source, updatedAt: Date.now(), scannedAt: bundle.generatedAt ?? null });
   }
 
   return counts;
@@ -133,6 +128,8 @@ export interface CatalogMeta {
   patch: string;
   source: string;
   updatedAt: number;
+  /** When the scan itself ran (unix seconds), where the scan says. */
+  scannedAt?: number | null;
 }
 
 export function getCatalogMeta(): CatalogMeta | null {
