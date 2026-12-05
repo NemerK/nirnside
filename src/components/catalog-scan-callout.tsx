@@ -1,14 +1,14 @@
 import { ScanLine } from "lucide-react";
-import type { CatalogSource } from "@/lib/catalog/schema";
+import { fromGame, type CatalogSource } from "@/lib/catalog/schema";
 
 /**
- * The encyclopedia ships with a tiny hand-written reference sample so pages
- * aren't empty on first run. That sample is NOT authoritative — the real,
- * complete, U50-accurate catalog comes from an in-game scan. When the catalog
- * is still reference-only, tell the user exactly how to load the real thing.
+ * Nirnside ships with its own scan of the live game, so the Library is full
+ * from the first start. Should that scan be missing (a copy built without
+ * it), only the tiny hand-written reference sample is left, which is NOT
+ * authoritative: then tell the user exactly how to read the real thing.
  */
 export function CatalogScanCallout({ source }: { source: CatalogSource | undefined }) {
-  if (source === "ingame") return null;
+  if (fromGame(source)) return null;
   return (
     <div className="mb-6 flex shrink-0 items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-500 dark:text-amber-400">
@@ -20,7 +20,7 @@ export function CatalogScanCallout({ source }: { source: CatalogSource | undefin
         </p>
         <p className="mt-1 max-w-3xl">
           These pages currently show a hand-written placeholder set of entries, which is why numbers and details look
-          incomplete or off. To load the full, live, U50-accurate encyclopedia straight from the game:
+          incomplete or off. To load the full, live encyclopedia straight from the game:
         </p>
         <ol className="mt-2 max-w-3xl list-decimal space-y-1 pl-5">
           <li>

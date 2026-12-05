@@ -17,7 +17,7 @@ import { importSnapshot } from "../db/import";
 import { getDb, getMeta, setMeta } from "../db";
 import { bumpLive } from "../db/live";
 import { isBundledSampleAccount } from "./load";
-import { loadReferenceCatalog, loadCatalogFromLua } from "../catalog/load";
+import { loadReferenceCatalog, loadPublishedCatalog, loadCatalogFromLua } from "../catalog/load";
 import { installAddons } from "../setup/install-addons";
 import { clearUserConfig, getUserConfig, setUserConfig } from "../setup/config";
 import { resolveUserPath } from "../setup/resolve-path";
@@ -229,7 +229,7 @@ function applyCatalogFile(catalogPath: string, reason: string) {
   }
 }
 
-/** Load the bundled reference catalog, then overlay an in-game dump if present. */
+/** Load the bundled reference catalog, then Nirnside's published scan, then overlay the player's own scan if present. */
 function loadCatalog() {
   if (!catalogLoaded) {
     try {
@@ -237,6 +237,15 @@ function loadCatalog() {
       console.log(`[nirnside] catalog: loaded ${ref.files} reference file(s).`);
     } catch (err) {
       console.error(`[nirnside] reference catalog failed: ${err instanceof Error ? err.message : err}`);
+    }
+    try {
+      const published = loadPublishedCatalog();
+      if (published.applied) {
+        bumpLive("catalog:published");
+        console.log(`[nirnside] catalog: applied Nirnside's published scan (${published.patch}).`);
+      }
+    } catch (err) {
+      console.error(`[nirnside] published catalog failed: ${err instanceof Error ? err.message : err}`);
     }
     catalogLoaded = true;
   }

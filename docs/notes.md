@@ -6,11 +6,14 @@ work and delete it here.
 
 ## From the owner
 
-- **The catalog is the player's own.** Mundus, food and every other number
-  must be captured in the catalog and kept up to date, from this player's
-  own scans and saves, not from other players. To be worked out: how the
-  catalog stays current without the player remembering `/nirncatalog`
-  (prompt after a patch? read more of it at logout, where that is cheap?).
+- **The catalog's numbers.** Since December 2026 Nirnside publishes one
+  catalog for everyone (rules file §3), which answers how the catalog stays
+  current without the player remembering `/nirncatalog`. Still to be worked
+  out: the published scan's tooltip numbers are the scanning character's.
+  Lava Whip reads 4944 Flame Damage in the scan of 30 November 2026, and
+  4567 and 8803 in two characters' own saves of the same account. Could
+  the catalog addon read numbers that depend on nobody's gear? And Mundus,
+  food and every other number must still be captured and kept up to date.
 - **Nirnhoned on armor vs weapons.** The same trait name does different
   things on armor and on weapons. The model should know both.
 - **Stat values.** Recorded since Snapshot 0.9.46: the character sheet at
@@ -21,8 +24,7 @@ work and delete it here.
 - **Going live and the web version.** Researched in December 2026:
   `docs/going-live.md` has what ESO allows, the ESOUI and Minion route, the
   download, hosting, the database, friends and sharing, costs and the steps,
-  each marked agreed, proposed or open. Open with the owner: whether Nirnside publishes one catalog for everyone instead of each
-  player scanning (it would change the rule above).
+  each marked agreed, proposed or open.
 
 ## Open questions
 

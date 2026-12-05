@@ -456,8 +456,9 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
 
         <Step n={4} title="Optional: scan the live catalog" done={status.catalogFound}>
           <p className="mb-2 text-sm text-fg-muted">
-            The encyclopedia already ships with mechanic-accurate reference data. To upgrade it to{" "}
-            <span className="font-medium text-fg">in-game verified</span> values:
+            The Library already comes with Nirnside&apos;s own scan of the live game, so nobody has to do this. Its
+            tooltip numbers are as the game showed them to the character that scanned. To read the catalog on{" "}
+            <span className="font-medium text-fg">your own character</span> instead:
           </p>
           <ol className="list-decimal space-y-1 pl-5 text-sm text-fg">
             <li>

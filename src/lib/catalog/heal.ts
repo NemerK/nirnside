@@ -2,7 +2,7 @@ import type { Database } from "better-sqlite3";
 import { catalogId } from "../game/catalog-ids";
 import { findConstellation } from "../game/champion";
 import { columnsOf, mergeEntry } from "./merge";
-import { CatalogDomain, SOURCE_RANK, withLastRank, type CatalogSource } from "./schema";
+import { CatalogDomain, fromGame, SOURCE_RANK, withLastRank, type CatalogSource } from "./schema";
 
 interface StoredRow {
   domain: CatalogDomain;
@@ -216,7 +216,7 @@ function correctConstellations(db: Database): number {
   }
 
   const stars = (db.prepare("SELECT id, source, json FROM catalog WHERE domain = 'cp'").all() as { id: string; source: string; json: string }[]).map(
-    (r) => ({ id: r.id, scanned: r.source === "ingame", entry: JSON.parse(r.json) as Record<string, unknown> & { name: string; category: string } }),
+    (r) => ({ id: r.id, scanned: fromGame(r.source), entry: JSON.parse(r.json) as Record<string, unknown> & { name: string; category: string } }),
   );
   // Where each stored constellation's scanned stars really are, by the evidence.
   // Only scanned rows count: the scan is what mislabelled, the seed didn't.

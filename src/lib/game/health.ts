@@ -11,7 +11,7 @@
  * here is one of those mistakes, or a reason the data may be out of date,
  * stated plainly with what fixes it.
  */
-import type { CatalogDomain } from "../catalog/schema";
+import { fromGame, type CatalogDomain } from "../catalog/schema";
 import type { Character } from "../snapshot/schema";
 import { catalogId } from "./catalog-ids";
 import { findConstellation } from "./champion";
@@ -152,7 +152,7 @@ export function checkHealth(input: HealthInput): HealthCheck[] {
     const real = saved.get(fold(r.entry.name));
     return real && findConstellation(String(r.entry.category ?? "")) !== real;
   });
-  const scanned = stars.filter((r) => r.source === "ingame");
+  const scanned = stars.filter((r) => fromGame(r.source));
   const allPassive = scanned.length > 0 && scanned.every((r) => r.entry.type === "passive");
   out.push(
     misplaced.length

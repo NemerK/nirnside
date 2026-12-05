@@ -44,7 +44,7 @@ export function learnedLineCaps(): Map<string, number> {
   };
   try {
     const rows = getDb()
-      .prepare("SELECT json FROM catalog WHERE domain = 'skillline' AND source = 'ingame'")
+      .prepare("SELECT json FROM catalog WHERE domain = 'skillline' AND source IN ('ingame', 'published')")
       .all() as { json: string }[];
     for (const r of rows) {
       // Only the game's own number: a merged row can carry the seed's maxRank.

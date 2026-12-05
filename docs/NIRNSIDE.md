@@ -45,7 +45,8 @@ ESO client ──(public API)──▶ Nirnside addons ──(SavedVariables .lu
    - `NirnsideSnapshot` reads the account and characters at logout or
      `/reloadui`;
    - `NirnsideCatalog` reads the game's catalog, only when the player types
-     `/nirncatalog`, AFK.
+     `/nirncatalog`, AFK. Optional since December 2026: Nirnside ships its
+     own scan (see "The catalog Nirnside publishes" in §3).
 2. **SavedVariables.** An addon's only storage. ESO holds it in memory and
    writes it to disk at a reload, a zone change with a loading screen, a
    logout or a quit. A crash or Alt+F4 can skip that. Everything Nirnside
@@ -86,6 +87,24 @@ it). Tables fall into three groups:
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
 | **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, …) | Never touched by an import |
 
+**The catalog Nirnside publishes** (owner, December 2026). The app ships
+one scan of the live game, `data/catalog/published.json.gz`, so the Library
+is full from the first start and nobody has to scan. It is loaded once per
+published file (`loadPublishedCatalog`), as source `published`:
+
+- a player's own scan of the same patch wins over it, field by field;
+- between two reads of the game, the newer patch wins, so the published
+  scan of a new patch replaces a player's scan of the old one, and an old
+  scan file still lying in SavedVariables cannot undo that (`replaces` in
+  `src/lib/catalog/schema.ts`);
+- its tooltip numbers are as the game showed them to the character that
+  scanned (a skill's damage is that character's), and the UI says so
+  (`SourceBadge`, `PUBLISHED_SCAN_NOTE`). A character's own pages are not
+  affected: they show what that character's save carries;
+- no player's scan or save is ever collected. The published scan is the
+  owner's, made with `npm run catalog:publish -- <NirnsideCatalog.lua>`,
+  which leaves the scanner's account out and stops if it finds it inside.
+
 Schema changes go in `src/lib/db/index.ts` (`migrate`). Write them as
 idempotent `CREATE … IF NOT EXISTS`, plus a guarded column or table
 migration, so an old database upgrades in place.
@@ -98,7 +117,8 @@ These come from the owner and apply to every change.
 
 1. **The game is the truth.** Ranked by trust for "how the game is":
    - `game`: our addon read it from the API;
-   - `catalog`: the in-game catalog scan;
+   - `catalog`: the in-game catalog scan (the player's own, else the one
+     Nirnside publishes);
    - `addon`: another addon's data;
    - `player`: typed in Nirnside;
    - `reference`: documentation or shipped seed data.
@@ -490,6 +510,11 @@ Write these once; a new look lays them out.
   - build a clean checkout before pushing (a `git worktree` with
     `node_modules` hard-linked);
   - open a pull request; the Check workflow runs typegen, tsc and tests.
+- **After a live patch.** Scan the new patch (`/nirncatalog`, then
+  `/reloadui`), run `npm run catalog:publish -- <path to
+  NirnsideCatalog.lua>`, and commit `data/catalog/published.json.gz`. A
+  test holds the file to one whole scan with nothing of the scanner's
+  account in it.
 - **Release.** Merging to `main` runs *Pack download*. It builds the
   ready-to-run Windows bundle (`scripts/make-bundle.mjs`), tests it, and
   publishes it with a manifest at the `latest` release. The launcher
@@ -502,7 +527,7 @@ Write these once; a new look lays them out.
 
 Nothing here is built yet. The owner approved the direction in November
 2026, and the rules file (§3) now records it: private accounts, sharing
-chosen modules, and each player's catalog built from their own scans.
+chosen modules, and one published catalog for everyone.
 The research and the plan, step by step, are in `docs/going-live.md`; what
 is still open with the owner is marked there.
 
@@ -511,7 +536,7 @@ is still open with the owner is marked there.
 | Kind | Today | On the web |
 | --- | --- | --- |
 | **Game rules** (`src/lib/game/`) | Code | The same code, run on the server and in the browser. Rules stay code, not database rows |
-| **Game knowledge** (`catalog`) | Per-install SQLite | Per player, from their own scans and saves. Not pooled between players (owner, November 2026) |
+| **Game knowledge** (`catalog`) | Per-install SQLite | Nirnside's published scan, stored once for everyone; a player's own scan on top of it, theirs alone. No player's scan is collected (owner, December 2026) |
 | **Item index** (`game_items`) | Per-install SQLite | Per player: what their account holds, in its place |
 | **Account data** (`characters`, `items`, `stickerbook`, …) | Per-install SQLite | Private per user, visible only to them and whoever they share chosen modules with (profile visibility is already stored per module) |
 | **Player settings** (`goals`, roles, profile) | Per-install SQLite | Private per user |

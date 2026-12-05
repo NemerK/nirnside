@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { Boxes } from "lucide-react";
 import type { CatalogSource } from "@/lib/catalog/schema";
 import { CatalogScanCallout } from "@/components/catalog-scan-callout";
-import { SourceBadge } from "@/components/source-badge";
+import { PUBLISHED_SCAN_NOTE, SourceBadge } from "@/components/source-badge";
 import { HaveCount } from "@/components/have";
 import { AtlasPage, AtlasPanel } from "./ui";
 
@@ -25,11 +25,14 @@ export function AtlasEncyclopediaHub({
   domains,
   source,
   patch,
+  scannedOn,
   totalsLine,
 }: {
   domains: AtlasEncyclopediaDomain[];
   source?: CatalogSource;
   patch?: string;
+  /** The day the scan ran, in words, where the scan says. */
+  scannedOn?: string | null;
   totalsLine?: string;
 }) {
   return (
@@ -46,6 +49,12 @@ export function AtlasEncyclopediaHub({
           Every set, skill, Champion star and scribing script links to your account — and your characters link
           back here. Reference-badged entries hold exact numbers until an in-game scan confirms them.
         </p>
+        {source === "published" ? (
+          <p className="mt-2 max-w-3xl text-sm text-fg-muted">
+            {scannedOn ? `Scanned on ${scannedOn}. ` : ""}
+            {PUBLISHED_SCAN_NOTE}
+          </p>
+        ) : null}
       </AtlasPanel>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

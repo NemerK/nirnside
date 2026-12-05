@@ -11,8 +11,28 @@ import { StatEffect } from "../snapshot/schema";
  * seed data marks itself accordingly and the in-game catalog scan overrides it.
  */
 
-export const CatalogSource = z.enum(["ingame", "community", "reference"]);
+/**
+ * Where a catalog entry came from:
+ * - `ingame`: this player's own game, read by their own catalog scan or save;
+ * - `published`: the scan Nirnside itself publishes with each release
+ *   (owner, December 2026), read from the game by the same addon on another
+ *   machine. Tooltip numbers in it are as the game showed them to the
+ *   character that scanned;
+ * - `community`, `reference`: not read from the game.
+ */
+export const CatalogSource = z.enum(["ingame", "published", "community", "reference"]);
 export type CatalogSource = z.infer<typeof CatalogSource>;
+
+/** True when the game itself was read: the player's own scan or save, or Nirnside's published scan. */
+export function fromGame(source: string | null | undefined): boolean {
+  return source === "ingame" || source === "published";
+}
+
+/** The API version in a scan's patch label ("API101051" is 101051); null for any other label. */
+export function apiOf(patch: string | null | undefined): number | null {
+  const m = /^API(\d+)$/.exec(patch ?? "");
+  return m ? Number(m[1]) : null;
+}
 
 export const CatalogDomain = z.enum(["set", "skillline", "skill", "cp", "grimoire", "script", "achievement", "mundus", "food", "recipe", "house", "companion", "collectible"]);
 export type CatalogDomain = z.infer<typeof CatalogDomain>;
@@ -315,6 +335,8 @@ export type CatalogRecipe = z.infer<typeof CatalogRecipe>;
 export const CatalogBundle = z.object({
   patch: z.string().default("U50"),
   source: CatalogSource.default("reference"),
+  /** When the scan ran (unix seconds), as the catalog addon writes it. */
+  generatedAt: z.number().nullable().optional().catch(undefined),
   sets: z.array(CatalogSet).default([]),
   skillLines: z.array(CatalogSkillLine).default([]),
   skills: z.array(CatalogSkill).default([]),
@@ -334,7 +356,30 @@ export const CatalogBundle = z.object({
 export type CatalogBundle = z.infer<typeof CatalogBundle>;
 
 export const SOURCE_RANK: Record<CatalogSource, number> = {
-  ingame: 3,
+  ingame: 4,
+  published: 3,
   community: 2,
   reference: 1,
 };
+
+/**
+ * Whether an incoming entry may replace a stored one. Between two reads of
+ * the game, the newer patch wins whoever scanned (rules file §1: the catalog
+ * is never frozen at an old update), so a player's scan from before a patch
+ * gives way to Nirnside's scan of the new one, and an old scan file lying in
+ * SavedVariables cannot undo it. On the same patch, or when a label names no
+ * API version, the better source wins: the player's own scan over Nirnside's,
+ * the game over everything else.
+ */
+export function replaces(
+  incoming: { source: string; patch?: string | null },
+  existing: { source: string; patch?: string | null },
+): boolean {
+  if (fromGame(incoming.source) && fromGame(existing.source)) {
+    const next = apiOf(incoming.patch);
+    const prev = apiOf(existing.patch);
+    if (next != null && prev != null && next !== prev) return next > prev;
+  }
+  const rank = (s: string) => SOURCE_RANK[s as CatalogSource] ?? 1;
+  return rank(incoming.source) >= rank(existing.source);
+}
