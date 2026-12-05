@@ -14,6 +14,15 @@ work and delete it here.
   4567 and 8803 in two characters' own saves of the same account. Could
   the catalog addon read numbers that depend on nobody's gear? And Mundus,
   food and every other number must still be captured and kept up to date.
+- **The catalog's food list is the scanner's own.** A scan reads only the
+  dishes the scanning character knows the recipe for: 394 on one of the
+  owner's characters, 100 on another, of 575 provisioning recipes (December
+  2026). The recipes themselves are read whole, known or not. Published
+  scans of one patch add up (`addScan`), which hides it, but the cause is in
+  the addon: `gatherFood` gets nothing from `GetRecipeResultItemLink` for an
+  unknown recipe. To try in game: build the dish from the result item id
+  that `GetRecipeInfo` returns, as `gatherRecipes` does, and check that the
+  buff text comes out as the tooltip shows it.
 - **Nirnhoned on armor vs weapons.** The same trait name does different
   things on armor and on weapons. The model should know both.
 - **Stat values.** Recorded since Snapshot 0.9.46: the character sheet at

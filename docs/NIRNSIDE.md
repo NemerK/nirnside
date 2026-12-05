@@ -514,7 +514,9 @@ Write these once; a new look lays them out.
   1. Set `## APIVersion` in both addon manifests to the new API version
      and bump their versions, or the game lists them as out of date.
   2. Scan the new patch in game (`/nirncatalog` while AFK, then
-     `/reloadui`).
+     `/reloadui`), on the character who knows the most recipes: the food
+     list is the dishes that character knows. Scans of one patch add up
+     when published, so a second character's scan fills in more.
   3. Run `npm run catalog:publish -- <path to NirnsideCatalog.lua>` and
      commit `data/catalog/published.json.gz`. A test holds the file to one
      whole scan with nothing of the scanner's account in it.

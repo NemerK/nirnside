@@ -7,7 +7,7 @@ import { healCatalog } from "./heal";
 import { deleteExcludedCatalogAndGoals } from "../db/vengeance-cleanup";
 
 import { getDb, getMeta, setMeta } from "../db";
-import { CatalogBundle } from "./schema";
+import { apiOf, CatalogBundle } from "./schema";
 import { parseLua, type LuaValue } from "../snapshot/lua-parser";
 
 const CATALOG_DIR = join(process.cwd(), "data", "catalog");
@@ -69,6 +69,30 @@ export function asPublished(raw: unknown): CatalogBundle {
     for (const entry of bundle[key] as { source: string }[]) entry.source = "published";
   }
   return bundle;
+}
+
+/**
+ * A new scan on top of the published one, for publishing. On the same patch
+ * the two add up: what the earlier scan read and the new one did not is
+ * kept, because part of a scan depends on who scanned (the food list is the
+ * dishes the scanning character knows: 394 on one character, 100 on
+ * another, of 575 provisioning recipes, December 2026). Where both have an
+ * entry the new scan's stands whole. A scan of a newer patch starts afresh,
+ * so nothing a patch removed lives on (rules file §1).
+ */
+export function addScan(earlier: CatalogBundle | null, scan: CatalogBundle): { bundle: CatalogBundle; kept: Record<string, number> } {
+  const kept: Record<string, number> = {};
+  if (!earlier || apiOf(earlier.patch) == null || apiOf(earlier.patch) !== apiOf(scan.patch)) return { bundle: scan, kept };
+  const bundle = { ...scan };
+  for (const key of ENTRY_LISTS) {
+    const now = scan[key] as { id: string }[];
+    const have = new Set(now.map((e) => e.id));
+    const missing = (earlier[key] as { id: string }[]).filter((e) => !have.has(e.id));
+    if (missing.length === 0) continue;
+    kept[key] = missing.length;
+    (bundle as Record<string, unknown>)[key] = [...now, ...missing];
+  }
+  return { bundle, kept };
 }
 
 /**

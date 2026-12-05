@@ -9,13 +9,18 @@
  * SavedVariables file nests the scan under the scanner's account name; that
  * name is left out, and the script stops if it finds it anywhere inside.
  *
+ * A scan of the patch already published is added to it (`addScan`): part
+ * of a scan depends on who scanned (the food list is the dishes that
+ * character knows), so scans of one patch add up. Scan on the character
+ * who knows the most recipes. A scan of a newer patch replaces the file.
+ *
  * Run it after each live patch, on a scan made that day, and commit the file
  * (rules file §1: the catalog is re-read on a new live patch).
  */
-import { readFileSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { parseLua, type LuaValue } from "../src/lib/snapshot/lua-parser";
-import { asPublished, PUBLISHED_CATALOG, unwrapCatalog } from "../src/lib/catalog/load";
+import { addScan, asPublished, PUBLISHED_CATALOG, unwrapCatalog } from "../src/lib/catalog/load";
 import { apiOf } from "../src/lib/catalog/schema";
 
 const input = process.argv[2];
@@ -32,11 +37,17 @@ if (!payload) {
   process.exit(1);
 }
 
-const bundle = asPublished(payload);
-if (apiOf(bundle.patch) == null) {
-  console.error(`The scan's patch is "${bundle.patch}", not an API version. Scan with the current Nirnside Catalog addon.`);
+const scan = asPublished(payload);
+if (apiOf(scan.patch) == null) {
+  console.error(`The scan's patch is "${scan.patch}", not an API version. Scan with the current Nirnside Catalog addon.`);
   process.exit(1);
 }
+const earlier = existsSync(PUBLISHED_CATALOG) ? asPublished(JSON.parse(gunzipSync(readFileSync(PUBLISHED_CATALOG)).toString("utf8"))) : null;
+if (earlier && (apiOf(earlier.patch) ?? 0) > (apiOf(scan.patch) ?? 0)) {
+  console.error(`The published catalog is from ${earlier.patch}; this scan is from ${scan.patch}, an older patch. Nothing was written.`);
+  process.exit(1);
+}
+const { bundle, kept } = addScan(earlier, scan);
 
 const text = JSON.stringify(bundle);
 
@@ -64,4 +75,8 @@ const counts = Object.entries(bundle)
   .map(([k, v]) => `${(v as unknown[]).length} ${k}`)
   .join(", ");
 console.log(`Wrote ${PUBLISHED_CATALOG}`);
+const keptLine = Object.entries(kept)
+  .map(([k, n]) => `${n} ${k}`)
+  .join(", ");
+if (keptLine) console.log(`Kept from the earlier scan of ${earlier?.patch}, which this scan did not read: ${keptLine}.`);
 console.log(`${bundle.patch}, scanned ${bundle.generatedAt ? new Date(bundle.generatedAt * 1000).toISOString().slice(0, 10) : "at an unknown time"}: ${counts}.`);
