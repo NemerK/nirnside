@@ -2,6 +2,7 @@
   "name": "nirnside",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Local-first out-of-game hub for your Elder Scrolls Online account.",
   "engines": {
     "node": ">=22"

@@ -241,6 +241,14 @@ Everything runs locally.
 
 ---
 
+## Licence
+
+Nirnside's own code is under the [MIT licence](LICENSE): anyone may use, copy
+and change it, free, as long as the licence text stays with it. The fonts in
+`src/app/fonts/` are under the SIL Open Font License (their licence files sit
+beside them). The licence does not cover The Elder Scrolls Online itself: the
+game's names, text and icons belong to ZeniMax.
+
 ## Not affiliated
 
 This Add-on is not created by, affiliated with or sponsored by ZeniMax Media
