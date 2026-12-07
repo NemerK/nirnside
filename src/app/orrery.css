@@ -45,7 +45,9 @@ html.orrery {
   --meter: #5c6a92;
   --meter-track: #182038;
   --rank-mandatory: #a9d6ff;
-  --rank-extra: #8fb4ff;
+  /* Violet, not a second blue: on the Planner's bars the extra rank must
+     read apart from starlight's mandatory at a glance. */
+  --rank-extra: #b7a0ff;
   --rank-completionist: #7a86a8;
   --gold: #f0c86a;
   --cp-craft: #6fdc8f;

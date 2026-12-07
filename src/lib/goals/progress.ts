@@ -1,6 +1,7 @@
 import { isExcludedSkillLine } from "../game/vengeance";
 import { morphSlotPurchased, romanRank } from "../skills/ability";
 import { MAX_ABILITY_RANK } from "../game/skills";
+import { rankFraction } from "../progress/gains";
 import type {
   AbilityMeta,
   Goal,
@@ -114,8 +115,9 @@ export function skillLineProgress(
   if (!subject.lastSeen) return { state: "unknown" };
   const line = subject.skillLines.find((l) => lineNamesMatch(l.name, lineName));
   if (line) {
-    if (line.rank >= targetRank) return { state: "done", rank: line.rank };
-    return { state: "short", rank: line.rank };
+    const into = line.into != null ? { into: line.into } : {};
+    if (line.rank >= targetRank) return { state: "done", rank: line.rank, ...into };
+    return { state: "short", rank: line.rank, ...into };
   }
   if (isVampireLine(lineName) && !subject.isVampire) {
     return { state: "notapplicable", reason: "Not a vampire" };
@@ -363,6 +365,7 @@ export function toGoalSubject(
       name: string;
       category?: string;
       rank: number;
+      xp?: { into: number; of: number } | null;
       abilities?: {
         name: string;
         rank?: number | null;
@@ -388,6 +391,7 @@ export function toGoalSubject(
     skillLines: (c.skillLines ?? []).filter((l) => !isExcludedSkillLine(l)).map((l) => ({
       name: l.name,
       rank: l.rank,
+      ...(rankFraction(l.xp) != null ? { into: rankFraction(l.xp) as number } : {}),
       abilities: (l.abilities ?? []).map((a) => {
         const passive = a.passive === true;
         const crafted = a.crafted === true;

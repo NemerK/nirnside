@@ -98,6 +98,8 @@ export interface ChoiceSource {
   category?: string;
   /** For abilities: the skill line it belongs to. */
   line?: string;
+  /** A skill line's own icon, where the game gave one. */
+  icon?: string | null;
 }
 
 const choiceCategory = skillCategory;
@@ -130,6 +132,7 @@ export function targetChoices(lines: GridLineSource[]): ChoiceSource[] {
       className: l.className,
       context: l.className ?? l.category,
       category: choiceCategory(l.category, l.className),
+      icon: l.icon,
     });
   }
   // An ability's rank cap: the game's (rules), the reference until a save carries it.

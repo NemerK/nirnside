@@ -98,6 +98,8 @@ export interface GoalSubjectAbility {
 export interface GoalSubjectLine {
   name: string;
   rank: number;
+  /** How far into that rank, 0 to 1, when the save carries it. */
+  into?: number;
   abilities: GoalSubjectAbility[];
 }
 
@@ -153,8 +155,8 @@ export interface GoalIndexes {
 }
 
 export type LineProgress =
-  | { state: "done"; rank: number; targetRank?: number }
-  | { state: "short"; rank: number; targetRank?: number; unpurchased?: boolean; rankUnknown?: boolean }
+  | { state: "done"; rank: number; targetRank?: number; into?: number }
+  | { state: "short"; rank: number; targetRank?: number; unpurchased?: boolean; rankUnknown?: boolean; into?: number }
   | { state: "undiscovered" }
   | { state: "unknown" }
   | { state: "notapplicable"; reason?: string };

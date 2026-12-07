@@ -1167,6 +1167,28 @@ local function skillLineLastRank(skillType, lineIndex)
   return answered and (answered + 1) or nil
 end
 
+-- How far a skill line is into its current rank, as the skills window's bar
+-- shows it. The game's own UI reads it this way (esoui/esoui 12.1.7):
+--   playerskillsdata.lua, ZO_SkillLineData:RefreshDynamicData
+--     lastRankXP, nextRankXP, currentXP = GetSkillLineXPInfo(skillType, skillLineIndex)
+--   skillscomponents_shared.lua, ZO_SkillInfoXPBar_SetValue
+--     maxed when nextRankXP == 0 or nextRankXP == lastRankXP;
+--     else the bar is currentXP - lastRankXP of nextRankXP - lastRankXP.
+-- At the last rank there is nothing to fill, so nothing is saved.
+local function skillLineRankXP(skillType, lineIndex)
+  if not GetSkillLineXPInfo then return nil end
+  return safe(function()
+    local lastXP, nextXP, currentXP = GetSkillLineXPInfo(skillType, lineIndex)
+    if type(lastXP) ~= "number" or type(nextXP) ~= "number" or type(currentXP) ~= "number" then return nil end
+    if nextXP == 0 or nextXP == lastXP then return nil end
+    local of = nextXP - lastXP
+    local into = currentXP - lastXP
+    if of <= 0 or into < 0 then return nil end
+    if into > of then into = of end
+    return { into = into, of = of }
+  end, nil)
+end
+
 local function gatherSkills(masteriesOut, classMasteryOut, playerClass)
   local lines = {}
   local seenMastery = {}
@@ -1210,6 +1232,7 @@ local function gatherSkills(masteriesOut, classMasteryOut, playerClass)
             category = safe(function() return GetString("SI_SKILLTYPE", skillType) end, "Skill"),
             rank = rank or 0,
             lastRank = (not classMasteryLine) and skillLineLastRank(skillType, lineIndex) or nil,
+            xp = (not classMasteryLine) and skillLineRankXP(skillType, lineIndex) or nil,
             subclassed = (traits and traits.subclassed) or false,
             active = traits and traits.isClass and (traits.classActive == true) or nil,
             ownClass = traits and traits.isClass and (traits.isOwnClass == true) or nil,

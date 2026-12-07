@@ -196,6 +196,16 @@ function migrate(db: Database.Database) {
     -- which Wizard's Wardrobe setups they bring. The player's own; a
     -- snapshot re-import must not wipe it. The json is the plan
     -- (game/raids.ts RaidPlan).
+    CREATE TABLE IF NOT EXISTS rank_gains (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      characterId TEXT NOT NULL,
+      line        TEXT NOT NULL,
+      fromRank    INTEGER,
+      toRank      INTEGER NOT NULL,
+      at          INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS rank_gains_at ON rank_gains (at);
+
     CREATE TABLE IF NOT EXISTS raids (
       id        TEXT PRIMARY KEY,
       json      TEXT NOT NULL,

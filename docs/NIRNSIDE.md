@@ -83,7 +83,7 @@ it). Tables fall into three groups:
 | Group | Tables | On import |
 | --- | --- | --- |
 | **The account** (replaced by each scan) | `characters`, `items`, `stickerbook`, `achievements`, `meta['account']` | Deleted and rewritten in one transaction, so no stale rows survive |
-| **What Nirnside has learned** | `catalog` (game catalog), `completed_achievements`, `character_completed_achievements` | Merged: better sources win, gaps fill in, nothing is forgotten |
+| **What Nirnside has learned** | `catalog` (game catalog), `completed_achievements`, `character_completed_achievements`, `rank_gains` (skill-line ranks that rose between two saves) | Merged: better sources win, gaps fill in, nothing is forgotten |
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
 | **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, …) | Never touched by an import |
 
@@ -308,6 +308,25 @@ including a server. Database access lives in `src/lib/db/`.
   characters than lines, put the characters down the side. A wide table
   drops its least-needed columns in a narrow window (as the Library's
   Houses table does) and keeps them in the row's title.
+- **The Planner is a progression board** (owner, December 2026: it must
+  feel alive, show the whole account at once, and tell reaching the goal
+  from reaching the preferred goal). A target can ask for two ranks,
+  mandatory and an extra one above it, and every (character, target) is a
+  step in one of five states: short, mandatory reached with extra to go,
+  complete, not discovered, no save (`lib/goals/standing.ts`). Three views
+  of the same plan (`components/targets/`):
+  - *Standings* first: the account's two gauges, **Almost there** (steps a
+    short push finishes), **Level-ups** (ranks that rose between saves),
+    and every character ranked, with a pip for each target;
+  - *By target*: who stands where on each line, and who is short, by name;
+  - *Grid*: the cell-by-cell table, for changing a target.
+
+  One bar draws a step everywhere (`ThresholdBar`): it fills in the
+  mandatory color up to a solid mark, then in the extra color up to a
+  dashed mark, and turns green when nothing is left. Clicking a character
+  opens a window with all of their steps; a character's Skills rail draws
+  the same bar on the lines a target covers. Never call a step done at
+  the mandatory rank while an extra rank is still ahead.
 - **Grids light where you are.** In a grid with characters across and
   lines down, hovering a cell lights its row and column (`data-crosshair`
   on the table; `useCrosshair` in every shell, `crosshair.css`).
@@ -482,6 +501,7 @@ Write these once; a new look lays them out.
 | "Do I have it?": states, tallies, groups and filters (`lib/ui/have.ts`), the mark and the count (`HaveMark`, `HaveCount`), and the Library's reads (`librarySets`, `librarySkillLines`, `libraryTallies`) | `src/components/have.tsx`, `src/lib/party/library.ts`, `src/components/library/` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | Skill points: the overview (one row a character: earned, skyshards, quests, dungeons; `board.tsx`, one page re-exported by every look) and one character's own pages (`character.tsx`: the ledger of sources down the side, then skyshards, quests, group or public dungeons). The character's pages are the "Skill points" section of a character in Party, Orrery and Lorebook and `/skill-points/[id]` in Atlas. Every roster shows skyshards absorbed (`skyshardTallies`) | `src/components/skyshards/`, `src/lib/party/skyshards.ts`, `src/app/(atlas)/skill-points`, `src/app/(party)/party/c/[id]/[module]` |
+| The Planner (one page, re-exported by Orrery, Lorebook and Inkwash; Atlas keeps its older planner): the standing model, the three views, the character window and the threshold bar; the level-ups an import records (`rankGains`, `db/gains.ts`) | `src/lib/goals/standing.ts`, `src/components/targets/`, `src/lib/progress/gains.ts`, `src/app/(party)/party/planner` |
 | The Calendar of raids and dungeons (`calendar.tsx`: what is next, the month, everything as a table), one page re-exported by every look. By the owner's wish (December 2026) a run has no page of its own: adding and changing one is a window over the calendar (`RaidForm`: what to run, picked by search from the model's trials, arenas and dungeons or named freely; when; optionally a character and its Wizard's Wardrobe page), and clicking a run opens a window that says ready, or where each missing piece is (`RaidView`). Builds are made in Wizard's Wardrobe only: a run links a page and holds no gear. Ready or not is the tick box (`ReadyMark`), drawn only where a character and a page are both linked | `src/components/raids/`, `src/lib/party/raids.ts`, `src/lib/db/raids.ts`, `src/app/(atlas)/raids`, `src/app/api/raids` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery, Lorebook and Inkwash, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |

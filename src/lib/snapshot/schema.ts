@@ -236,6 +236,16 @@ export const SkillLine = z.object({
    * directly: `reportedLastRank(lastRank, maxRank)` in game/skill-caps.ts.
    */
   maxRank: z.number().int().positive().nullable().optional().catch(undefined),
+  /**
+   * Experience inside the current rank, as the skills window's bar shows it:
+   * `into` of `of` (GetSkillLineXPInfo). Absent at the last rank, where the
+   * bar has nothing to fill. Snapshot 0.9.63+.
+   */
+  xp: z
+    .object({ into: z.number().nonnegative(), of: z.number().positive() })
+    .nullable()
+    .optional()
+    .catch(undefined),
   abilities: lenientArray(SkillMorph).default([]),
 });
 export type SkillLine = z.infer<typeof SkillLine>;

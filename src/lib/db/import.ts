@@ -9,6 +9,8 @@ import {
   unionCompletedAchievementIds,
 } from "../game/pithka";
 import { stripVengeanceFromCharacter } from "../game/vengeance";
+import { rankGains } from "../progress/gains";
+import { previousLineRanks, recordRankGains } from "./gains";
 import { fileItem, itemsFromSnapshot } from "../game/item-index";
 import { syncItems } from "./game-items";
 import { fillRecipeIngredients, importCatalogBundle } from "../catalog/import";
@@ -58,6 +60,9 @@ export function importSnapshot(
     for (const [characterId, ids] of Object.entries(snap.characterCompletedIds ?? {})) {
       for (const id of ids) insCharDone.run(characterId, id);
     }
+
+    // Which ranks rose since the save before this one, read before it is replaced.
+    const before = previousLineRanks();
 
     // Note: only clear account-scoped rows. The catalog table and its meta
     // (source/patch) are a separate, shared dataset and must survive re-imports.
@@ -112,6 +117,12 @@ export function importSnapshot(
               @archivedAt, @gold, @telVar, @alliancePoints, @classMastery, @gender, @mundus, @lines)
     `);
     const allChars = snap.characters.map((c) => stripVengeanceFromCharacter({ ...c, archivedAt: null }));
+    recordRankGains(
+      rankGains(
+        before,
+        allChars.map((c) => ({ id: c.id, at: c.lastSeen ?? null, lines: c.skillLines.map((l) => ({ name: l.name, rank: l.rank ?? 0 })) })),
+      ),
+    );
     allChars.forEach((c, i) => {
       insChar.run({
         id: c.id,
@@ -134,9 +145,15 @@ export function importSnapshot(
         classMastery: c.classMastery ? 1 : 0,
         gender: c.gender ?? null,
         mundus: c.mundus ?? null,
-        // Roster rows need line names and ranks only, never the abilities.
+        // Roster rows need line names, ranks and the experience inside the rank, never the abilities.
         lines: JSON.stringify(
-          c.skillLines.map((l) => ({ name: l.name, category: l.category ?? "", rank: l.rank ?? 0, subclassed: l.subclassed ? 1 : 0 })),
+          c.skillLines.map((l) => ({
+            name: l.name,
+            category: l.category ?? "",
+            rank: l.rank ?? 0,
+            subclassed: l.subclassed ? 1 : 0,
+            ...(l.xp ? { xp: l.xp } : {}),
+          })),
         ),
       });
     });
@@ -249,8 +266,10 @@ function forgetCharacters(ids: string[]) {
   const db = getDb();
   const roles = db.prepare("DELETE FROM character_roles WHERE characterId = ?");
   const goals = db.prepare("DELETE FROM goals WHERE scope = 'character' AND characterId = ?");
+  const gains = db.prepare("DELETE FROM rank_gains WHERE characterId = ?");
   for (const id of ids) {
     roles.run(id);
     goals.run(id);
+    gains.run(id);
   }
 }
