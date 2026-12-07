@@ -14,6 +14,8 @@ export interface GoalMarkView {
   rank?: number;
   /** The rank this target asks for next: mandatory first, then extra. */
   need?: number;
+  /** How far into the current rank, 0 to 1, when the save carries it (Snapshot 0.9.63+). */
+  into?: number;
 }
 
 /** One character's row in a goal matrix. */

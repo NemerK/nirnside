@@ -186,6 +186,7 @@ const loadRoster = cache(function loadRoster(): Character[] {
             rank?: number;
             subclassed?: number | boolean;
             classMastery?: number | boolean;
+            xp?: { into?: number; of?: number } | null;
           }[];
           lines = parsed
             .filter((l) => l && l.name && !isExcludedSkillLine({ name: l.name, category: l.category }))
@@ -195,6 +196,7 @@ const loadRoster = cache(function loadRoster(): Character[] {
               rank: intOr(l.rank),
               subclassed: flag(l.subclassed),
               classMastery: flag(l.classMastery) || (l.name ?? "").toLowerCase() === "class mastery",
+              ...(typeof l.xp?.into === "number" && typeof l.xp?.of === "number" && l.xp.of > 0 ? { xp: { into: l.xp.into, of: l.xp.of } } : {}),
               abilities: [],
             }));
         } catch {

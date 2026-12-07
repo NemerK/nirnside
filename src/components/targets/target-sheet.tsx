@@ -26,6 +26,8 @@ export interface TargetSubject {
   category?: string;
   /** For abilities: the skill line it belongs to. */
   line?: string;
+  /** A skill line's own icon, where the game gave one. */
+  icon?: string | null;
 }
 
 export interface TargetPerson {
@@ -33,6 +35,8 @@ export interface TargetPerson {
   name: string;
   className: string;
   roleIds: string[];
+  /** The class crest's icon, for the Planner's standings. */
+  crest?: string | null;
 }
 
 export interface Audience {

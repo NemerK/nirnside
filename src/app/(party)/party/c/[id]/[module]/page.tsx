@@ -1,3 +1,6 @@
+import { ThresholdBar } from "@/components/targets/threshold-bar";
+import { characterLineSteps } from "@/lib/party/line-steps";
+import { stepLine, type Step } from "@/lib/goals/standing";
 import Link from "next/link";
 import { reportedLastRank } from "@/lib/game/skill-caps";
 import { notFound } from "next/navigation";
@@ -40,7 +43,7 @@ function skillLineHref(name: string, className?: string | null): string | null {
   return row ? `/encyclopedia/skills/${encodeURIComponent(row.entry.id)}` : null;
 }
 
-type RailLine = { name: string; category: string; rank: number; cap: number | null; subclassed: boolean };
+type RailLine = { name: string; category: string; rank: number; cap: number | null; subclassed: boolean; step?: Step };
 
 /** Every skill line of the character, grouped as in game: one click opens any line. */
 function SkillRail({
@@ -86,6 +89,9 @@ function SkillRail({
             {g.lines.map((l) => {
               const on = view === "lines" && l.name === selected;
               const done = l.cap != null && l.rank >= l.cap;
+              // A target covers this line and is not finished: show the plan on the bar.
+              const plan = l.step && l.step.state !== "complete" ? l.step : null;
+              const aim = plan ? (plan.next === "extra" ? plan.extra : plan.mandatory) : null;
               return (
                 <li key={`${g.category}-${l.name}`}>
                   <Link
@@ -99,12 +105,14 @@ function SkillRail({
                         {l.name}
                         {l.subclassed ? <span className="ml-1 text-[11px] text-info">subclass</span> : null}
                       </span>
-                      <span className={`shrink-0 text-[12px] tabular-nums ${done ? "text-ok" : "text-fg-subtle"}`}>
+                      <span className={`shrink-0 text-[12px] tabular-nums ${done ? "text-ok" : plan ? "text-fg" : "text-fg-subtle"}`} title={plan ? stepLine(plan) : undefined}>
                         {l.rank}
-                        {l.cap && !done ? <span className="text-fg-subtle/70">/{l.cap}</span> : null}
+                        {plan && aim ? <span className="text-fg-muted"> → {aim}</span> : l.cap && !done ? <span className="text-fg-subtle/70">/{l.cap}</span> : null}
                       </span>
                     </span>
-                    {l.cap && !done ? (
+                    {plan ? (
+                      <ThresholdBar step={plan} className="mb-0.5 mt-1" />
+                    ) : l.cap && !done ? (
                       <span className="mt-0.5 block h-[3px] overflow-hidden rounded-full bg-meter-track" aria-hidden>
                         <span className="block h-full rounded-full bg-meter" style={{ width: `${(l.rank / l.cap) * 100}%` }} />
                       </span>
@@ -141,6 +149,10 @@ function SkillsModule({
   const railLines: RailLine[] = c.skillLines
     .filter((l) => !isClassMasteryLineName(l.name))
     .map((l) => ({ name: l.name, category: l.category, rank: l.rank, cap: reportedLastRank(l.lastRank, l.maxRank) ?? lineCap(l.name), subclassed: !!l.subclassed }));
+  // The plan for this character, drawn on the lines it covers.
+  const capOf = (name: string) => railLines.find((l) => l.name.toLowerCase() === name.trim().toLowerCase())?.cap ?? lineCap(name);
+  const steps = characterLineSteps(c, capOf);
+  for (const l of railLines) l.step = steps.get(l.name.toLowerCase());
   const groups = [...new Set(railLines.map((l) => l.category))]
     .sort((a, b) => order(a) - order(b))
     .map((category) => ({

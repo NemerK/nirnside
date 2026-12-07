@@ -1,16 +1,24 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Pencil, X } from "lucide-react";
 import { classColor } from "@/lib/classes";
 import { TIER_COLOR, TIER_LABEL, TIERS, type Goal, type GoalScope, type GoalTier } from "@/lib/goals/types";
 import type { ReviewGroup } from "@/lib/goals/review";
 import { buildMatrix, cellProgress, cellText, isOpenMark, type MatrixCell, type MatrixRow } from "@/lib/goals/matrix";
+import { readStanding, type Step } from "@/lib/goals/standing";
+import type { RankGain } from "@/lib/progress/gains";
 import { TargetSheet, type Audience, type TargetPerson, type TargetSubject } from "./target-sheet";
+import { CharacterWindow, StandingOverview } from "./standing-overview";
+import { LinesBoard } from "./lines-board";
+import { PLANNER_VIEWS, type PlannerView } from "./views";
 
 
 type Show = "open" | "all";
+
+const VIEWS = PLANNER_VIEWS;
+type View = PlannerView;
 
 function Dot({ tier }: { tier: GoalTier }) {
   return <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: TIER_COLOR[tier] }} aria-hidden />;
@@ -19,18 +27,24 @@ function Dot({ tier }: { tier: GoalTier }) {
 /** One character's result for one row. */
 function Cell({
   cell,
+  step,
+  compact,
   person,
   rowTier,
   focused,
   onEdit,
 }: {
   cell: MatrixCell | undefined;
+  /** Where this character stands, with both thresholds. */
+  step: Step | undefined;
+  /** A large roster: print the rank alone; the row's name already says the target. */
+  compact: boolean;
   person: TargetPerson;
   rowTier: GoalTier;
   focused: boolean;
   onEdit: () => void;
 }) {
-  const base = `relative h-8 w-full border-b border-border/40 text-[12px] tabular-nums ${focused ? "bg-accent-soft" : ""}`;
+  const base = `relative h-8 w-full border-b border-border/40 text-[11px] tabular-nums ${focused ? "bg-accent-soft" : ""}`;
   if (!cell) {
     return (
       <td className={base} title={`No target covers ${person.name}`}>
@@ -41,7 +55,9 @@ function Cell({
     );
   }
   const { mark } = cell;
-  const done = mark.state === "done";
+  // Mandatory reached with an extra rank still ahead is not done: say how far the extra rank is.
+  const between = step?.state === "mandatory-met" && step.rank != null && step.extra != null;
+  const done = mark.state === "done" && !between;
   const open = isOpenMark(mark);
   const p = cellProgress(cell);
   return (
@@ -49,18 +65,25 @@ function Cell({
       <button
         type="button"
         onClick={onEdit}
-        title={`${person.name}: ${mark.label}\n${TIER_LABEL[cell.tier]} target${mark.reason ? ` (${mark.reason})` : ""}\nClick to change the target that covers ${person.name}`}
+        title={`${person.name}: ${mark.label}\n${between ? "Mandatory reached, extra to go" : `${TIER_LABEL[cell.tier]} target`}${mark.reason ? ` (${mark.reason})` : ""}\nClick to change the target that covers ${person.name}`}
         className="group absolute inset-0 flex flex-col items-center justify-center rounded-md hover:bg-surface-2"
       >
-        {done ? (
+        {between && step ? (
+          <>
+            <span className="text-fg-subtle">{compact ? step.rank : `${step.rank}/${step.extra}`}</span>
+            <span className="absolute inset-x-1 bottom-1 h-[2px] rounded-full bg-meter-track" aria-hidden>
+              <span className="block h-full rounded-full" style={{ width: `${Math.round(((step.rank ?? 0) / (step.extra ?? 1)) * 100)}%`, background: TIER_COLOR.optional }} />
+            </span>
+          </>
+        ) : done ? (
           <Check className="h-3 w-3 text-ok opacity-45 group-hover:opacity-100" aria-label="Met" />
         ) : (
           <span className={mark.state === "undiscovered" ? "text-fg-subtle" : open ? "text-fg" : "text-fg-subtle"}>
-            {cellText(cell)}
+            {compact ? cellText(cell).split("/")[0] : cellText(cell)}
           </span>
         )}
         {open && mark.state === "short" ? (
-          <span className="absolute inset-x-2 bottom-1 h-[2px] rounded-full bg-meter-track" aria-hidden>
+          <span className="absolute inset-x-1 bottom-1 h-[2px] rounded-full bg-meter-track" aria-hidden>
             <span className="block h-full rounded-full" style={{ width: `${Math.round(p * 100)}%`, background: TIER_COLOR[cell.tier] }} />
           </span>
         ) : null}
@@ -96,19 +119,52 @@ export function TargetsBoard({
   people,
   roles,
   choices,
+  gains = [],
+  initialView = "overview",
 }: {
   groups: ReviewGroup[];
   goals: Goal[];
   people: TargetPerson[];
   roles: { id: string; name: string }[];
   choices: TargetSubject[];
+  /** Ranks that rose between saves, newest first. */
+  gains?: RankGain[];
+  /** The view the address asked for, read on the server so nothing flips after loading. */
+  initialView?: PlannerView;
 }) {
+  const [view, setViewState] = useState<View>(initialView);
   const [show, setShow] = useState<Show>("open");
   const [focus, setFocus] = useState<string>("");
   const [sheet, setSheet] = useState<{ subject: TargetSubject | null; audience: Audience } | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+
+  // The view lives in the address, so a reload keeps it.
+  const setView = useCallback((next: View) => {
+    setViewState(next);
+    const url = new URL(window.location.href);
+    if (next === "overview") url.searchParams.delete("view");
+    else url.searchParams.set("view", next);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }, []);
 
   const rows = useMemo(() => buildMatrix(groups), [groups]);
   const met = rows.filter((r) => r.complete).length;
+
+  const { caps, icons } = useMemo(() => {
+    const lines = choices.filter((c) => c.domain === "skillline");
+    return {
+      caps: new Map(lines.map((c) => [c.name.toLowerCase(), c.cap])),
+      icons: new Map(lines.map((c) => [c.name.toLowerCase(), c.icon ?? null])),
+    };
+  }, [choices]);
+  const account = useMemo(() => readStanding(rows, people, caps), [rows, people, caps]);
+  const stepAt = useMemo(() => {
+    const m = new Map<string, Step>();
+    for (const line of account.lines) for (const s of line.steps) m.set(`${line.key}|${s.characterId}`, s);
+    return m;
+  }, [account]);
+  const openedPerson = opened ? people.find((p) => p.id === opened) : undefined;
+  const openedStanding = opened ? account.byCharacter.get(opened) : undefined;
 
   // Per character: how many mandatory targets are still open.
   const left = useMemo(() => {
@@ -158,11 +214,27 @@ export function TargetsBoard({
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div className="flex rounded-lg border border-border bg-surface p-0.5" role="group" aria-label="Show">
-          {seg("open", "Still to do")}
-          {seg("all", "Everything")}
+        <div className="flex rounded-lg border border-border bg-surface p-0.5" role="tablist" aria-label="View">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              role="tab"
+              aria-selected={view === v.id}
+              onClick={() => setView(v.id)}
+              className={`rounded-md px-3 py-1 text-[13px] ${view === v.id ? "bg-surface-2 font-medium text-fg" : "text-fg-muted hover:text-fg"}`}
+            >
+              {v.label}
+            </button>
+          ))}
         </div>
-        {focusPerson ? (
+        {view !== "overview" ? (
+          <div className="flex rounded-lg border border-border bg-surface p-0.5" role="group" aria-label="Show">
+            {seg("open", "Still to do")}
+            {seg("all", "Everything")}
+          </div>
+        ) : null}
+        {view === "grid" && focusPerson ? (
           <button
             type="button"
             onClick={() => setFocus("")}
@@ -171,9 +243,11 @@ export function TargetsBoard({
             Only {focusPerson.name} <X className="h-3.5 w-3.5 text-fg-muted" aria-label="Show everyone" />
           </button>
         ) : null}
-        <span className="text-[13px] text-fg-subtle">
-          {met} of {rows.length} met by everyone
-        </span>
+        {view !== "overview" ? (
+          <span className="text-[13px] text-fg-subtle">
+            {met} of {rows.length} met by everyone
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={() =>
@@ -190,6 +264,12 @@ export function TargetsBoard({
         </button>
       </div>
 
+      {rows.length > 0 && view === "overview" ? <StandingOverview account={account} people={people} gains={gains} onOpen={setOpened} /> : null}
+      {rows.length > 0 && view === "lines" ? (
+        <LinesBoard account={account} people={people} icons={icons} everything={show === "all"} onOpen={setOpened} onEdit={editGoal} />
+      ) : null}
+
+      {view !== "grid" ? null : (
       <p className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-fg-subtle">
         {TIERS.map((tier) => (
           <span key={tier} className="inline-flex items-center gap-1.5">
@@ -201,6 +281,7 @@ export function TargetsBoard({
         <span>· no target</span>
         <span>Click a name to change a target, a cell to change it for that character, a column to focus on one character.</span>
       </p>
+      )}
 
       {rows.length === 0 ? (
         <div className="party-module px-6 py-12 text-center">
@@ -214,19 +295,21 @@ export function TargetsBoard({
             .
           </p>
         </div>
-      ) : (
+      ) : view !== "grid" ? null : (
         <div className="party-module overflow-x-auto p-0">
-          {/* Fixed columns: every character gets the same width and the grid
-              keeps to the left, so 13 characters leave room for 20 later. */}
+          {/* Every character gets the same width. A small roster keeps its
+              columns at 3.5rem and to the left; a large one shares the full
+              width, down to 1.95rem a column, so twenty characters fit a
+              1180px window without scrolling sideways. */}
           <table
             data-crosshair
             className="table-fixed border-separate border-spacing-0"
-            style={{ width: `calc(16rem + ${people.length} * 3.5rem)` }}
+            style={{ width: `min(100%, calc(12.5rem + ${people.length} * 3.5rem))`, minWidth: `calc(12.5rem + ${people.length} * 1.95rem)` }}
           >
             <colgroup>
-              <col style={{ width: "16rem" }} />
+              <col style={{ width: "12.5rem" }} />
               {people.map((p) => (
-                <col key={p.id} style={{ width: "3.5rem" }} />
+                <col key={p.id} />
               ))}
             </colgroup>
             <thead>
@@ -299,6 +382,8 @@ export function TargetsBoard({
                             <Cell
                               key={p.id}
                               cell={cell}
+                              step={stepAt.get(`${r.key}|${p.id}`)}
+                              compact={people.length > 14}
                               person={p}
                               rowTier={r.tier}
                               focused={focus === p.id}
@@ -332,6 +417,10 @@ export function TargetsBoard({
           ) : null}
         </div>
       )}
+
+      {openedPerson && openedStanding && !sheet ? (
+        <CharacterWindow person={openedPerson} standing={openedStanding} icons={icons} onEdit={editGoal} onClose={() => setOpened(null)} />
+      ) : null}
 
       {sheet ? (
         <TargetSheet

@@ -366,7 +366,7 @@ function toMark(
 export function markRanks(
   progress: ReturnType<typeof goalProgress>,
   goal: Pick<Goal, "domain" | "targetRank" | "extraRank">,
-): { rank?: number; need?: number } {
+): { rank?: number; need?: number; into?: number } {
   if (progress.state !== "done" && progress.state !== "short") return {};
   if (progress.state === "short" && progress.rankUnknown) return {};
   const rank = progress.rank;
@@ -374,7 +374,8 @@ export function markRanks(
   const mandatory = goal.targetRank ?? 0;
   const extra = goal.extraRank ?? 0;
   const need = mandatory > 0 && rank < mandatory ? mandatory : Math.max(mandatory, extra);
-  return need > 0 ? { rank, need } : { rank };
+  const into = progress.into != null ? { into: progress.into } : {};
+  return need > 0 ? { rank, need, ...into } : { rank, ...into };
 }
 
 /**

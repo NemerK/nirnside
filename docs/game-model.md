@@ -572,6 +572,7 @@ rules"). Snapshot 0.9.47 and Catalog 0.2.10:
 | Champion bar slots | `GetRequiredChampionDisciplineIdForSlot` over the champion bar | `SLOTS_PER_CONSTELLATION` |
 | Spent and unspent per constellation | `GetNumSpentChampionPoints`, `GetNumUnspentChampionPoints` | the stars' points added up |
 | Ability ranks | `MAX_RANKS_PER_ABILITY` | `MAX_ABILITY_RANK` |
+| Experience inside a skill line's rank | `GetSkillLineXPInfo(skillType, lineIndex)` returns `lastRankXP, nextRankXP, currentXP`; the skills window's bar is `currentXP - lastRankXP` of `nextRankXP - lastRankXP`, and the line is maxed when `nextRankXP` is 0 or equals `lastRankXP` (esoui/esoui 12.1.7: `playerskillsdata.lua` RefreshDynamicData, `skillscomponents_shared.lua` ZO_SkillInfoXPBar_SetValue). Saved as `xp: { into, of }` per line, absent at the last rank (Snapshot 0.9.63). Not yet seen in a real save | `rankFraction` in `progress/gains.ts` |
 | Skill line caps | `GetSkillLineRankXPExtents` (Snapshot per character, Catalog per line): it answers for every rank that has a next one and returns nil at the last, so the last rank is one past the highest answered. Saved as `lastRank` (Snapshot 0.9.50, Catalog 0.2.13). Older saves' `maxRank` / `gameMaxRank` are one short; `reportedLastRank` reads both | `skill-caps.ts` seed |
 | Skyshards per point | `NUM_PARTIAL_SKILL_POINTS_FOR_FULL` | `SKYSHARDS_PER_POINT` |
 | Companion level cap | `GetNumExperiencePointsInCompanionLevel` | `COMPANION_MAX_LEVEL` |
