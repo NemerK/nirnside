@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { buildMatrix } from "./matrix";
 import type { ReviewGroup, ReviewTarget } from "./review";
-import { isClose, readStanding, stepLine, stepOf, thresholds } from "./standing";
+import { characterStanding, isClose, readStanding, stepLine, stepOf, thresholds } from "./standing";
 import type { Goal } from "./types";
 import type { GoalMarkView } from "./views";
 
@@ -176,6 +176,16 @@ describe("the account against the plan", () => {
     assert.deepEqual([line.complete, line.mandatoryMet, line.short, line.undiscovered], [1, 1, 1, 1]);
     assert.deepEqual(line.open.map((s) => s.characterId), ["cy", "di", "bo"]);
     assert.equal(line.steps[0].cap, 20);
+  });
+
+  it("reads one character from their steps as it reads them in the account", () => {
+    for (const id of ["bo", "cy", "di"]) {
+      const inAccount = of(id);
+      const alone = characterStanding(id, inAccount.steps);
+      assert.deepEqual([alone.status, alone.mandatory, alone.extra, alone.ranksLeft], [inAccount.status, inAccount.mandatory, inAccount.extra, inAccount.ranksLeft]);
+      assert.deepEqual(alone.open.map((s) => s.name), inAccount.open.map((s) => s.name));
+    }
+    assert.equal(characterStanding("nobody", []).status, "none");
   });
 
   it("sums the account", () => {

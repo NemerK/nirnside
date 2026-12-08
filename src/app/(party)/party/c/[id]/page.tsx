@@ -3,14 +3,14 @@ import { countDown } from "@/lib/game/addons";
 import { idleSlots as idleSlots_ } from "@/lib/game/research";
 import { readCharacter } from "@/lib/game/understand";
 import { abilityLines, classLines, gameRules, lineCap, mundusTexts, resetClock } from "@/lib/db/game-knowledge";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Droplet, Moon } from "lucide-react";
-import { Bar, Empty, Module } from "@/components/party/module";
+import { Empty, Module } from "@/components/party/module";
+import { CharacterPlan } from "@/components/plan/character-plan";
+import { characterPlan } from "@/lib/party/plan";
 import { RolePicker } from "@/components/role-picker";
 import { ResetCountdown } from "@/components/reset-countdown";
 import { getAccount, getCharacter, getDataSource } from "@/lib/db/queries";
-import { listGoals } from "@/lib/db/goals";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { rolesForCharacter } from "@/lib/roles/filter";
 import { classColor } from "@/lib/classes";
@@ -18,9 +18,6 @@ import { ALLIANCE_ACCENT, formatNumber } from "@/lib/format";
 import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily-reset";
 import { communityPledgesForUnix } from "@/lib/game/pledges";
 import { presentCharacterDailies } from "@/lib/dailies/present";
-import { toGoalSubject } from "@/lib/goals/progress";
-import { governs } from "@/lib/goals/effective";
-import { buildGoalIndexes, characterGoalRows } from "@/lib/planner/data";
 import { presentSheet } from "@/lib/party/sheet";
 import { EquippedPanel } from "@/components/party/equipped-panel";
 import { HoverTip } from "@/components/party/hover-tip";
@@ -33,7 +30,6 @@ import { DAILY_TRACKABLES, trackedFor } from "@/lib/party/daily-tracking";
 import { getDailyTracking } from "@/lib/db/daily-tracking";
 import { getCPStars } from "@/lib/db/catalog-queries";
 import { presentResearch } from "@/lib/knowledge/present";
-import { TIER_COLOR, TIER_LABEL, type GoalTier } from "@/lib/goals/types";
 import { constellationColor } from "@/lib/ui/game-colors";
 import { Ago, TimeLeft } from "@/components/live-time";
 
@@ -69,43 +65,12 @@ export default async function CharacterSheet({ params }: PageProps<"/party/c/[id
     region,
   });
 
-  // Targets: only build the class-validity indexes when there is something to judge.
-  const goals = safe(() => listGoals(), []);
-  const subject = toGoalSubject(c, assigned.map((r) => r.id), true);
-  // Only the target that governs this character: their own beats a class or
-  // role one, which beats an everyone one (same rule as Targets and Compare).
-  const targetRows =
-    goals.length > 0
-      ? safe(() => characterGoalRows(goals, subject, buildGoalIndexes()), []).filter((r) =>
-          governs(r.goal, goals, subject),
-        )
-      : [];
-
-
   const base = `/party/c/${encodeURIComponent(c.id)}`;
 
-  // Skill lines, by what you set out to do: each line's governing target
-  // (mandatory, then extra, then completionist), then lines with no target.
-  const lineByName = new Map(sheet.lines.map((l) => [l.name.toLowerCase(), l]));
-  const lineTargets = targetRows.filter((r) => r.goal.domain === "skillline");
-  const targeted = new Set(lineTargets.map((r) => r.goal.target.toLowerCase()));
-  const tierGroups = (["essential", "optional", "completionist"] as GoalTier[]).map((tier) => {
-    const rows = lineTargets
-      .filter((r) => r.goal.tier === tier)
-      .map((r) => {
-        const line = lineByName.get(r.goal.target.toLowerCase());
-        const need = Math.max(r.goal.targetRank, r.goal.extraRank ?? 0) || line?.cap || lineCap(r.goal.target) || 0;
-        return { name: r.goal.target, rank: line?.rank ?? 0, need, found: !!line && r.mark.state !== "undiscovered", done: r.mark.state === "done" };
-      })
-      .sort((x, y) => Number(x.done) - Number(y.done) || x.rank / (x.need || 1) - y.rank / (y.need || 1));
-    return { tier, rows, left: rows.filter((r) => !r.done).length };
-  }).filter((g) => g.rows.length > 0);
-  const untargeted = sheet.lines
-    .filter((l) => !targeted.has(l.name.toLowerCase()) && l.cap != null && l.rank < l.cap && (!l.subclassed || l.cap))
-    .sort((x, y) => x.rank / (x.cap ?? 1) - y.rank / (y.cap ?? 1));
+  // The plan for this character, as the Planner reads it, then the lines no target covers.
+  const plan = characterPlan(c, sheet.lines, lineCap);
   const capped = sheet.lines.filter((l) => l.cap != null);
   const maxed = capped.filter((l) => l.rank >= (l.cap ?? 0)).length;
-  const lineHref = (name: string) => `${base}/skills?line=${encodeURIComponent(name)}`;
 
   // Today: the dailies this character tracks.
   const tracking = trackedFor(safe(() => getDailyTracking(), { account: null, characters: {} }), c.id);
@@ -222,80 +187,9 @@ export default async function CharacterSheet({ params }: PageProps<"/party/c/[id
             meta={capped.length > 0 ? `${maxed} of ${capped.length} maxed` : undefined}
             className="xl:col-span-4"
           >
-            {sheet.lines.length === 0 ? (
-              <Empty>No skill lines captured yet.</Empty>
-            ) : (
-              <div className="max-h-[23rem] space-y-3 overflow-y-auto pr-1">
-                {tierGroups.map((g) => (
-                  <section key={g.tier}>
-                    <h3 className="mb-1.5 flex items-center gap-1.5 text-[12px]" style={{ color: TIER_COLOR[g.tier] }}>
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: TIER_COLOR[g.tier] }} aria-hidden />
-                      {TIER_LABEL[g.tier]}
-                      <span className="text-fg-subtle">· {g.left === 0 ? "all met" : `${g.left} left`}</span>
-                    </h3>
-                    <ul className="space-y-1.5">
-                      {g.rows
-                        .filter((r) => !r.done)
-                        .map((r) => (
-                          <li key={r.name}>
-                            <Link href={lineHref(r.name)} className="group -mx-1 block rounded-md px-1 py-0.5 hover:bg-surface-2/70">
-                              <span className="mb-1 flex items-baseline justify-between gap-2 text-[13px]">
-                                <span className="truncate text-fg group-hover:text-accent">{r.name}</span>
-                                <span className="shrink-0 tabular-nums text-fg-muted">
-                                  {r.found ? (
-                                    <>
-                                      {r.rank}
-                                      <span className="text-fg-subtle">/{r.need}</span>
-                                    </>
-                                  ) : (
-                                    <span className="text-fg-subtle">not found yet</span>
-                                  )}
-                                </span>
-                              </span>
-                              <Bar value={r.found ? r.rank : 0} max={r.need || 1} color={TIER_COLOR[g.tier]} />
-                            </Link>
-                          </li>
-                        ))}
-                    </ul>
-                  </section>
-                ))}
-                {untargeted.length > 0 ? (
-                  <details className="group/more" open={tierGroups.length === 0}>
-                    <summary className="cursor-pointer list-none text-[12px] text-fg-subtle hover:text-fg">
-                      <span className="mr-1 inline-block transition-transform group-open/more:rotate-90">›</span>
-                      No target · {untargeted.length} unfinished
-                    </summary>
-                    <ul className="mt-1.5 space-y-1.5">
-                      {untargeted.map((l) => (
-                        <li key={l.name}>
-                          <Link href={lineHref(l.name)} className="group -mx-1 block rounded-md px-1 py-0.5 hover:bg-surface-2/70">
-                            <span className="mb-1 flex items-baseline justify-between gap-2 text-[13px]">
-                              <span className="truncate text-fg-muted group-hover:text-accent">{l.name}</span>
-                              <span className="shrink-0 tabular-nums text-fg-subtle">
-                                {l.rank}/{l.cap}
-                              </span>
-                            </span>
-                            <Bar value={l.rank} max={l.cap ?? 1} />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : null}
-                {tierGroups.length === 0 && untargeted.length === 0 ? (
-                  <p className="text-[13px] text-ok">Every skill line is maxed.</p>
-                ) : null}
-                {tierGroups.length === 0 ? (
-                  <p className="text-[12px] text-fg-subtle">
-                    No targets for {c.name} yet.{" "}
-                    <Link href="/party/planner" className="text-accent hover:underline">
-                      Set some in the Planner
-                    </Link>
-                    .
-                  </p>
-                ) : null}
-              </div>
-            )}
+            <div className="-mx-1.5 max-h-[23rem] overflow-y-auto px-1.5">
+              <CharacterPlan name={c.name} standing={plan.standing} icons={plan.icons} untargeted={plan.untargeted} base={base} plannerHref="/party/planner" anyLines={sheet.lines.length > 0} />
+            </div>
           </Module>
 
           <Module

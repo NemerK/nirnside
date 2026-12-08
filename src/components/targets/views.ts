@@ -1,11 +1,13 @@
 /**
- * The Planner's three views of the same plan (owner, December 2026: where
+ * The Planner's views of the same plan (owner, December 2026: where
  * everyone stands must be seen at once, and reaching mandatory must read
- * differently from reaching extra). Standings first; the grid stays for
- * changing a target cell by cell.
+ * differently from reaching extra). Standings first, then the plan itself
+ * (which targets exist, for whom); the grid stays for changing a target
+ * cell by cell.
  */
 export const PLANNER_VIEWS = [
   { id: "overview", label: "Standings" },
+  { id: "plan", label: "The plan" },
   { id: "lines", label: "By target" },
   { id: "grid", label: "Grid" },
 ] as const;

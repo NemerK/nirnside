@@ -8,6 +8,7 @@ import { TIER_COLOR, TIER_LABEL, TIERS, type Goal, type GoalScope, type GoalTier
 import type { ReviewGroup } from "@/lib/goals/review";
 import { buildMatrix, cellProgress, cellText, isOpenMark, type MatrixCell, type MatrixRow } from "@/lib/goals/matrix";
 import { readStanding, type Step } from "@/lib/goals/standing";
+import { PlanView } from "./plan-view";
 import type { RankGain } from "@/lib/progress/gains";
 import { TargetSheet, type Audience, type TargetPerson, type TargetSubject } from "./target-sheet";
 import { CharacterWindow, StandingOverview } from "./standing-overview";
@@ -228,7 +229,7 @@ export function TargetsBoard({
             </button>
           ))}
         </div>
-        {view !== "overview" ? (
+        {view === "lines" || view === "grid" ? (
           <div className="flex rounded-lg border border-border bg-surface p-0.5" role="group" aria-label="Show">
             {seg("open", "Still to do")}
             {seg("all", "Everything")}
@@ -243,7 +244,7 @@ export function TargetsBoard({
             Only {focusPerson.name} <X className="h-3.5 w-3.5 text-fg-muted" aria-label="Show everyone" />
           </button>
         ) : null}
-        {view !== "overview" ? (
+        {view === "lines" || view === "grid" ? (
           <span className="text-[13px] text-fg-subtle">
             {met} of {rows.length} met by everyone
           </span>
@@ -265,6 +266,7 @@ export function TargetsBoard({
       </div>
 
       {rows.length > 0 && view === "overview" ? <StandingOverview account={account} people={people} gains={gains} onOpen={setOpened} /> : null}
+      {rows.length > 0 && view === "plan" ? <PlanView groups={groups} choices={choices} account={account} onEdit={editGoal} /> : null}
       {rows.length > 0 && view === "lines" ? (
         <LinesBoard account={account} people={people} icons={icons} everything={show === "all"} onOpen={setOpened} onEdit={editGoal} />
       ) : null}

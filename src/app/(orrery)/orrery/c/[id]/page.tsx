@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Meter, Pane, Quiet } from "@/components/orrery/ui";
+import { Pane, Quiet } from "@/components/orrery/ui";
+import { CharacterPlan } from "@/components/plan/character-plan";
 import { EquippedPanel } from "@/components/party/equipped-panel";
 import { TodayPanel } from "@/components/party/today-panel";
 import { CharacterStatus } from "@/components/party/character-status";
@@ -14,7 +15,6 @@ import { getCharacter } from "@/lib/db/queries";
 import { formatNumber } from "@/lib/format";
 import { characterOverview } from "@/lib/party/character";
 import { DAILY_TRACKABLES } from "@/lib/party/daily-tracking";
-import { TIER_COLOR, TIER_LABEL } from "@/lib/goals/types";
 import { constellationColor, tradeskillColor } from "@/lib/ui/game-colors";
 import { Until } from "@/components/live-time";
 
@@ -48,7 +48,7 @@ export default async function OrreryCharacter({ params }: PageProps<"/orrery/c/[
 
   const o = characterOverview(c, "/orrery");
   const { now, sheet, roles, assigned, rules, reading, equipped, dailies, tracking, research, motion } = o;
-  const { capped, maxed, leveling } = o.lines;
+  const { capped, maxed } = o.lines;
   const idle = o.idleSlots;
 
   return (
@@ -153,36 +153,9 @@ export default async function OrreryCharacter({ params }: PageProps<"/orrery/c/[
           action={{ href: `${base}/skills`, label: "All skills" }}
           className="xl:col-span-5"
         >
-          {leveling.length === 0 ? (
-            <Quiet>{capped > 0 ? "Every skill line is at its cap." : "No skill lines captured yet."}</Quiet>
-          ) : (
-            <ul className="max-h-[24rem] space-y-2.5 overflow-y-auto pr-1">
-              {leveling.map((l) => {
-                const tier = l.tier ?? undefined;
-                return (
-                  <li key={l.name}>
-                    <Link href={`${base}/skills?line=${encodeURIComponent(l.name)}`} className="group block">
-                      <span className="mb-1 flex items-baseline justify-between gap-3 text-[13.5px]">
-                        <span className="min-w-0 truncate text-fg group-hover:text-accent">
-                          {l.name}
-                          {tier ? (
-                            <span className="ml-2 text-[11.5px]" style={{ color: TIER_COLOR[tier] }}>
-                              {TIER_LABEL[tier]}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-fg-muted">
-                          {l.rank}
-                          <span className="text-fg-subtle"> / {l.cap}</span>
-                        </span>
-                      </span>
-                      <Meter value={l.rank} max={l.cap ?? 1} color={tier ? TIER_COLOR[tier] : undefined} label={`${l.name} rank`} />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <div className="-mx-1.5 max-h-[24rem] overflow-y-auto px-1.5">
+            <CharacterPlan name={c.name} standing={o.plan.standing} icons={o.plan.icons} untargeted={o.plan.untargeted} base={base} plannerHref="/orrery/planner" anyLines={o.lines.any} />
+          </div>
         </Pane>
 
         <Pane

@@ -19,11 +19,8 @@ import { presentAccountDailies, summarizeDailies } from "../dailies/present";
 import { PITHKA_TABS, allTrackedIds } from "../game/pithka";
 import type { Character } from "../snapshot/schema";
 import type { AccountMeta as Account } from "../db/queries";
-import { compareLines, craftingCharacters, dailiesCharacters, lightSubjects, roster } from "./data";
-import { listGoals } from "../db/goals";
-import { listRoles } from "../db/roles";
-import { goalCardsForClient, type PlannerData } from "../planner/data";
-import { reviewTargets } from "../goals/review";
+import { craftingCharacters, dailiesCharacters, roster } from "./data";
+import { loadPlan } from "./plan";
 import { skyshardTallies, type SkyshardTally } from "./skyshards";
 
 /**
@@ -211,37 +208,24 @@ export interface PlanRow {
 }
 
 /**
- * Per character: how many of their targets are met. Judged from skill-line
- * ranks only (cheap); ability and script targets count once snapshots load.
+ * Per character: how many of the ranks their targets ask for are reached,
+ * as the Planner counts them (`loadPlan`, goals/standing.ts). `essential`
+ * is the mandatory ranks; `all` adds the extra ones. Judged from skill-line
+ * ranks only (cheap); ability and script targets count in the Planner.
  */
 export function planProgress(): PlanRow[] {
-  const goals = safe(() => listGoals(), []);
-  if (goals.length === 0) return [];
-  const roles = safe(() => listRoles(), []).map((r) => ({ id: r.id, name: r.name }));
-  const characters = roster();
-  const { lineIndex } = compareLines(characters);
-  const subjects = lightSubjects();
-  const data = { subjects, lineIndex, abilityIndex: [] } as unknown as PlannerData;
-  const cards = goalCardsForClient(goals, data);
-  const groups = reviewTargets({ goals, cards, subjects, roles });
-  const rows = new Map(
-    subjects.map((s) => [
-      s.id,
-      { id: s.id, name: s.name, className: s.className, essential: { done: 0, total: 0 }, all: { done: 0, total: 0 } },
-    ]),
-  );
-  for (const t of groups.flatMap((g) => g.targets)) {
-    for (const p of t.people) {
-      const row = rows.get(p.id);
-      if (!row || p.mark.state === "unknown") continue;
-      const done = p.mark.state === "done" ? 1 : 0;
-      row.all.total += 1;
-      row.all.done += done;
-      if (t.goal.tier === "essential") {
-        row.essential.total += 1;
-        row.essential.done += done;
-      }
-    }
-  }
-  return [...rows.values()];
+  const plan = loadPlan({ light: true });
+  if (plan.goals.length === 0) return [];
+  return plan.people.map((p) => {
+    const c = plan.account.byCharacter.get(p.id);
+    const mandatory = c?.mandatory ?? { met: 0, total: 0 };
+    const extra = c?.extra ?? { met: 0, total: 0 };
+    return {
+      id: p.id,
+      name: p.name,
+      className: p.className,
+      essential: { done: mandatory.met, total: mandatory.total },
+      all: { done: mandatory.met + extra.met, total: mandatory.total + extra.total },
+    };
+  });
 }

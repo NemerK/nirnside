@@ -23,8 +23,10 @@ const SCOPE_WORD: Record<string, string> = {
 
 function cellTitle(column: GridColumn, row: LineRow, cell: LineCell): string {
   const who = column.name;
-  const goal = cell.target ? cell.target.rank || cell.target.extra : null;
-  const targetText = cell.target ? ` Target ${goal} (set for ${SCOPE_WORD[cell.target.scope]}).` : "";
+  const t = cell.target;
+  const ranks = t ? (t.rank > 0 && t.extra > t.rank ? `mandatory ${t.rank}, extra ${t.extra}` : String(t.rank || t.extra)) : "";
+  const reached = cell.atMandatory ? " Mandatory reached, extra still ahead." : "";
+  const targetText = t ? ` Target ${ranks} (set for ${SCOPE_WORD[t.scope]}).${reached}` : "";
   switch (cell.state) {
     case "na":
       return `${who}: ${cell.reason ?? "not this character's line"}`;
@@ -58,8 +60,8 @@ function Cell({ column, row, cell, onPick }: { column: GridColumn; row: LineRow;
       >
         {cell.state === "short" ? (
           <span
-            className={`absolute inset-y-0 left-0 ${missed ? "bg-accent/30" : "bg-fg/12"}`}
-            style={{ width: `${fill * 100}%` }}
+            className={`absolute inset-y-0 left-0 ${cell.atMandatory ? "opacity-35" : missed ? "bg-accent/30" : "bg-fg/12"}`}
+            style={{ width: `${fill * 100}%`, ...(cell.atMandatory ? { background: "var(--rank-extra)" } : {}) }}
             aria-hidden
           />
         ) : null}
@@ -72,7 +74,13 @@ function Cell({ column, row, cell, onPick }: { column: GridColumn; row: LineRow;
             <span className="text-fg-subtle">?</span>
           )}
         </span>
-        {cell.target ? <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden /> : null}
+        {cell.target ? (
+          <span
+            className={`absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full ${cell.atMandatory ? "" : "bg-accent"}`}
+            style={cell.atMandatory ? { background: "var(--rank-extra)" } : undefined}
+            aria-hidden
+          />
+        ) : null}
       </button>
     </td>
   );
@@ -226,8 +234,8 @@ export function ProgressGrid({
           {allCollapsed ? "Expand all groups" : "Collapse all groups"}
         </button>
         <p className="ml-auto hidden text-[12px] text-fg-subtle xl:block">
-          Click a line or a cell to set a target · <span className="text-ok">green</span> finished · gold dot has a target ·
-          – not found · ? not snapshotted
+          Click a line or a cell to set a target · <span className="text-ok">green</span> finished · a dot has a target ·{" "}
+          <span style={{ color: "var(--rank-extra)" }}>tinted</span> mandatory reached, extra ahead · – not found · ? no save
         </p>
       </div>
       <div className="-mx-1 mb-3 flex shrink-0 gap-1 overflow-x-auto px-1 pb-1">

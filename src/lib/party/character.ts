@@ -19,23 +19,19 @@ import type { Character } from "@/lib/snapshot/schema";
 import { lookHref } from "@/lib/looks";
 import { idleSlots } from "@/lib/game/research";
 import { readCharacter } from "@/lib/game/understand";
-import { abilityLines, classLines, gameRules, mundusTexts, resetClock } from "@/lib/db/game-knowledge";
+import { abilityLines, classLines, gameRules, lineCap, mundusTexts, resetClock } from "@/lib/db/game-knowledge";
 import { getAccount, getDataSource } from "@/lib/db/queries";
-import { listGoals } from "@/lib/db/goals";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { getDailyTracking } from "@/lib/db/daily-tracking";
 import { rolesForCharacter } from "@/lib/roles/filter";
 import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily-reset";
 import { communityPledgesForUnix } from "@/lib/game/pledges";
 import { presentCharacterDailies as presentDailies } from "@/lib/dailies/present";
-import { toGoalSubject } from "@/lib/goals/progress";
-import { governs } from "@/lib/goals/effective";
-import { buildGoalIndexes, characterGoalRows } from "@/lib/planner/data";
+import { characterPlan } from "./plan";
 import { presentSheet } from "@/lib/party/sheet";
 import { trackedFor } from "@/lib/party/daily-tracking";
 import { readSky } from "@/lib/orrery/events";
 import { presentResearch } from "@/lib/knowledge/present";
-import type { GoalTier } from "@/lib/goals/types";
 
 
 function safe<T>(fn: () => T, fallback: T): T {
@@ -174,8 +170,9 @@ export function todayRows(dailies: ReturnType<typeof presentCharacterDailies>): 
 
 /**
  * Everything a look's character overview shows, read once: the model's
- * reading, the worn gear, today's dailies, the skill lines still to level
- * (those with a target first), research, and what's on a timer.
+ * reading, the worn gear, today's dailies, the character's plan (the
+ * Planner's standing) and the lines no target covers, research, and what's
+ * on a timer.
  * Orrery and Lorebook lay this out; none of them works any of it out.
  */
 export function characterOverview(c: Character, root: string) {
@@ -199,21 +196,9 @@ export function characterOverview(c: Character, root: string) {
   const dailies = presentDailies(c, now, { treatAsFresh: isSample, todayPledges: communityPledgesForUnix(now, region), region });
   const tracking = trackedFor(safe(() => getDailyTracking(), { account: null, characters: {} }), c.id);
 
-  // The target governing each skill line for this character, if any.
-  const goals = safe(() => listGoals(), []);
-  const subject = toGoalSubject(c, assigned.map((r) => r.id), true);
-  const tierOf = new Map<string, GoalTier>();
-  if (goals.length > 0) {
-    for (const r of safe(() => characterGoalRows(goals, subject, buildGoalIndexes()), [])) {
-      if (r.goal.domain === "skillline" && governs(r.goal, goals, subject)) tierOf.set(r.goal.target.toLowerCase(), r.goal.tier);
-    }
-  }
+  // The plan for this character, as the Planner reads it, then the lines no target covers.
+  const plan = characterPlan(c, sheet.lines, lineCap);
   const capped = sheet.lines.filter((l) => l.cap != null);
-  const tierRank: Record<GoalTier, number> = { essential: 0, optional: 1, completionist: 2 };
-  const leveling = capped
-    .filter((l) => l.rank < (l.cap ?? 0))
-    .map((l) => ({ ...l, tier: tierOf.get(l.name.toLowerCase()) ?? null }))
-    .sort((x, y) => (x.tier ? tierRank[x.tier] : 3) - (y.tier ? tierRank[y.tier] : 3) || x.rank / (x.cap ?? 1) - y.rank / (y.cap ?? 1));
 
   const research = presentResearch(c.research);
   const sky = readSky([c], now, region, (id, rest) => `${root}/c/${encodeURIComponent(id)}${rest}`);
@@ -233,7 +218,8 @@ export function characterOverview(c: Character, root: string) {
     dailies,
     today: todayRows(dailies),
     tracking,
-    lines: { capped: capped.length, maxed: capped.filter((l) => l.rank >= (l.cap ?? 0)).length, leveling },
+    lines: { any: sheet.lines.length > 0, capped: capped.length, maxed: capped.filter((l) => l.rank >= (l.cap ?? 0)).length },
+    plan,
     research,
     idleSlots: research.crafts.reduce((n, cr) => n + idleSlots(cr), 0),
     /** What's on a timer for this character: ready first, then to come (the reset left out). */

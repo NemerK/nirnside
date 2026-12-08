@@ -10,6 +10,7 @@ import { compareLines, lightSubjects, roster } from "@/lib/party/data";
 import { account, rosterRows } from "@/lib/party/overview";
 import { getChampionAllocations } from "@/lib/db/queries";
 import { listGoals } from "@/lib/db/goals";
+import { ROSTER_PLAN_LEAD, RosterPlan } from "@/components/plan/roster-plan";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
 import { buildLineGrid } from "@/lib/progress/grid";
@@ -29,7 +30,7 @@ function safe<T>(fn: () => T, fallback: T): T {
 /** Everyone on the account as cards, each with their Champion ring; or every skill line side by side. */
 export default async function OrreryRoster({ searchParams }: PageProps<"/orrery/characters">) {
   const sp = await searchParams;
-  const view = sp.view === "skills" ? "skills" : "cards";
+  const view = sp.view === "skills" || sp.view === "plan" ? sp.view : "cards";
   const everyone = roster();
   const filters = filtersFromParams(sp);
   const roleList = safe(() => listRoles(), []);
@@ -65,12 +66,13 @@ export default async function OrreryRoster({ searchParams }: PageProps<"/orrery/
     <div>
       <OrreryHead
         title="Roster"
-        lead={view === "skills" ? "Every skill line for every character. Click a cell or a line to set a target." : "Pick a character to open their sky."}
+        lead={view === "skills" ? "Every skill line for every character. Click a cell or a line to set a target." : view === "plan" ? ROSTER_PLAN_LEAD : "Pick a character to open their sky."}
         aside={
           <Views
             label="Roster view"
             views={[
               { href: href("cards"), label: "Cards", on: view === "cards" },
+              { href: href("plan"), label: "Plan", on: view === "plan" },
               { href: href("skills"), label: "Skill lines", on: view === "skills" },
             ]}
           />
@@ -81,6 +83,8 @@ export default async function OrreryRoster({ searchParams }: PageProps<"/orrery/
       </div>
       {characters.length === 0 ? (
         <Quiet>No characters match these filters.</Quiet>
+      ) : view === "plan" ? (
+        <RosterPlan ids={characters.map((c) => c.id)} plannerHref="/orrery/planner" />
       ) : view === "skills" ? (
         <div className="flex flex-col" style={{ height: "calc(100dvh - 17rem)" }}>
           <ProgressGrid

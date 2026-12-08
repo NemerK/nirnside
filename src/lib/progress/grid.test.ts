@@ -108,6 +108,23 @@ describe("buildLineGrid", () => {
     assert.equal(met.targeted, true);
   });
 
+  it("is not done at the mandatory rank while an extra rank is ahead", () => {
+    // Assault is at rank 7 on this character (see the fixture).
+    const cellWith = (g: Partial<Goal>) =>
+      buildLineGrid({ subjects: [nb], lines, lineIndex, goals: [goal(g)] })
+        .groups.flatMap((x) => x.rows)
+        .find((r) => r.name === "Assault")!.cells[0];
+    const rank = cellWith({ targetRank: 1 }).rank!;
+    const between = cellWith({ targetRank: rank, extraRank: rank + 2 });
+    assert.equal(between.state, "short");
+    assert.equal(between.atMandatory, true);
+    assert.equal(cellFill(between, 50), rank / (rank + 2));
+    const below = cellWith({ targetRank: rank + 1, extraRank: rank + 2 });
+    assert.equal(below.state, "short");
+    assert.equal(below.atMandatory, undefined);
+    assert.equal(cellWith({ targetRank: rank - 1, extraRank: rank }).state, "done");
+  });
+
   it("marks undiscovered, unknown and complete honestly", () => {
     const grid = buildLineGrid({ subjects: [nb, fresh], lines, lineIndex, goals: [] });
     const rows = grid.groups.flatMap((g) => g.rows);

@@ -9,6 +9,7 @@ import { compareLines, lightSubjects, roster } from "@/lib/party/data";
 import { SubTabs } from "@/components/party/sub-tabs";
 import { ProgressGrid } from "@/components/progress/progress-grid";
 import { listGoals } from "@/lib/db/goals";
+import { ROSTER_PLAN_LEAD, RosterPlan } from "@/components/plan/roster-plan";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
 import { RosterFilters } from "@/components/party/roster-filters";
@@ -17,7 +18,7 @@ import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/ove
 import { skyshardTallies, type SkyshardTally } from "@/lib/party/skyshards";
 import { Ago } from "@/components/live-time";
 
-type View = "cards" | "table" | "skills";
+type View = "cards" | "table" | "plan" | "skills";
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {
@@ -154,7 +155,7 @@ export const dynamic = "force-dynamic";
 /** Everyone on the account. Pick one to open their own pages. */
 export default async function CharactersPage({ searchParams }: PageProps<"/party/characters">) {
   const sp = await searchParams;
-  const view: View = sp.view === "table" || sp.view === "skills" ? sp.view : "cards";
+  const view: View = sp.view === "table" || sp.view === "plan" || sp.view === "skills" ? sp.view : "cards";
   const everyone = roster();
   const filters = filtersFromParams(sp);
   const roleList = safe(() => listRoles(), []);
@@ -180,6 +181,7 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
         tabs={[
           { href: hrefFor("cards"), label: "Cards", on: view === "cards" },
           { href: hrefFor("table"), label: "At a glance", on: view === "table" },
+          { href: hrefFor("plan"), label: "Plan", on: view === "plan" },
           { href: hrefFor("skills"), label: "Skill lines", on: view === "skills" },
         ]}
       />
@@ -198,15 +200,17 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
   const lead =
     view === "skills"
       ? "Every skill line for every character. Click a cell or a line to set a target."
-      : view === "table"
-        ? "Every character's gold, today's dailies, research and skyshards in one table."
-        : "Pick a character to open their skills, gear, Champion Points, crafting and skill points.";
+      : view === "plan"
+        ? ROSTER_PLAN_LEAD
+        : view === "table"
+          ? "Every character's gold, today's dailies, research and skyshards in one table."
+          : "Pick a character to open their skills, gear, Champion Points, crafting and skill points.";
   if (everyone.length > 0 && view !== "cards") {
     return (
       <div className={`mx-auto w-full ${view === "skills" ? "max-w-[1600px]" : "max-w-[1400px]"}`}>
         <PageHead title="Roster" lead={lead} />
         {tabs}
-        {characters.length === 0 ? noMatch : view === "table" ? <RosterTable ids={new Set(ids)} /> : <SkillGrid ids={ids} />}
+        {characters.length === 0 ? noMatch : view === "table" ? <RosterTable ids={new Set(ids)} /> : view === "plan" ? <RosterPlan ids={ids} /> : <SkillGrid ids={ids} />}
       </div>
     );
   }
