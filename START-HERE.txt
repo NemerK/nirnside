@@ -2,8 +2,8 @@ Nirnside — start here
 =====================
 
 Windows (the usual way)
-  Download Nirnside.exe from GitHub Releases and double-click it.
-  https://github.com/NemerK/nirnside/releases/latest
+  Download Nirnside.exe and double-click it. This link downloads it:
+  https://github.com/NemerK/nirnside/releases/latest/download/Nirnside.exe
 
   A short wizard installs Nirnside on this PC and opens a browser.
   You do not install Node.js, Visual Studio, or Python.

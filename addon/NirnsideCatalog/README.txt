@@ -17,7 +17,11 @@ Where it goes
   SavedVariables\NirnsideCatalog.lua on your computer. Nothing is uploaded:
   an add-on cannot reach the internet.
 
-The app
+The app (you need it, and Nirnside Snapshot)
+  Download for Windows (Nirnside.exe, double-click it):
+  https://github.com/NemerK/nirnside/releases/latest/download/Nirnside.exe
+
+  About it, and the source:
   https://github.com/NemerK/nirnside
 
 This Add-on is not created by, affiliated with or sponsored by ZeniMax Media
