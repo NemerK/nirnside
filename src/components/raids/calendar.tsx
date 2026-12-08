@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, Repeat } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, Plus, Repeat } from "lucide-react";
 import { PageFrame, PageHeader, PageScroll } from "@/components/ui";
 import { SortableTable } from "@/components/sortable-table";
 import { TABLE } from "@/components/companions/table-style";
-import { ACTIVITY_KIND_LABEL, addMonths, dayDistance, monthWeeks, raidDays, raidKind, READY_LABEL, type Day } from "@/lib/game/raids";
+import { ACTIVITY_KIND_LABEL, addMonths, dayDistance, monthWeeks, notifyWords, raidDays, raidKind, READY_LABEL, type Day } from "@/lib/game/raids";
 import type { RaidCalendarData, RaidReading } from "@/lib/party/raids";
 import { RaidForm, RaidView } from "./event-modal";
 import { ReadyMark, seatLine } from "./ready";
@@ -69,6 +69,11 @@ function NextUp({ data, onOpen }: { data: RaidCalendarData; onOpen: (id: string)
             <span className="min-w-0">
               <span className="block text-[12px] text-fg-subtle">
                 {dayWords(day)} at {raid.raid.time} · {dayDistance(day, data.today)}
+                {raid.raid.notify.length > 0 ? (
+                  <span className="ml-1.5 inline-flex align-middle" role="img" aria-label={`Notifies you ${notifyWords(raid.raid.notify)}`} title={`Notifies you ${notifyWords(raid.raid.notify)}`}>
+                    <Bell className="h-3 w-3" aria-hidden />
+                  </span>
+                ) : null}
               </span>
               <span className="mt-0.5 block text-[16px] font-medium leading-snug text-fg group-hover:text-accent">{raid.raid.title}</span>
             </span>
@@ -204,6 +209,11 @@ function AllRaids({ data, onOpen }: { data: RaidCalendarData; onOpen: (id: strin
                   </span>
                 ) : null}
                 <span className="text-fg-subtle"> · {dayDistance(day, data.today)}</span>
+                {r.notify.length > 0 ? (
+                  <span className="ml-1.5 inline-flex align-middle text-fg-subtle" role="img" aria-label={`Notifies you ${notifyWords(r.notify)}`} title={`Notifies you ${notifyWords(r.notify)}`}>
+                    <Bell className="h-3 w-3" aria-hidden />
+                  </span>
+                ) : null}
               </span>,
               <Who key="s" raid={raid} />,
               over ? (

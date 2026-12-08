@@ -15,6 +15,11 @@ import { readReadiness, type PlacedPiece, type Readiness, type ReadyState } from
  *
  * A day is "YYYY-MM-DD" and a time "HH:MM", both as the player's own clock
  * shows them. Nothing here reads the clock: callers say what today is.
+ *
+ * A run can also ask to be notified about (owner, December 2026: only when
+ * "Notify me" is chosen, at moments the player picks). The moments are
+ * worked out here; an open Nirnside window shows them
+ * (components/raids/notifier.tsx).
  */
 
 export type Day = string;
@@ -36,6 +41,12 @@ export interface RaidPlan {
   repeat: "none" | "weekly";
   note: string;
   seats: RaidSeat[];
+  /**
+   * When the player asked to be notified: minutes before it starts, each
+   * one of `NOTIFY_CHOICES` (0 is "as it starts"). Empty means "do not
+   * notify me", which is what a run is until the player says otherwise.
+   */
+  notify: number[];
 }
 
 export interface Raid extends RaidPlan {
@@ -206,6 +217,123 @@ export function nextRaidDay(raid: Pick<RaidPlan, "day" | "repeat">, today: Day):
   return raidDays(raid, today, addDays(today, 6))[0] ?? null;
 }
 
+/* ───────────────────────── being told a raid is near ───────────────────────── */
+
+/**
+ * The moments a player can ask to be notified at, in minutes before the
+ * run starts, earliest first. Their own choice, kept on the run; whether
+ * this computer may show a notification is the browser's permission, asked
+ * for only when the player ticks "Notify me".
+ */
+export const NOTIFY_CHOICES = [1440, 120, 60, 30, 15, 0] as const;
+
+/** "1 day before", "30 minutes before", "When it starts". */
+export function notifyLabel(minutes: number): string {
+  if (minutes <= 0) return "When it starts";
+  if (minutes % 1440 === 0) return `${minutes / 1440} ${minutes === 1440 ? "day" : "days"} before`;
+  if (minutes % 60 === 0) return `${minutes / 60} ${minutes === 60 ? "hour" : "hours"} before`;
+  return `${minutes} minutes before`;
+}
+
+/** "a day before, 15 minutes before and when it starts", for a line that says what was asked. */
+export function notifyWords(notify: number[]): string {
+  const parts = [...notify].sort((a, b) => b - a).map((m) => notifyLabel(m).replace(/^When/, "when").replace(/^1 day/, "a day").replace(/^1 hour/, "an hour"));
+  if (parts.length <= 1) return parts[0] ?? "";
+  return `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+}
+
+function cleanNotify(value: unknown): number[] {
+  if (!Array.isArray(value)) return [];
+  const asked = new Set(value.filter((v): v is number => typeof v === "number"));
+  return NOTIFY_CHOICES.filter((m) => asked.has(m));
+}
+
+/** A day and time on this computer's own clock, as Unix seconds. */
+export function localMoment(day: Day, time: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  const [h, min] = time.split(":").map(Number);
+  return Math.floor(new Date(y, m - 1, d, h, min, 0, 0).getTime() / 1000);
+}
+
+export interface Reminder {
+  /** One for each (run, day it falls on, moment asked for): shown once. */
+  key: string;
+  raidId: string;
+  title: string;
+  day: Day;
+  time: string;
+  /** Minutes before the start this was asked for. */
+  minutes: number;
+  /** When to show it, and when the run starts, in Unix seconds. */
+  at: number;
+  start: number;
+  /** The character going, when one is linked. */
+  who: string | null;
+}
+
+/** A run with someone to notify: what the notifier needs and no more. */
+export type RemindedRaid = Pick<Raid, "id" | "title" | "day" | "time" | "repeat" | "notify"> & { who: string | null };
+
+/**
+ * Every notification asked for on the days around today (yesterday's late
+ * runs to a week ahead), soonest first. `moment` turns a day and a time
+ * into Unix seconds on the player's clock.
+ */
+export function upcomingReminders(raids: RemindedRaid[], today: Day, moment: (day: Day, time: string) => number = localMoment): Reminder[] {
+  const out: Reminder[] = [];
+  for (const raid of raids) {
+    if (raid.notify.length === 0 || !isTime(raid.time)) continue;
+    for (const day of raidDays(raid, addDays(today, -1), addDays(today, 8))) {
+      const start = moment(day, raid.time);
+      for (const minutes of raid.notify) {
+        out.push({ key: `${raid.id}|${day}|${raid.time}|${minutes}`, raidId: raid.id, title: raid.title, day, time: raid.time, minutes, at: start - minutes * 60, start, who: raid.who });
+      }
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/** A "when it starts" notification is still worth showing this long after the start. */
+export const START_GRACE_SECONDS = 10 * 60;
+
+/**
+ * What to show now. A notification is due from its moment until the run
+ * starts (the one for the start itself, for a few minutes after), so a
+ * window opened late still says a run is near; one whose run has started
+ * is left alone. When several of one run are due at once, only the one
+ * nearest the start is shown, and `settle` names every key to remember as
+ * shown, so the others do not follow it.
+ */
+export function dueReminders(reminders: Reminder[], now: number, shown: (key: string) => boolean): { show: Reminder[]; settle: string[] } {
+  const byRun = new Map<string, Reminder[]>();
+  for (const r of reminders) {
+    const open = r.minutes > 0 ? now < r.start : now < r.start + START_GRACE_SECONDS;
+    if (r.at > now || !open || shown(r.key)) continue;
+    const run = `${r.raidId}|${r.day}|${r.time}`;
+    byRun.set(run, [...(byRun.get(run) ?? []), r]);
+  }
+  const show: Reminder[] = [];
+  const settle: string[] = [];
+  for (const due of byRun.values()) {
+    show.push(due.reduce((nearest, r) => (r.minutes < nearest.minutes ? r : nearest)));
+    settle.push(...due.map((r) => r.key));
+  }
+  return { show, settle };
+}
+
+/** "Sanity's Edge starts in 15 minutes", by the time actually left. */
+export function reminderTitle(reminder: Pick<Reminder, "title" | "start" | "day">, now: number, today: Day): string {
+  const left = reminder.start - now;
+  if (left < 60) return `${reminder.title} is starting`;
+  const minutes = Math.round(left / 60);
+  if (minutes < 60) return `${reminder.title} starts in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  if (minutes >= 20 * 60 && reminder.day !== today) return `${reminder.title} is ${dayDistance(reminder.day, today)}`;
+  const hours = Math.floor(minutes / 60);
+  const rest = Math.round((minutes % 60) / 5) * 5;
+  const h = `${hours} ${hours === 1 ? "hour" : "hours"}`;
+  return `${reminder.title} starts in ${rest > 0 && rest < 60 ? `${h} ${rest} minutes` : rest === 60 ? `${hours + 1} hours` : h}`;
+}
+
 /** "today", "tomorrow", "in 5 days", "3 days ago". */
 export function dayDistance(day: Day, today: Day): string {
   const n = dayNumber(day) - dayNumber(today);
@@ -248,7 +376,7 @@ export function normalizeRaid(value: unknown): { plan: RaidPlan } | { error: str
   if (!isTime(v.time)) return { error: "Pick the time." };
   const note = typeof v.note === "string" ? v.note.trim().slice(0, RAID_LIMITS.note) : "";
   const seats = (Array.isArray(v.seats) ? v.seats : []).map(seat).filter((s): s is RaidSeat => s != null).slice(0, RAID_LIMITS.seats);
-  return { plan: { title, day: v.day, time: v.time, repeat: v.repeat === "weekly" ? "weekly" : "none", note, seats } };
+  return { plan: { title, day: v.day, time: v.time, repeat: v.repeat === "weekly" ? "weekly" : "none", note, seats, notify: cleanNotify(v.notify) } };
 }
 
 /* ───────────────────────── a seat against Wizard's Wardrobe ───────────────────────── */

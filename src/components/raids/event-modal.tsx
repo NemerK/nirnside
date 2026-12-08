@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { Bell, Pencil, Trash2 } from "lucide-react";
 import { Modal } from "@/components/modal";
-import { ACTIVITY_KIND_LABEL, dayDistance, pageKey, RAID_LIMITS, raidKind, readSeat, type CharacterOption, type Day, type PageOption, type Raid, type RaidPlan, type RaidSeat, type SeatReading } from "@/lib/game/raids";
+import { ACTIVITY_KIND_LABEL, dayDistance, NOTIFY_CHOICES, notifyLabel, notifyWords, pageKey, RAID_LIMITS, raidKind, readSeat, type CharacterOption, type Day, type PageOption, type Raid, type RaidPlan, type RaidSeat, type SeatReading } from "@/lib/game/raids";
 import type { RaidReading } from "@/lib/party/raids";
 import { ActivitySearch } from "./activity-search";
+import { askToNotify, notifyPermission, showTestNotification, type NotifyPermission } from "./notifier";
 import { PieceList, ReadyMark, seatLine, seatState } from "./ready";
 import { dayWords, whenWords } from "./words";
 import { Ago } from "@/components/live-time";
@@ -17,6 +18,128 @@ const QUIET = "inline-flex items-center gap-1.5 rounded-lg border border-border 
 const CHIP = "rounded-md border px-2.5 py-1.5 text-[13px] leading-none transition-colors";
 
 const BY_NAME = "This character's save is from before Nirnside Snapshot 0.9.59, so each piece is looked for by its name and trait among what the character carried. Log the character out once and Nirnside finds each piece by the game's own id, as Wizard's Wardrobe does.";
+
+/** Why nothing will be shown in this browser, in words; null when it may notify. */
+function blockedWords(perm: NotifyPermission, asked: boolean): string | null {
+  if (perm === "granted") return null;
+  if (perm === "unsupported") return "This browser cannot show notifications.";
+  if (perm === "denied") return "Notifications from Nirnside are blocked in this browser. Allow them for this address in the browser's site settings, then try again.";
+  return asked ? "The browser's question was closed without an answer, so nothing was turned on. Try again to be asked once more." : "This browser has not been allowed to show Nirnside's notifications yet.";
+}
+
+/**
+ * "Notify me" on a run (owner, December 2026): ticking it is the only
+ * thing that makes Nirnside ask the browser for permission. Once allowed,
+ * the player picks the moments; unticking it turns them all off.
+ */
+function NotifyField({ id, title, notify, onChange }: { id: string; title: string; notify: number[]; onChange: (notify: number[]) => void }) {
+  const [perm, setPerm] = useState<NotifyPermission>(() => notifyPermission());
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [tested, setTested] = useState<boolean | null>(null);
+  // A browser may keep its question somewhere easy to miss; after a while, say where else to look.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!asking) return;
+    const timer = window.setTimeout(() => setSlow(true), 8_000);
+    return () => window.clearTimeout(timer);
+  }, [asking]);
+  const on = notify.length > 0;
+
+  /** The browser's own question, then the answer. */
+  const ask = async (): Promise<NotifyPermission> => {
+    if (perm === "granted" || perm === "unsupported") return perm;
+    setSlow(false);
+    setAsking(true);
+    const answer = await askToNotify();
+    setAsking(false);
+    setAsked(true);
+    setPerm(answer);
+    return answer;
+  };
+  const toggle = async (next: boolean) => {
+    setTested(null);
+    if (!next) return onChange([]);
+    if ((await ask()) === "granted") onChange([15]);
+  };
+  const pick = (minutes: number) => onChange(notify.includes(minutes) ? notify.filter((m) => m !== minutes) : [...notify, minutes]);
+  const blocked = blockedWords(perm, asked);
+
+  return (
+    <div>
+      <label htmlFor={id} className="inline-flex cursor-pointer items-center gap-2 text-[14px] text-fg">
+        <input id={id} type="checkbox" checked={on} disabled={asking} onChange={(e) => void toggle(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+        <Bell className="h-3.5 w-3.5 text-fg-muted" aria-hidden />
+        Notify me
+      </label>
+      {asking ? (
+        <p role="status" className="mt-1.5 text-[13px] leading-relaxed text-fg-muted">
+          Your browser is asking whether Nirnside may show notifications. Choose Allow.
+          {slow ? " If you see no question, look for a bell or a padlock at the top of the window, or allow notifications for this address in the browser's site settings." : ""}
+        </p>
+      ) : null}
+      {!asking && !on && asked && blocked ? (
+        <p role="status" className="mt-1.5 text-[13px] leading-relaxed text-fg-muted">
+          {blocked}
+        </p>
+      ) : null}
+      {on ? (
+        <div className="mt-2">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="When to notify">
+            {NOTIFY_CHOICES.map((minutes) => {
+              const picked = notify.includes(minutes);
+              return (
+                <button key={minutes} type="button" onClick={() => pick(minutes)} aria-pressed={picked} className={`${CHIP} ${picked ? "border-accent/60 bg-accent-soft text-accent" : "border-border text-fg-muted hover:text-fg"}`}>
+                  {notifyLabel(minutes)}
+                </button>
+              );
+            })}
+          </div>
+          {blocked ? (
+            <p role="status" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] leading-relaxed text-fg-muted">
+              <span>{blocked}</span>
+              {perm === "default" ? (
+                <button type="button" disabled={asking} onClick={() => void ask()} className={QUIET}>
+                  Allow notifications
+                </button>
+              ) : null}
+            </p>
+          ) : (
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] leading-relaxed text-fg-subtle">
+              <span>Shown on this computer while a Nirnside window is open; minimized or behind the game is fine.</span>
+              <button type="button" onClick={() => setTested(showTestNotification(title.trim()))} className="text-accent hover:underline">
+                Send a test
+              </button>
+              {tested === true ? <span>Sent. If nothing appeared, check that Windows notifications are on for your browser.</span> : null}
+              {tested === false ? <span className="text-danger">The browser would not show it.</span> : null}
+            </p>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** What a run notifies about, and whether this browser may: a line in the run's window. */
+function NotifyLine({ notify }: { notify: number[] }) {
+  const [perm, setPerm] = useState<NotifyPermission>(() => notifyPermission());
+  if (notify.length === 0) return null;
+  const blocked = blockedWords(perm, false);
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-fg-muted">
+      <span className="inline-flex items-center gap-1.5">
+        <Bell className="h-3.5 w-3.5" aria-hidden />
+        Notifies you {notifyWords(notify)}.
+      </span>
+      {blocked ? <span className="text-fg-subtle">{blocked}</span> : null}
+      {perm === "default" ? (
+        <button type="button" onClick={() => void askToNotify().then(setPerm)} className={QUIET}>
+          Allow notifications
+        </button>
+      ) : null}
+    </p>
+  );
+}
 
 /** One character on a run: its page, ready or not, and where each missing piece is. */
 export function SeatCheck({ reading }: { reading: SeatReading }) {
@@ -72,6 +195,7 @@ export function RaidView({ reading, today, onEdit, onClose }: { reading: RaidRea
             <span className="text-fg-subtle"> · over</span>
           )}
         </p>
+        <NotifyLine notify={raid.notify} />
         {raid.note ? <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-fg">{raid.note}</p> : null}
         {reading.seats.length === 0 ? (
           <p className="rounded-md border border-dashed border-border px-3 py-2.5 text-[13px] leading-relaxed text-fg-muted">
@@ -105,7 +229,7 @@ const noSeat = (characterId: string): RaidSeat => ({ characterId, zone: null, pa
  */
 export function RaidForm({ raid, day, characters, onSaved, onClose }: { raid: Raid | null; day: Day; characters: CharacterOption[]; onSaved: () => void; onClose: () => void }) {
   const ids = useId();
-  const [plan, setPlan] = useState<RaidPlan>(() => (raid ? { title: raid.title, day: raid.day, time: raid.time, repeat: raid.repeat, note: raid.note, seats: raid.seats } : { title: "", day, time: "20:00", repeat: "none", note: "", seats: [] }));
+  const [plan, setPlan] = useState<RaidPlan>(() => (raid ? { title: raid.title, day: raid.day, time: raid.time, repeat: raid.repeat, note: raid.note, seats: raid.seats, notify: raid.notify } : { title: "", day, time: "20:00", repeat: "none", note: "", seats: [], notify: [] }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -186,6 +310,8 @@ export function RaidForm({ raid, day, characters, onSaved, onClose }: { raid: Ra
             </button>
           ))}
         </div>
+
+        <NotifyField id={`${ids}b`} title={plan.title} notify={plan.notify} onChange={(notify) => change({ notify })} />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
