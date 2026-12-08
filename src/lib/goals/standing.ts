@@ -203,22 +203,44 @@ function characterStatus(mandatory: Tally, extra: Tally): CharacterStatus {
 }
 
 /**
+ * One character against the plan, from their steps: the tallies, the ranks
+ * left and what is still open, mandatory first. The Planner, the roster's
+ * plan cards and a character's own page all read this.
+ */
+export function characterStanding(id: string, steps: Step[]): CharacterStanding {
+  const c: CharacterStanding = {
+    id,
+    status: "none",
+    mandatory: { met: 0, total: 0 },
+    extra: { met: 0, total: 0 },
+    ranksLeft: { mandatory: 0, extra: 0 },
+    open: [],
+    steps,
+  };
+  for (const step of steps) {
+    if (step.mandatory != null) {
+      c.mandatory.total += 1;
+      if (step.state === "complete" || step.state === "mandatory-met") c.mandatory.met += 1;
+      else if (step.rank != null && step.domain === "skillline") c.ranksLeft.mandatory += Math.max(0, step.mandatory - step.rank);
+    }
+    if (step.extra != null) {
+      c.extra.total += 1;
+      if (done(step.state)) c.extra.met += 1;
+      else if (step.rank != null && step.domain === "skillline") c.ranksLeft.extra += Math.max(0, step.extra - Math.max(step.rank, step.mandatory ?? 0));
+    }
+    if (!done(step.state)) c.open.push(step);
+  }
+  c.open.sort(openOrder);
+  c.status = characterStatus(c.mandatory, c.extra);
+  return c;
+}
+
+/**
  * The whole account against the plan: every character, every target, and
  * what is nearest. `caps` gives a line's last rank by lowercase name.
  */
 export function readStanding(rows: MatrixRow[], people: { id: string }[], caps: Map<string, number | null> = new Map()): AccountStanding {
-  const byCharacter = new Map<string, CharacterStanding>();
-  for (const p of people) {
-    byCharacter.set(p.id, {
-      id: p.id,
-      status: "none",
-      mandatory: { met: 0, total: 0 },
-      extra: { met: 0, total: 0 },
-      ranksLeft: { mandatory: 0, extra: 0 },
-      open: [],
-      steps: [],
-    });
-  }
+  const stepsOf = new Map<string, Step[]>(people.map((p) => [p.id, []]));
   const lines: LineStanding[] = [];
   for (const row of rows) {
     const steps: Step[] = [];
@@ -235,22 +257,7 @@ export function readStanding(rows: MatrixRow[], people: { id: string }[], caps: 
       });
       if (step) steps.push(step);
     }
-    for (const step of steps) {
-      const c = byCharacter.get(step.characterId);
-      if (!c) continue;
-      c.steps.push(step);
-      if (step.mandatory != null) {
-        c.mandatory.total += 1;
-        if (step.state === "complete" || step.state === "mandatory-met") c.mandatory.met += 1;
-        else if (step.rank != null && step.domain === "skillline") c.ranksLeft.mandatory += Math.max(0, step.mandatory - step.rank);
-      }
-      if (step.extra != null) {
-        c.extra.total += 1;
-        if (done(step.state)) c.extra.met += 1;
-        else if (step.rank != null && step.domain === "skillline") c.ranksLeft.extra += Math.max(0, step.extra - Math.max(step.rank, step.mandatory ?? 0));
-      }
-      if (!done(step.state)) c.open.push(step);
-    }
+    for (const step of steps) stepsOf.get(step.characterId)?.push(step);
     // The row's own thresholds are its broadest target's.
     const lead = thresholds(row.targets[0].goal);
     lines.push({
@@ -270,6 +277,7 @@ export function readStanding(rows: MatrixRow[], people: { id: string }[], caps: 
     });
   }
 
+  const byCharacter = new Map<string, CharacterStanding>(people.map((p) => [p.id, characterStanding(p.id, stepsOf.get(p.id) ?? [])]));
   const account: AccountStanding = {
     mandatory: { met: 0, total: 0 },
     extra: { met: 0, total: 0 },
@@ -280,8 +288,6 @@ export function readStanding(rows: MatrixRow[], people: { id: string }[], caps: 
     close: [],
   };
   for (const c of byCharacter.values()) {
-    c.open.sort(openOrder);
-    c.status = characterStatus(c.mandatory, c.extra);
     account.characters[c.status] += 1;
     account.mandatory.met += c.mandatory.met;
     account.mandatory.total += c.mandatory.total;

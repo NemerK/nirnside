@@ -1,5 +1,5 @@
 import { ThresholdBar } from "@/components/targets/threshold-bar";
-import { characterLineSteps } from "@/lib/party/line-steps";
+import { characterLineSteps } from "@/lib/party/plan";
 import { stepLine, type Step } from "@/lib/goals/standing";
 import Link from "next/link";
 import { reportedLastRank } from "@/lib/game/skill-caps";

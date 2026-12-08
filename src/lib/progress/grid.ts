@@ -23,8 +23,10 @@ export interface GridColumn {
 }
 
 /**
- * done — at the line's cap, or at/over the target when one applies
- * short — known rank below that
+ * done — at the line's cap, or at every rank the target asks for when one
+ *   applies (the extra rank too, as the Planner reads it: goals/standing)
+ * short — known rank below that; `atMandatory` when the mandatory rank is
+ *   reached and only the extra one is ahead
  * undiscovered — the character has not found the line yet
  * na — another class's line, or vampire/werewolf on someone who isn't
  * unknown — this character has never been snapshotted
@@ -44,6 +46,8 @@ export interface LineCell {
   state: CellState;
   rank: number | null;
   target: CellTarget | null;
+  /** Short, but the mandatory rank is reached: only the extra rank is ahead. */
+  atMandatory?: boolean;
   /** Why the cell is not applicable, for its tooltip. */
   reason?: string;
   /** Another class's line this character trains through subclassing. Shown, never targeted. */
@@ -97,6 +101,11 @@ function isClassCategory(category: string): boolean {
   return key === "class" || key === "class mastery";
 }
 
+/** The last rank a target asks for: its extra rank when it sets one above mandatory. */
+export function targetFinish(target: Pick<CellTarget, "rank" | "extra">): number | null {
+  return Math.max(target.rank, target.extra) || null;
+}
+
 /** The skill-line target that governs one character (see goals/effective). */
 export function effectiveLineTarget(goals: Goal[], subject: GoalSubject, lineName: string): CellTarget | null {
   const goal = effectiveGoal(goals, subject, "skillline", lineName);
@@ -106,15 +115,18 @@ export function effectiveLineTarget(goals: Goal[], subject: GoalSubject, lineNam
 
 function cellFor(subject: GoalSubject, line: GridLineSource, goals: Goal[], indexes: GoalIndexes): LineCell {
   const target = effectiveLineTarget(goals, subject, line.name);
-  // Done means the target when there is one, otherwise the line's own cap.
-  const goalRank = target ? target.rank || target.extra : null;
+  // Done means every rank the target asks for when there is one (the extra
+  // rank included), otherwise the line's own cap.
+  const goalRank = target ? targetFinish(target) : null;
   const finish = goalRank ?? line.maxRank ?? Number.POSITIVE_INFINITY;
   const progress = skillLineProgress(subject, line.name, finish, indexes);
   switch (progress.state) {
     case "done":
       return { state: "done", rank: progress.rank, target };
-    case "short":
-      return { state: "short", rank: progress.rank, target };
+    case "short": {
+      const atMandatory = !!target && target.rank > 0 && target.extra > target.rank && progress.rank >= target.rank;
+      return atMandatory ? { state: "short", rank: progress.rank, target, atMandatory } : { state: "short", rank: progress.rank, target };
+    }
     case "undiscovered":
       return { state: "undiscovered", rank: null, target };
     case "unknown":
@@ -208,7 +220,7 @@ export function buildLineGrid(input: {
 export function cellFill(cell: LineCell, cap: number | null): number {
   if (cell.state === "done") return 1;
   if (cell.state !== "short" || cell.rank == null) return 0;
-  const goal = cell.target ? cell.target.rank || cell.target.extra : null;
+  const goal = cell.target ? targetFinish(cell.target) : null;
   const finish = goal ?? cap;
   if (!finish) return 0;
   return Math.max(0, Math.min(1, cell.rank / finish));

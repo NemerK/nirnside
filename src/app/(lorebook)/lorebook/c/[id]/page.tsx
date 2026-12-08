@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { momentTone } from "@/components/lorebook/day-line";
-import { Panel, Meter, MomentDot, Quiet, Ring, Row } from "@/components/lorebook/ui";
+import { Panel, MomentDot, Quiet, Ring, Row } from "@/components/lorebook/ui";
+import { CharacterPlan } from "@/components/plan/character-plan";
 import { EquippedPanel } from "@/components/party/equipped-panel";
 import { TodayPanel } from "@/components/party/today-panel";
 import { CharacterStatus } from "@/components/party/character-status";
@@ -17,14 +18,12 @@ import { getCharacter } from "@/lib/db/queries";
 import { formatNumber } from "@/lib/format";
 import { characterOverview } from "@/lib/party/character";
 import { DAILY_TRACKABLES } from "@/lib/party/daily-tracking";
-import { TIER_COLOR, TIER_LABEL } from "@/lib/goals/types";
 import { constellationColor, tradeskillColor } from "@/lib/ui/game-colors";
 import { TimeLeft, Until } from "@/components/live-time";
 
 export const dynamic = "force-dynamic";
 
 /** Targets sort mandatory first. */
-const TIER_ORDER = { essential: 0, optional: 1, completionist: 2 } as const;
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {
@@ -53,7 +52,7 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
 
   const o = characterOverview(c, "/lorebook");
   const { base, now, sheet, roles, assigned, rules, reading, equipped, dailies, tracking, research, motion } = o;
-  const { capped, maxed, leveling } = o.lines;
+  const { capped, maxed } = o.lines;
   const elapsed = Math.max(0, now - c.lastSeen);
   const running = research.inProgress.map((r) => ({ ...r, left: countDown(r.remainingSeconds, elapsed) }));
   const spent = sheet.champion.map((d) => ({ value: d.spent, color: constellationColor(d.discipline) ?? "var(--meter)", title: `${d.discipline}: ${d.spent}` }));
@@ -137,46 +136,9 @@ export default async function LorebookCharacter({ params }: PageProps<"/lorebook
           className="xl:col-span-7"
           flush
         >
-          {leveling.length === 0 ? (
-            <div className="px-4 py-3.5">
-              <Quiet>{capped > 0 ? "Every skill line is at its cap." : "No skill lines captured yet."}</Quiet>
-            </div>
-          ) : (
-            <div className="max-h-[25rem] overflow-y-auto">
-              <SortableTable
-                caption="Skill lines still leveling"
-                filters={[...(Object.keys(TIER_ORDER) as (keyof typeof TIER_ORDER)[]).map((t) => ({ id: t, label: TIER_LABEL[t] })), { id: "none", label: "No target" }]}
-                headClassName="sticky top-0 z-10 bg-surface"
-                columns={[
-                  { label: "Line" },
-                  { label: "Target" },
-                  { label: "Rank", num: true },
-                  { label: "Progress", hideLabel: true, className: "w-[30%]", title: "Sort by how far along the line is" },
-                ]}
-                rows={leveling.map((l) => ({
-                  key: l.name,
-                  tags: [l.tier ?? "none"],
-                  sort: [l.name, l.tier ? TIER_ORDER[l.tier] : null, l.rank, l.cap ? l.rank / l.cap : null],
-                  cells: [
-                    <>
-                      <Link href={`${base}/skills?line=${encodeURIComponent(l.name)}`} className="text-fg hover:text-accent">
-                        {l.name}
-                      </Link>
-                      <span className="block text-[12.5px] text-fg-subtle">{l.category}</span>
-                    </>,
-                    <span key="tier" className="text-[14px]" style={{ color: l.tier ? TIER_COLOR[l.tier] : undefined }}>
-                      {l.tier ? TIER_LABEL[l.tier] : <span className="text-fg-subtle">—</span>}
-                    </span>,
-                    <>
-                      {l.rank}
-                      <span className="text-fg-subtle"> / {l.cap}</span>
-                    </>,
-                    <Meter key="meter" value={l.rank} max={l.cap ?? 1} color={l.tier ? TIER_COLOR[l.tier] : undefined} label={`${l.name} rank`} />,
-                  ],
-                }))}
-              />
-            </div>
-          )}
+          <div className="max-h-[25rem] overflow-y-auto px-4 py-3.5">
+            <CharacterPlan name={c.name} standing={o.plan.standing} icons={o.plan.icons} untargeted={o.plan.untargeted} base={base} plannerHref="/lorebook/planner" anyLines={o.lines.any} />
+          </div>
         </Panel>
 
         <Panel

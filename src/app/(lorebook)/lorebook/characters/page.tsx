@@ -9,6 +9,7 @@ import { compareLines, lightSubjects, roster } from "@/lib/party/data";
 import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/overview";
 import { SortableTable } from "@/components/sortable-table";
 import { listGoals } from "@/lib/db/goals";
+import { ROSTER_PLAN_LEAD, RosterPlan } from "@/components/plan/roster-plan";
 import { listAssignments, listRoles } from "@/lib/db/roles";
 import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
 import { buildLineGrid } from "@/lib/progress/grid";
@@ -30,7 +31,7 @@ const WIDE = "hidden min-[1280px]:table-cell";
 
 export default async function LorebookRoster({ searchParams }: PageProps<"/lorebook/characters">) {
   const sp = await searchParams;
-  const view = sp.view === "skills" ? "skills" : "table";
+  const view = sp.view === "skills" || sp.view === "plan" ? sp.view : "table";
   const everyone = roster();
   const filters = filtersFromParams(sp);
   const roleList = safe(() => listRoles(), []);
@@ -67,12 +68,13 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
     <div>
       <LoreHead
         title="Roster"
-        lead={view === "skills" ? "Every skill line for every character. Click a cell or a line to set a target." : "Click a column to sort by it (again to reverse it); pick a name to open that character."}
+        lead={view === "skills" ? "Every skill line for every character. Click a cell or a line to set a target." : view === "plan" ? ROSTER_PLAN_LEAD : "Click a column to sort by it (again to reverse it); pick a name to open that character."}
         aside={
           <Views
             label="Roster view"
             views={[
               { href: href({ view: "table" }), label: "Table", on: view === "table" },
+              { href: href({ view: "plan" }), label: "Plan", on: view === "plan" },
               { href: href({ view: "skills" }), label: "Skill lines", on: view === "skills" },
             ]}
           />
@@ -89,6 +91,8 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
 
       {characters.length === 0 ? (
         <Quiet>No characters match these filters.</Quiet>
+      ) : view === "plan" ? (
+        <RosterPlan ids={characters.map((ch) => ch.id)} plannerHref="/lorebook/planner" />
       ) : view === "skills" ? (
         <div className="flex flex-col" style={{ height: "calc(100dvh - 15rem)" }}>
           <ProgressGrid

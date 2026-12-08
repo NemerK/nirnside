@@ -313,11 +313,15 @@ including a server. Database access lives in `src/lib/db/`.
   from reaching the preferred goal). A target can ask for two ranks,
   mandatory and an extra one above it, and every (character, target) is a
   step in one of five states: short, mandatory reached with extra to go,
-  complete, not discovered, no save (`lib/goals/standing.ts`). Three views
+  complete, not discovered, no save (`lib/goals/standing.ts`). Four views
   of the same plan (`components/targets/`):
   - *Standings* first: the account's two gauges, **Almost there** (steps a
     short push finishes), **Level-ups** (ranks that rose between saves),
     and every character ranked, with a pip for each target;
+  - *The plan*: the targets themselves, by who they are for and then as
+    the game's Skills window groups lines. A target that asks for a line's
+    last rank is a chip; one that asks for less, or for an extra rank, is
+    a tile showing the span of the line it asks for;
   - *By target*: who stands where on each line, and who is short, by name;
   - *Grid*: the cell-by-cell table, for changing a target.
 
@@ -327,6 +331,20 @@ including a server. Database access lives in `src/lib/db/`.
   opens a window with all of their steps; a character's Skills rail draws
   the same bar on the lines a target covers. Never call a step done at
   the mandatory rank while an extra rank is still ahead.
+- **The plan reads the same on every page** (owner, December 2026: the
+  plan must be connected to the roster). One loader reads it
+  (`loadPlan`, and `characterPlan` for one character, in
+  `lib/party/plan.ts`), and nothing else works out who has met what:
+  - the roster's **Plan** view is a card a character (`PlanCards`): their
+    tallies, then what is left to mandatory, to extra, not discovered and
+    done. The older **Skill lines** grid stays beside it for every line,
+    targeted or not, and for setting a target cell by cell; its green
+    means every rank asked for, and a cell at mandatory with extra ahead
+    is tinted in the extra color;
+  - a character's Overview shows the same body (`CharacterPlan`, one
+    component for Party, Orrery, Lorebook and Inkwash), then the
+    unfinished lines no target covers;
+  - the front pages' counts are the same tallies (`planProgress`).
 - **Grids light where you are.** In a grid with characters across and
   lines down, hovering a cell lights its row and column (`data-crosshair`
   on the table; `useCrosshair` in every shell, `crosshair.css`).
@@ -501,7 +519,8 @@ Write these once; a new look lays them out.
 | "Do I have it?": states, tallies, groups and filters (`lib/ui/have.ts`), the mark and the count (`HaveMark`, `HaveCount`), and the Library's reads (`librarySets`, `librarySkillLines`, `libraryTallies`) | `src/components/have.tsx`, `src/lib/party/library.ts`, `src/components/library/` |
 | What's on a timer (`readSky`) | `src/lib/orrery/events.ts` |
 | Skill points: the overview (one row a character: earned, skyshards, quests, dungeons; `board.tsx`, one page re-exported by every look) and one character's own pages (`character.tsx`: the ledger of sources down the side, then skyshards, quests, group or public dungeons). The character's pages are the "Skill points" section of a character in Party, Orrery and Lorebook and `/skill-points/[id]` in Atlas. Every roster shows skyshards absorbed (`skyshardTallies`) | `src/components/skyshards/`, `src/lib/party/skyshards.ts`, `src/app/(atlas)/skill-points`, `src/app/(party)/party/c/[id]/[module]` |
-| The Planner (one page, re-exported by Orrery, Lorebook and Inkwash; Atlas keeps its older planner): the standing model, the three views, the character window and the threshold bar; the level-ups an import records (`rankGains`, `db/gains.ts`) | `src/lib/goals/standing.ts`, `src/components/targets/`, `src/lib/progress/gains.ts`, `src/app/(party)/party/planner` |
+| The Planner (one page, re-exported by Orrery, Lorebook and Inkwash; Atlas keeps its older planner): the standing model, the four views, the character window and the threshold bar; the level-ups an import records (`rankGains`, `db/gains.ts`) | `src/lib/goals/standing.ts`, `src/components/targets/`, `src/lib/progress/gains.ts`, `src/app/(party)/party/planner` |
+| The plan on the roster and on a character: the one loader (`loadPlan`, `characterPlan`), the roster's Plan cards (`RosterPlan`, `PlanCards`), a character's plan (`CharacterPlan`), and the body and marks they share (`PlanBody`, `PlanTallies`, `marks.tsx`) | `src/lib/party/plan.ts`, `src/components/plan/` |
 | The Calendar of raids and dungeons (`calendar.tsx`: what is next, the month, everything as a table), one page re-exported by every look. By the owner's wish (December 2026) a run has no page of its own: adding and changing one is a window over the calendar (`RaidForm`: what to run, picked by search from the model's trials, arenas and dungeons or named freely; when; optionally a character and its Wizard's Wardrobe page), and clicking a run opens a window that says ready, or where each missing piece is (`RaidView`). Builds are made in Wizard's Wardrobe only: a run links a page and holds no gear. Ready or not is the tick box (`ReadyMark`), drawn only where a character and a page are both linked | `src/components/raids/`, `src/lib/party/raids.ts`, `src/lib/db/raids.ts`, `src/app/(atlas)/raids`, `src/app/api/raids` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery, Lorebook and Inkwash, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
