@@ -20,7 +20,7 @@ html[data-look="classic"] [data-rendered-look="atlas"] {
 }
 
 /* The game's text colors were made for dark tooltips: on a light page, keep the hue but take on ink. */
-.theme-light .eso-run {
+.theme-light .eso-run:not(.eso-strong) {
   color: color-mix(in oklab, var(--eso) 38%, var(--fg));
 }
 

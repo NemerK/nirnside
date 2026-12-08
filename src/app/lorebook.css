@@ -139,7 +139,7 @@ html.lorebook .lore-parchment {
   border-radius: 2px;
 }
 /* The game's text colors were made for dark tooltips: on vellum, keep the hue but take on ink. */
-html.lorebook .lore-parchment .eso-run {
+html.lorebook .lore-parchment .eso-run:not(.eso-strong) {
   color: color-mix(in oklab, var(--eso) 38%, var(--fg));
 }
 /* Craft station pins are white silhouettes: dark on vellum, white on stone. */

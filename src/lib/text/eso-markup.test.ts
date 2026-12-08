@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { esoPlainText, parseEsoMarkup, stripBonusCount } from "./eso-markup";
+import { esoPlainText, isEmphasis, parseEsoMarkup, stripBonusCount } from "./eso-markup";
 
 describe("ESO tooltip markup", () => {
   it("colors |cRRGGBB runs and resets on |r", () => {
@@ -40,6 +40,16 @@ describe("ESO tooltip markup", () => {
     assert.equal(runs[1]?.color, "#ffffff");
     assert.equal(runs[1]?.text, "868");
     assert.equal(esoPlainText(raw), "Adds 868 Maximum Stamina.");
+  });
+});
+
+describe("isEmphasis", () => {
+  it("reads the game's white as the mark for a value, and nothing else", () => {
+    const runs = parseEsoMarkup("deals |cffffff4258|r Magic Damage, or |cFFFFFF50|r% as |c19d3ffFrost|r");
+    assert.deepEqual(runs.filter((r) => isEmphasis(r.color)).map((r) => r.text), ["4258", "50"]);
+    assert.equal(isEmphasis("#19d3ff"), false);
+    assert.equal(isEmphasis("#fffffe"), false);
+    assert.equal(isEmphasis(null), false);
   });
 });
 

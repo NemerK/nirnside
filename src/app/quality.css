@@ -18,7 +18,15 @@
  * Colored runs in the game's own text (|c codes: white and gold numbers,
  * set names). The game draws them on dark tooltips; a light page blends them
  * toward its ink (lorebook.css, globals.css) so the same hue stays readable.
+ *
+ * White is the game's mark for a value, on its tan body text. It is drawn
+ * as emphasis, the page's strongest ink and more weight, so a value stands
+ * out on paper as it does on a dark sheet, and never by color alone.
  */
 .eso-run {
   color: var(--eso);
+}
+.eso-run.eso-strong {
+  color: var(--fg);
+  font-weight: 600;
 }

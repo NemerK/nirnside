@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { iconImageUrls } from "@/lib/icons/sources";
-import { parseEsoMarkup, type EsoIcon } from "@/lib/text/eso-markup";
+import { isEmphasis, parseEsoMarkup, type EsoIcon } from "@/lib/text/eso-markup";
 
 function TooltipIcon({ icon }: { icon: EsoIcon }) {
   const urls = iconImageUrls(icon.path);
@@ -32,7 +32,11 @@ function TooltipIcon({ icon }: { icon: EsoIcon }) {
   );
 }
 
-/** In-game tooltip text: `|c` colors and `|t` icons, not raw codes. */
+/**
+ * In-game tooltip text: `|c` colors and `|t` icons, not raw codes. The
+ * game's white (its mark for a value) is drawn as emphasis in the page's
+ * own ink; every other color keeps its hue.
+ */
 export function EsoText({ text, className = "" }: { text: string; className?: string }) {
   const runs = parseEsoMarkup(text);
   if (runs.length === 0) return null;
@@ -42,7 +46,7 @@ export function EsoText({ text, className = "" }: { text: string; className?: st
         if (run.icon) return <TooltipIcon key={i} icon={run.icon} />;
         if (run.color) {
           return (
-            <span key={i} className="eso-run" style={{ ["--eso" as string]: run.color }}>
+            <span key={i} className={isEmphasis(run.color) ? "eso-run eso-strong" : "eso-run"} style={{ ["--eso" as string]: run.color }}>
               {run.text}
             </span>
           );

@@ -391,7 +391,7 @@ html.inkwash:not([data-mode="dark"]) .craft-station-icon {
   opacity: 0.8;
 }
 /* The game's text colors were made for dark tooltips: on paper, keep the hue but take on ink. */
-html.inkwash:not([data-mode="dark"]) .eso-run {
+html.inkwash:not([data-mode="dark"]) .eso-run:not(.eso-strong) {
   color: color-mix(in oklab, var(--eso) 38%, var(--fg));
 }
 html.inkwash .nirn-tip {
