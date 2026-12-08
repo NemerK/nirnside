@@ -98,6 +98,18 @@ export function parseEsoMarkup(input: string): EsoRun[] {
   return out;
 }
 
+/**
+ * The game's white is not a hue: it marks the values in a description (the
+ * damage, the seconds, the percent) against the tooltip's tan body text.
+ * In a scan of the live game (API 101051) it is 3,340 of the 3,343 color
+ * tags in skill text and every one in set, food and Champion Point text.
+ * A page draws it as emphasis in its own ink, not as literal white, which
+ * a light page cannot show (see `.eso-strong` in quality.css).
+ */
+export function isEmphasis(color: string | null): boolean {
+  return color != null && /^#f{6}$/i.test(color);
+}
+
 /** Visible words only, for a native `title` tooltip that cannot take color spans. */
 export function esoPlainText(input: string): string {
   return parseEsoMarkup(input)
