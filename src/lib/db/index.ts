@@ -192,10 +192,8 @@ function migrate(db: Database.Database) {
       createdAt INTEGER NOT NULL
     );
 
-    -- The raid calendar: nights the player plans to raid, who goes and
-    -- which Wizard's Wardrobe setups they bring. The player's own; a
-    -- snapshot re-import must not wipe it. The json is the plan
-    -- (game/raids.ts RaidPlan).
+    -- Skill-line ranks that rose between two saves (progress/gains.ts):
+    -- what Nirnside has learned, kept across imports.
     CREATE TABLE IF NOT EXISTS rank_gains (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       characterId TEXT NOT NULL,
@@ -206,6 +204,10 @@ function migrate(db: Database.Database) {
     );
     CREATE INDEX IF NOT EXISTS rank_gains_at ON rank_gains (at);
 
+    -- The raid calendar: nights the player plans to raid, who goes and
+    -- which Wizard's Wardrobe setups they bring. The player's own; a
+    -- snapshot re-import must not wipe it. The json is the plan
+    -- (game/raids.ts RaidPlan).
     CREATE TABLE IF NOT EXISTS raids (
       id        TEXT PRIMARY KEY,
       json      TEXT NOT NULL,

@@ -6,7 +6,7 @@
  */
 import { getDb } from "../db";
 import { getRaid, listRaids } from "../db/raids";
-import { localNow, nextRaidDay, raidState, readSeat, type CharacterOption, type Day, type PageOption, type Raid, type SeatReading } from "../game/raids";
+import { localNow, nextRaidDay, raidState, readSeat, type CharacterOption, type Day, type PageOption, type Raid, type RemindedRaid, type SeatReading } from "../game/raids";
 import { placeSetupGear, type HeldGear, type OtherGear, type ReadyState } from "../game/setup-ready";
 import type { Wardrobe } from "../snapshot/schema";
 import { visibleWardrobePages, wardrobePageTitle } from "../wardrobe/pages";
@@ -126,6 +126,18 @@ export function raidPageData(id: string): { today: Day; reading: RaidReading; ch
   const characters = raidCharacters();
   const { day } = localNow();
   return { today: day, characters, reading: reading(raid, characters, day) };
+}
+
+/**
+ * The runs that asked for a notification, with the character going by
+ * name: what every window's notifier watches (components/raids/notifier.tsx).
+ * Empty, and nothing else read, while no run asks.
+ */
+export function remindedRaids(): RemindedRaid[] {
+  const asked = safe(() => listRaids(), []).filter((r) => r.notify.length > 0);
+  if (asked.length === 0) return [];
+  const names = new Map(safe(() => roster(), []).map((c) => [c.id, c.name]));
+  return asked.map((r) => ({ id: r.id, title: r.title, day: r.day, time: r.time, repeat: r.repeat, notify: r.notify, who: (r.seats[0] && names.get(r.seats[0].characterId)) ?? null }));
 }
 
 /**

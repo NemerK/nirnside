@@ -42,6 +42,11 @@ computer's internet address when it does, as any website would:
 An icon request names a game icon (for example `ability_2handed_006`), not
 you or your account.
 
+Calendar notifications go nowhere. When you tick "Notify me" on a run,
+Nirnside asks your browser for permission, and the notification is then
+shown by your own browser from an open Nirnside window. No notification
+service is involved and nothing about the run leaves your computer.
+
 ## A web version, later
 
 A web version with friends and sharing is planned and not built. It will be

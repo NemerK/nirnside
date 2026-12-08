@@ -243,6 +243,17 @@ Wizard's Wardrobe (owner, December 2026).
   as typed; a run's kind is whatever its name is in the list.
 - **Checked only where both are linked.** With no character, or a
   character and no page, there is nothing to check and no mark is drawn.
+- **Notifications are asked for, never assumed** (owner, December 2026).
+  A run notifies only when the player ticks "Notify me", at the moments
+  they pick from `NOTIFY_CHOICES` (a day, two hours, an hour, 30 or 15
+  minutes before, or as it starts), kept on the run as `notify`. The
+  moments are worked out here (`upcomingReminders`); `dueReminders`
+  decides what to show now: each once, from its moment until the run
+  starts, and only the nearest when several are due together, so a
+  window opened late says one thing. Showing it is the browser's job
+  from an open window (`components/raids/notifier.tsx`); whether this
+  computer may is the browser's own permission, which is not stored by
+  Nirnside. Not encoded: notifying with no Nirnside window open.
 - Storage keeps a list of characters and, per character, an optional
   pick of setups; the window edits one character and the whole page.
 

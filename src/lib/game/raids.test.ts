@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeSetupGear } from "./setup-ready";
-import { ACTIVITIES, activityOf, addDays, addMonths, dayDistance, findPage, raidKind, searchActivities, isDay, isTime, monthWeeks, nextRaidDay, normalizeRaid, raidDays, raidState, readSeat, weekday, type CharacterOption, type PageOption, type RaidSeat } from "./raids";
+import { ACTIVITIES, activityOf, addDays, addMonths, dayDistance, findPage, raidKind, searchActivities, isDay, isTime, monthWeeks, nextRaidDay, normalizeRaid, raidDays, raidState, readSeat, weekday, dueReminders, NOTIFY_CHOICES, notifyLabel, notifyWords, reminderTitle, START_GRACE_SECONDS, upcomingReminders, type CharacterOption, type PageOption, type RaidSeat, type RemindedRaid } from "./raids";
 
 test("days: real dates only, and plain arithmetic across months and leap years", () => {
   assert.ok(isDay("2026-12-04"));
@@ -153,4 +153,64 @@ test("search finds by abbreviation, by the start of the name or of a word, then 
   assert.deepEqual(names("hearts"), ["Crypt of Hearts I", "Crypt of Hearts II"]);
   assert.ok(names("arena").includes("Maelstrom Arena") && names("arena").includes("Dragonstar Arena"));
   assert.deepEqual(names("zzz"), []);
+});
+
+/* ───────────────────────── notifications ───────────────────────── */
+
+// A fixed clock for the tests, so they do not depend on the machine's time zone.
+const utc = (day: string, time: string) => Math.floor(Date.parse(`${day}T${time}:00Z`) / 1000);
+const asked = (over: Partial<RemindedRaid> = {}): RemindedRaid => ({ id: "r1", title: "Sanity's Edge", day: "2026-12-08", time: "21:00", repeat: "none", notify: [60, 15, 0], who: "Faris Ibn-Jabber", ...over });
+
+test("a run notifies only when asked, and only at the moments Nirnside offers", () => {
+  const plain = normalizeRaid({ title: "Cloudrest", day: "2026-12-08", time: "21:00" });
+  assert.ok("plan" in plain);
+  assert.deepEqual(plain.plan.notify, [], "nothing asked, nothing notified");
+  const picked = normalizeRaid({ title: "Cloudrest", day: "2026-12-08", time: "21:00", notify: [0, 15, 15, 7, "60", 1440] });
+  assert.ok("plan" in picked);
+  assert.deepEqual(picked.plan.notify, [1440, 15, 0], "known moments once each, earliest first");
+  assert.deepEqual(NOTIFY_CHOICES.map(notifyLabel), ["1 day before", "2 hours before", "1 hour before", "30 minutes before", "15 minutes before", "When it starts"]);
+  assert.equal(notifyWords([0, 1440, 15]), "a day before, 15 minutes before and when it starts");
+  assert.equal(notifyWords([60]), "an hour before");
+});
+
+test("every moment asked for becomes one notification for each day the run falls on", () => {
+  const once = upcomingReminders([asked()], "2026-12-08", utc);
+  assert.deepEqual(once.map((r) => [r.minutes, r.at - r.start]), [[60, -3600], [15, -900], [0, 0]]);
+  assert.equal(once[0].start, utc("2026-12-08", "21:00"));
+  assert.equal(new Set(once.map((r) => r.key)).size, 3);
+  const weekly = upcomingReminders([asked({ repeat: "weekly", notify: [1440] })], "2026-12-14", utc);
+  assert.deepEqual(weekly.map((r) => r.day), ["2026-12-15", "2026-12-22"], "this week's and next week's");
+  assert.equal(weekly[0].at, utc("2026-12-14", "21:00"), "a day before lands on the day before");
+  assert.deepEqual(upcomingReminders([asked({ notify: [] })], "2026-12-08", utc), []);
+  assert.deepEqual(upcomingReminders([asked()], "2026-12-20", utc), [], "a run long over notifies nothing");
+});
+
+test("a notification shows once, from its moment until the run starts", () => {
+  const all = upcomingReminders([asked()], "2026-12-08", utc);
+  const start = utc("2026-12-08", "21:00");
+  const none = () => false;
+  assert.deepEqual(dueReminders(all, start - 3601, none).show, []);
+  assert.deepEqual(dueReminders(all, start - 3600, none).show.map((r) => r.minutes), [60]);
+  // Remembered as shown: not again.
+  const sixty = all.find((r) => r.minutes === 60)!.key;
+  assert.deepEqual(dueReminders(all, start - 3000, (k) => k === sixty).show, []);
+  // A window opened ten minutes before the start: one notification, the nearest, and both are settled.
+  const late = dueReminders(all, start - 600, none);
+  assert.deepEqual(late.show.map((r) => r.minutes), [15]);
+  assert.equal(late.settle.length, 2);
+  // At the start, and for a few minutes after, only "when it starts" is left.
+  assert.deepEqual(dueReminders(all, start + 30, none).show.map((r) => r.minutes), [0]);
+  assert.deepEqual(dueReminders(all, start + START_GRACE_SECONDS, none).show, [], "a run well under way is left alone");
+});
+
+test("a notification says how long is actually left", () => {
+  const start = utc("2026-12-08", "21:00");
+  const r = { title: "Sanity's Edge", start, day: "2026-12-08" };
+  assert.equal(reminderTitle(r, start - 900, "2026-12-08"), "Sanity's Edge starts in 15 minutes");
+  assert.equal(reminderTitle(r, start - 60, "2026-12-08"), "Sanity's Edge starts in 1 minute");
+  assert.equal(reminderTitle(r, start - 3600, "2026-12-08"), "Sanity's Edge starts in 1 hour");
+  assert.equal(reminderTitle(r, start - 5400, "2026-12-08"), "Sanity's Edge starts in 1 hour 30 minutes");
+  assert.equal(reminderTitle(r, start - 7140, "2026-12-08"), "Sanity's Edge starts in 2 hours");
+  assert.equal(reminderTitle(r, start - 86400, "2026-12-07"), "Sanity's Edge is tomorrow");
+  assert.equal(reminderTitle(r, start + 20, "2026-12-08"), "Sanity's Edge is starting");
 });
