@@ -2,6 +2,8 @@
 
 **Your Elder Scrolls Online account, viewable outside the game — and entirely on your own machine.**
 
+**Download for Windows: [Nirnside.exe](https://github.com/NemerK/nirnside/releases/latest/download/Nirnside.exe)** (double-click it; it installs the in-game addons for you). More under [Download & install](#download--install).
+
 Nirnside is a local-first hub for ESO. It reads the data the game writes to disk
 (via small in-game addons), stores it in a local SQLite database, and shows it in
 a clean web UI. Nothing is uploaded anywhere. There are no accounts, no servers,

@@ -53,7 +53,7 @@ This addon is the in-game half. It writes your account to a file on your compute
 
 [B]You need the app too[/B]
 [LIST]
-[*]Download: [URL]https://github.com/NemerK/nirnside/releases/latest[/URL] (Windows: Nirnside.exe)
+[*]Download for Windows: [URL="https://github.com/NemerK/nirnside/releases/latest/download/Nirnside.exe"]Nirnside.exe[/URL] (this link downloads it; double-click it)
 [*]Free, no ads, no account, open source (GNU AGPL v3): [URL]https://github.com/NemerK/nirnside[/URL]
 [*]The app is not signed yet, so Windows shows its "protected your PC" notice: More info, then Run anyway.
 [/LIST]
@@ -81,7 +81,7 @@ This Add-on is not created by, affiliated with or sponsored by ZeniMax Media Inc
 ```
 [SIZE="4"][B]Nirnside Catalog[/B][/SIZE]
 
-Optional addon for Nirnside, the free companion app for your ESO account ([URL]https://github.com/NemerK/nirnside[/URL]). You also need Nirnside Snapshot and the app.
+Optional addon for Nirnside, the free companion app for your ESO account ([URL]https://github.com/NemerK/nirnside[/URL]). You also need Nirnside Snapshot and the app: [URL="https://github.com/NemerK/nirnside/releases/latest/download/Nirnside.exe"]download Nirnside.exe[/URL] (Windows).
 
 Nirnside comes with a catalog of the live game already (sets, skills, Champion Points, scribing, recipes, houses, companions, collectibles). This addon reads that catalog on your own character instead, so the tooltip numbers in Nirnside's Library are your character's.
 
@@ -130,6 +130,22 @@ ESOUI's update API, as its author documented it
 - `GET https://api.esoui.com/addons/compatible.json` lists the valid
   values for `compatible`;
 - a new listing cannot be made through the API.
+
+## How an addon player finds the app
+
+Someone who installs the addons from ESOUI or Minion may not know there is
+an app. Three things tell them (owner, December 2026):
+
+- the listing's description leads with it and links straight to
+  `Nirnside.exe` (`…/releases/latest/download/Nirnside.exe`, which always
+  is the newest);
+- the manifest's `## Description`, which the game's own AddOns list shows,
+  says the app is needed and where it is (`github.com/NemerK/nirnside`,
+  short enough to type; the page's first lines carry the download);
+- Nirnside Snapshot says so once for an account, in chat, the first time a
+  character is in the world after installing (`Nirnside_OfferAppOnce`,
+  the flag `appHintShown` in its SavedVariables). It reads nothing and
+  never repeats.
 
 ## Nirnside and Minion together
 

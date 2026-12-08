@@ -12,6 +12,8 @@
       API call degrades to empty data instead of erroring in your game.
     * Reads only. Never touches the game state. Never uploads anything — it just
       writes a file the Nirnside app reads from your own disk.
+    * Says where the app is once for an account, in chat (0.9.64): players who
+      get the addon from ESOUI or Minion may not know there is one.
 
   The written shape matches the AccountSnapshot contract in the app
   (src/lib/snapshot/schema.ts). Data lands under:
@@ -4973,7 +4975,7 @@ local function takeSnapshot(reason)
   -- so those captures land on disk in the same action. A manual/keybind capture
   -- stays in memory until the next logout or ReloadUI.
   if reason == "manual" or reason == "keybind" then
-    d("[Nirnside] Snapshot saved. Log out or /reloadui to write it to disk.")
+    d("[Nirnside] Snapshot saved. Log out or /reloadui to write it to disk, then open the Nirnside app (github.com/NemerK/nirnside).")
   end
 end
 
@@ -4990,6 +4992,33 @@ local function hookUnload(fnName, reason)
   if type(ZO_PreHook) ~= "function" then return end
   ZO_PreHook(fnName, function()
     safe(function() takeSnapshot(reason) end)
+  end)
+end
+
+-- Where the app is, for a player who got this addon by itself (ESOUI, Minion)
+-- and does not know there is one. Said once for an account, in chat, the first
+-- time a character is in the world after installing; never again.
+--
+-- EVENT_PLAYER_ACTIVATED is used for this one thing only: chat is ready by
+-- then. It reads nothing and takes no snapshot (see the rule in onAddOnLoaded),
+-- and the handler takes itself off the event the first time it runs.
+-- (Hung on the global the keybind already needs: this file's main chunk is at
+-- Lua's limit of 200 locals.)
+function Nirnside_OfferAppOnce()
+  if not sv or sv.appHintShown then return end
+  local event = ADDON_NAME .. "AppHint"
+  EVENT_MANAGER:RegisterForEvent(event, EVENT_PLAYER_ACTIVATED, function()
+    EVENT_MANAGER:UnregisterForEvent(event, EVENT_PLAYER_ACTIVATED)
+    safe(function()
+      if sv.appHintShown then return end
+      sv.appHintShown = true
+      local text = "[Nirnside] Snapshot saves your account when you log out, for the Nirnside app to show outside the game. The app is free: github.com/NemerK/nirnside (Windows: Nirnside.exe). This is said once."
+      if CHAT_ROUTER and type(CHAT_ROUTER.AddSystemMessage) == "function" then
+        CHAT_ROUTER:AddSystemMessage(text)
+      elseif type(d) == "function" then
+        d(text)
+      end
+    end)
   end)
 end
 
@@ -5021,8 +5050,11 @@ local function onAddOnLoaded(_, name)
     dailyFlags = {},
   })
 
-  -- Do not use EVENT_PLAYER_ACTIVATED: its `initial` flag is true on login *and*
-  -- on every zone/instance load screen, which is exactly the hitch we must avoid.
+  safe(Nirnside_OfferAppOnce)
+
+  -- Do not use EVENT_PLAYER_ACTIVATED for a snapshot: its `initial` flag is true
+  -- on login *and* on every zone/instance load screen, which is exactly the
+  -- hitch we must avoid.
   hookUnload("ReloadUI", "reloadui")
   hookUnload("Logout", "logout")
   hookUnload("Quit", "quit")
