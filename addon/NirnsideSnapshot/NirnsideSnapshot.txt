@@ -1,8 +1,8 @@
 ## Title: Nirnside Snapshot
 ## Author: Nirnside
-## Version: 0.9.66
+## Version: 0.9.67
 ## APIVersion: 101051
-## AddOnVersion: 66
+## AddOnVersion: 67
 ## SavedVariables: NirnsideData
 ## OptionalDependsOn: WizardsWardrobe
 ## Description: The in-game half of Nirnside, a free app that shows your own account outside the game. You need the app too (Windows, Nirnside.exe): github.com/NemerK/nirnside. This addon writes your account and characters to a file on your computer at logout, ReloadUI, or /nirnside. Never on zone changes. Never during combat. Never uploads anything. Reads Wizard's Wardrobe setups if that addon is installed.

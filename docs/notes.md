@@ -67,11 +67,19 @@ work and delete it here.
     `data/backup/`.
   - *Built since:* Nirnside keeps the last save it could read and can put
     it back (`snapshot/kept.ts`, guide §2).
-  - *Not built:* a smaller save. 86 MB takes seconds to write at every
-    logout, and every second is a chance to be cut. Most of it is the
-    twenty characters (about 55,000 lines each), then the bags and outfit
-    styles (about 97,000 lines each). The game's own advice to addons is
-    the same; the trade addons split their history over many small files.
+  - *A smaller save, first step* (Snapshot 0.9.67): recipes and motifs
+    are kept once for the account, and the save went from 88.7 to 42.4 MB
+    (`snapshot/shared-books.ts`). What is left, by size, on that save:
+    each character's skill lines with their texts (9.9 MB over twenty
+    characters), the set collection (6.7), outfit styles (6.0), the bags
+    (5.3), research (2.8), Wizard's Wardrobe setups (2.0), each
+    character's completed achievements (2.1). The set collection and the
+    outfit styles are mostly the game's own lists with an owned flag, so
+    they are the next candidates for the same treatment; skill texts are
+    each character's own numbers and are not.
+  - *Not checked in the game:* 0.9.67's compaction ran on the owner's real
+    save outside the game (the addon's own functions, under Lua 5.4; the
+    game runs 5.1) and on a stand-in for the recipe and lore reads.
   - *Not checked on Windows:* putting a copy back replaces the file by a
     rename, which Windows refuses while another program holds the file
     open; and the folder is often inside OneDrive. Both were only run on

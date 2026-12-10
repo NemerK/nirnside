@@ -4666,6 +4666,149 @@ local function gatherAchievements()
 end
 
 ----------------------------------------------------------------------
+-- One book for the account
+----------------------------------------------------------------------
+-- Every character used to carry the game's whole recipe book (some 4,000
+-- recipes) and every motif chapter, each with a "known" flag: twenty
+-- characters made about 50 of a save's 88 MB, nearly all of it the same
+-- names twenty times. A save that large takes seconds to write at logout,
+-- and a game closed in those seconds leaves the file cut short.
+--
+-- Now the account keeps each book once (sv.recipeBook, sv.motifBook), and
+-- a character keeps only what it knows: the result item ids of its
+-- recipes, the names of the motif styles its Lore Library lists (a
+-- character can list a collection others do not), and the book ids of the
+-- chapters it has read. The app puts the two back together.
+--
+-- Nothing is dropped on trust. A character's lists are given up only after
+-- they have been checked, entry by entry, against the book; a character
+-- saved on another patch, whose lists do not match, keeps them as they are
+-- until its next login.
+
+-- The recipe book as the game lists it now, from one character's full
+-- lists. Ingredients are named only to a character who knows the recipe,
+-- so those already learned are carried over.
+function Readers.recipeBookFrom(lists, before)
+  local had = {}
+  for _, list in ipairs(type(before) == "table" and before or {}) do
+    for _, r in ipairs(type(list) == "table" and type(list.recipes) == "table" and list.recipes or {}) do
+      if type(r) == "table" and r.resultItemId and r.ingredients then had[r.resultItemId] = r.ingredients end
+    end
+  end
+  local book = {}
+  for _, list in ipairs(lists) do
+    local recipes = {}
+    for _, r in ipairs(list.recipes or {}) do
+      recipes[#recipes + 1] = {
+        name = r.name,
+        quality = r.quality,
+        resultItemId = r.resultItemId,
+        ingredients = r.ingredients or (r.resultItemId and had[r.resultItemId]) or nil,
+      }
+    end
+    book[#book + 1] = { name = list.name, kind = list.kind, recipes = recipes }
+  end
+  return book
+end
+
+-- Give up a character's full recipe lists for the ids it knows, if the
+-- lists are the book's: the same lists, the same recipes in the same order.
+function Readers.compactRecipes(c, book)
+  local lists = c.recipeLists
+  if type(lists) ~= "table" or #lists == 0 or type(book) ~= "table" or #lists ~= #book then return end
+  local known = {}
+  for i, list in ipairs(lists) do
+    local b = book[i]
+    if type(list) ~= "table" or type(list.recipes) ~= "table" or type(b) ~= "table" or type(b.recipes) ~= "table" then return end
+    if list.name ~= b.name or #list.recipes ~= #b.recipes then return end
+    for j, r in ipairs(list.recipes) do
+      local br = b.recipes[j]
+      if type(r) ~= "table" or type(br) ~= "table" or type(r.resultItemId) ~= "number" or r.resultItemId ~= br.resultItemId then return end
+      if r.known then known[#known + 1] = r.resultItemId end
+    end
+  end
+  -- They match. What this character was told about ingredients goes to the book.
+  for i, list in ipairs(lists) do
+    for j, r in ipairs(list.recipes) do
+      local br = book[i].recipes[j]
+      if r.ingredients and not br.ingredients then br.ingredients = r.ingredients end
+    end
+  end
+  c.recipesKnown = known
+  c.recipeLists = nil
+end
+
+-- Add a character's motif styles to the book, by name. `replace`: the
+-- styles were just read from the game, so they stand in for the book's.
+function Readers.motifBookWith(book, styles, replace)
+  book = type(book) == "table" and book or {}
+  local at = {}
+  for i, s in ipairs(book) do if type(s) == "table" and s.name then at[s.name] = i end end
+  for _, m in ipairs(styles) do
+    if type(m) == "table" and type(m.name) == "string" and type(m.chapters) == "table" and (replace or not at[m.name]) then
+      local chapters = {}
+      for _, ch in ipairs(m.chapters) do chapters[#chapters + 1] = { name = ch.name, bookId = ch.bookId } end
+      local entry = { name = m.name, chapters = chapters }
+      if at[m.name] then book[at[m.name]] = entry else book[#book + 1] = entry; at[m.name] = #book end
+    end
+  end
+  return book
+end
+
+-- Give up a character's full motif list for the styles it lists and the
+-- chapters it has read, if the book holds each style as this character has it.
+function Readers.compactMotifs(c)
+  local styles = c.motifs
+  if type(styles) ~= "table" or #styles == 0 then return end
+  for _, m in ipairs(styles) do
+    if type(m) ~= "table" or type(m.name) ~= "string" or type(m.chapters) ~= "table" then return end
+    for _, ch in ipairs(m.chapters) do
+      if type(ch) ~= "table" or type(ch.bookId) ~= "number" then return end
+    end
+  end
+  sv.motifBook = Readers.motifBookWith(sv.motifBook, styles, false)
+  local at = {}
+  for i, s in ipairs(sv.motifBook) do at[s.name] = i end
+  local names, known, listed = {}, {}, {}
+  for _, m in ipairs(styles) do
+    local b = sv.motifBook[at[m.name]]
+    if not b or listed[m.name] or #b.chapters ~= #m.chapters then return end
+    listed[m.name] = true
+    for j, ch in ipairs(m.chapters) do
+      if b.chapters[j].bookId ~= ch.bookId then return end
+      if ch.known then known[#known + 1] = ch.bookId end
+    end
+    names[#names + 1] = m.name
+  end
+  c.motifStyles = names
+  c.motifsKnown = known
+  c.motifs = nil
+end
+
+-- After the character logged in has been read in full: bring the books up
+-- to date from it, then compact every character that matches them. Only
+-- tables in memory are walked; the game is not asked anything.
+function Readers.shareBooks(currentId)
+  if type(sv.characters) ~= "table" then return end
+  for _, c in ipairs(sv.characters) do
+    if type(c) == "table" and tostring(c.id) == tostring(currentId) then
+      if type(c.recipeLists) == "table" and #c.recipeLists > 0 then
+        sv.recipeBook = Readers.recipeBookFrom(c.recipeLists, sv.recipeBook)
+      end
+      if type(c.motifs) == "table" and #c.motifs > 0 then
+        sv.motifBook = Readers.motifBookWith(sv.motifBook, c.motifs, true)
+      end
+    end
+  end
+  for _, c in ipairs(sv.characters) do
+    if type(c) == "table" then
+      safe(function() Readers.compactRecipes(c, sv.recipeBook) end)
+      safe(function() Readers.compactMotifs(c) end)
+    end
+  end
+end
+
+----------------------------------------------------------------------
 -- Snapshot orchestration
 ----------------------------------------------------------------------
 
@@ -5005,6 +5148,8 @@ local function takeSnapshot(reason)
   -- The game's skyshard list, read while building the character's row.
   if type(Readers.skyshardList) == "table" and #Readers.skyshardList > 0 then sv.skyshards = Readers.skyshardList end
   syncRosterWithGame()
+  -- Recipes and motifs: one book for the account, each character its own knowledge.
+  safe(function() Readers.shareBooks(charId) end)
   -- Account gold / Tel Var are live wallets (+ bank for gold), never last logout.
   sv.gold = totalLiveGold()
   sv.currencies = sv.currencies or {}

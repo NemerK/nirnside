@@ -109,7 +109,8 @@ it). Tables fall into three groups:
 
 Beside the database, `data/saves/` holds the kept copies of the save file
 itself (§2): the last one read whole, a fuller one where the latest lost
-characters, and the last three files a copy was put back over.
+characters, the last three files a copy was put back over, and the last
+save from before the addon's books (`before-books`, kept once).
 
 **The catalog Nirnside publishes** (owner, December 2026). The app ships
 one scan of the live game, `data/catalog/published.json.gz`, so the Library
@@ -277,6 +278,17 @@ including a server. Database access lives in `src/lib/db/`.
 - Bump `## Version` and `## AddOnVersion` in the addon's `.txt`.
 - Never add work that runs during play, and never touch guild or house
   banks (rules file §3).
+- **Say a thing once.** A save's size is how long the game takes to write
+  it at logout, and a game closed in that time leaves the file cut short
+  (§2). What is the same for every character (the game's lists, names and
+  texts) is saved once for the account, and a character carries only what
+  is its own. Recipes and motifs are kept that way since Snapshot 0.9.67
+  (`sv.recipeBook`, `sv.motifBook`; a character's `recipesKnown`,
+  `motifStyles`, `motifsKnown`), which took a real save from 88 to 42 MB;
+  `snapshot/shared-books.ts` gives each character its lists back before
+  the schema sees the save, so nothing after it changes. When the addon
+  changes how stored characters are kept, it checks each one against the
+  new form before giving up the old, and leaves alone what does not match.
 
 ---
 
