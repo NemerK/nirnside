@@ -2,6 +2,7 @@ import { libraryTallies } from "@/lib/party/library";
 import { Feather, Gem, Handshake, Home, Palette, Shirt, Star, Swords } from "lucide-react";
 import { catalogCount } from "@/lib/db/catalog-queries";
 import { getCatalogMeta } from "@/lib/catalog/import";
+import { catalogPatchNow } from "@/lib/db/health";
 import { AtlasEncyclopediaHub } from "@/components/atlas/encyclopedia";
 import type { CatalogSource } from "@/lib/catalog/schema";
 
@@ -41,7 +42,7 @@ export default function EncyclopediaPage() {
     <AtlasEncyclopediaHub
           domains={domains}
           source={meta?.source as CatalogSource | undefined}
-          patch={meta?.patch}
+          patch={safe(() => catalogPatchNow()) ?? meta?.patch}
           scannedOn={
             meta?.scannedAt
               ? new Date(meta.scannedAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })

@@ -49,6 +49,34 @@ work and delete it here.
   fit can depend on the other two. To do together: write the lists, ask
   the game about each triple during the scan, and only then show the
   table.
+- **A save cut short** (the owner's, 9 December 2026). The file on disk
+  ended after 25 of some 86 MB, in the middle of the fourth of twenty
+  characters; the Catalog addon's file, due in the same write, was not
+  written at all. The game stopped while writing: closed or crashed, which
+  of the two is not known. Nirnside kept the save before it and now says
+  so (Data health's "Reading the save", a notice in every frame). What is
+  not built, and is the owner's to decide:
+  - *Keep the last save that could be read.* Nothing on the PC holds an
+    earlier copy unless OneDrive or File History does. Nirnside could keep
+    one in `data/` and offer to put it back while the game is closed; that
+    would be the first time the app writes into SavedVariables.
+  - *Keep what is known of a character the save does not describe.* After
+    the game fails to read a cut file, the addon starts empty: the next
+    save holds the character logged in and a stub for each of the others,
+    and the import replaces the account with exactly that. A stub says
+    the save knows nothing, not that the character has nothing.
+  - *A smaller save.* 86 MB takes seconds to write at every logout, and
+    every second is a chance to be cut. Most of it is the twenty
+    characters (about 55,000 lines each), then the bags and outfit styles
+    (about 97,000 lines each).
+- **Atlas's Characters page sometimes logs a hydration error** (React
+  418) on its first load after another look was open; the page works.
+  Seen December 2026 while checking the save notice, with and without it.
+  Not looked into.
+- **The companion level cap is not read from the game yet.** Both real
+  saves carry "level 1" (`game/rules.ts`). Snapshot 0.9.66 leaves that out
+  and keeps a real answer once it gets one, but when the game gives one is
+  not known; with a companion out is the guess to test.
 - **The same @name on EU and NA.** Both megaservers write one
   SavedVariables file under one account name. The addon's kept lists
   (each character's completed achievements, and the account's) add up

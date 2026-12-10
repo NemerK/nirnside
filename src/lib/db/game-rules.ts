@@ -6,7 +6,7 @@
  */
 import { readRules, resetHourFromGame, type GameRules } from "../game/rules";
 import { reportedLastRank, skillLineCap } from "../game/skill-caps";
-import type { EsoRegion, ResetClock } from "../game/daily-reset";
+import { ESO_DAILY_RESET_HOUR_UTC, type EsoRegion, type ResetClock } from "../game/daily-reset";
 import type { SavedRules } from "../snapshot/schema";
 import { getDb, getMeta } from "./index";
 
@@ -20,7 +20,8 @@ function savedAccount(): { region?: string | null; rules?: SavedRules | null } |
 
 /** The game's caps, timers and costs from the latest save; reference values until a save carries them. */
 export function gameRules(): GameRules {
-  return readRules(savedAccount()?.rules);
+  const account = savedAccount();
+  return readRules(account?.rules, ESO_DAILY_RESET_HOUR_UTC[account?.region === "NA" ? "NA" : "EU"]);
 }
 
 /** The account's reset clock: the hour the game reported, else the megaserver's reference hour. */

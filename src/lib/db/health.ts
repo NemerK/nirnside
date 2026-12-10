@@ -1,7 +1,8 @@
 import "server-only";
 import { readRules } from "../game/rules";
 
-import { getDb } from "./index";
+import { ESO_DAILY_RESET_HOUR_UTC } from "../game/daily-reset";
+import { getDb, getMeta } from "./index";
 import { getAccount, getCharactersFull } from "./queries";
 import { CatalogDomain } from "../catalog/schema";
 import { catalogBehind, checkHealth, type CatalogRowInput, type HealthCheck } from "../game/health";
@@ -20,6 +21,13 @@ export function catalogPatchNow(): string | null {
 /** Whether the game, as of the latest save, is on a newer patch than the catalog (game/health.ts: catalogBehind). */
 export function catalogBehindNow(): ReturnType<typeof catalogBehind> {
   return catalogBehind(catalogPatchNow(), getAccount()?.apiVersion ?? null);
+}
+
+/** How the last try at reading the player's save file went (snapshot/auto.ts keeps it); null for sample data or none. */
+export function latestRead(): { ok: boolean; cutShort?: boolean; error?: string | null; at?: number } | null {
+  const read = getMeta<{ kind?: string; ok?: boolean; cutShort?: boolean; error?: string; at?: number }>("dataSource");
+  if (!read || read.kind === "sample" || typeof read.ok !== "boolean") return null;
+  return { ok: read.ok, cutShort: read.cutShort === true, error: read.error ?? null, at: read.at };
 }
 
 /** Nirnside's health check on what it holds now (game/health.ts). */
@@ -49,9 +57,14 @@ export function dataHealth(now: number = Math.floor(Date.now() / 1000)): HealthC
     catalogPatch: catalogPatchNow(),
     characters: getCharactersFull(),
     account: account
-      ? { apiVersion: account.apiVersion ?? null, lastSnapshot: account.lastSnapshot ?? null, rulesFromGame: readRules(account.rules).source }
+      ? {
+          apiVersion: account.apiVersion ?? null,
+          lastSnapshot: account.lastSnapshot ?? null,
+          rulesFromGame: readRules(account.rules, ESO_DAILY_RESET_HOUR_UTC[account.region === "NA" ? "NA" : "EU"]).source,
+        }
       : null,
     items,
     addonApiVersion: apis.length ? Math.min(...apis) : null,
+    latestRead: latestRead(),
   });
 }

@@ -54,6 +54,19 @@ const PREFIX: Partial<Record<CatalogDomain, string>> = {
   mundus: "mundus-",
 };
 
+/**
+ * Whether a kind's id is made from its name. Where it is, one name is one
+ * thing, and two rows under it are the same thing stored twice. Everything
+ * else is filed under the game's own id (a recipe's or dish's item id, a
+ * collectible's, a house's, a companion's), and there the game does have
+ * different things under one name: a Sweetroll to eat and a Sweetroll to
+ * place, a costume and a personality both called Blacksmith, a mount and a
+ * pet both called Frostbane Wolf.
+ */
+export function idFromName(domain: CatalogDomain): boolean {
+  return domain === "skillline" || PREFIX[domain] != null;
+}
+
 /** The id a catalog entry belongs under; null when it has none (Class Mastery without a class). */
 export function catalogId(
   domain: CatalogDomain,

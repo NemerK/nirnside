@@ -28,6 +28,7 @@ type SetupStatus = {
     at: number;
     ok: boolean;
     error?: string;
+    cutShort?: boolean;
   } | null;
   autoSetup: {
     addOnsDirs: string[];
@@ -449,6 +450,12 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
           </ol>
           {snapshotOk && status.dataSource ? (
             <p className="mt-3 font-mono text-xs text-ok">Reading {status.dataSource.path}</p>
+          ) : status.dataSource && !status.dataSource.ok && status.dataSource.kind !== "sample" ? (
+            <p className="mt-3 text-xs text-danger">
+              {status.dataSource.cutShort
+                ? "The save file on disk stops partway: the game did not finish writing it. Data health, at the top of this page, says what to do."
+                : `Could not read the save file on disk${status.dataSource.error ? ` (${status.dataSource.error})` : ""}. Nirnside still shows the save before it.`}
+            </p>
           ) : (
             <p className="mt-3 text-xs text-fg-subtle">Waiting for NirnsideSnapshot.lua — this refreshes by itself.</p>
           )}

@@ -49,8 +49,11 @@ ESO client ──(public API)──▶ Nirnside addons ──(SavedVariables .lu
      own scan (see "The catalog Nirnside publishes" in §3).
 2. **SavedVariables.** An addon's only storage. ESO holds it in memory and
    writes it to disk at a reload, a zone change with a loading screen, a
-   logout or a quit. A crash or Alt+F4 can skip that. Everything Nirnside
-   knows is therefore **"as of the last save"**.
+   logout or a quit. A crash or Alt+F4 can skip that, or cut the file
+   short partway: such a file cannot be read, so Nirnside keeps the save
+   before it and says so in every frame and in Data health
+   (`snapshot/whole-file.ts`, `SaveUnread`). Everything Nirnside knows is
+   therefore **"as of the last save"**.
 3. **Import** (`src/lib/db/import.ts`). The app finds the file
    (`src/lib/snapshot/locate.ts`; the search rules are locked, see the rules
    file), parses the Lua (`lua-parser.ts`), validates it
@@ -123,6 +126,15 @@ about its progress kept across imports, and a save from another account
 (another name, or the same name on the other megaserver) forgets them
 first (`sameAccount` in `src/lib/snapshot/same-account.ts`). The catalog
 and what the player set are not touched.
+
+**Data health says only what is so** (December 2026). Setup's check on
+what Nirnside holds (`game/health.ts`) names a mistake only when it is
+one, and asks the player to do something only when doing it helps. Two
+things the game gives one name, each under its own id, are two things. A
+cap the game gave no answer for is noted as a reference value, with
+nothing to do. A value the game gave is still checked for sense before it
+is believed (`game/rules.ts` lists three that were not what they were
+taken for).
 
 Schema changes go in `src/lib/db/index.ts` (`migrate`). Write them as
 idempotent `CREATE … IF NOT EXISTS`, plus a guarded column or table

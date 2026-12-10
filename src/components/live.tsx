@@ -1,19 +1,34 @@
+import { latestRead } from "@/lib/db/health";
 import { liveState } from "@/lib/party/live";
 import { remindedRaids } from "@/lib/party/raids";
 import { LiveRefresh } from "./live-refresh";
 import { RaidNotifier } from "./raids/notifier";
+import { SaveUnread } from "./save-unread";
 
 /**
  * In every look's frame: what keeps an open window current
  * (live-refresh.tsx), and what shows a calendar notification when a run
- * that asked for one is near (raids/notifier.tsx).
+ * that asked for one is near (raids/notifier.tsx), and what says that the
+ * save file on disk could not be read (save-unread.tsx).
  */
 export function Live() {
   const state = liveState();
+  const read = unread();
   return (
     <>
       <LiveRefresh rev={state.rev} next={state.next} />
       <RaidNotifier raids={remindedRaids()} />
+      {read ? <SaveUnread cutShort={read.cutShort} at={read.at} /> : null}
     </>
   );
+}
+
+/** The last try at the save file, when it failed. Never throws: the frame must draw. */
+function unread(): { cutShort: boolean; at: number } | null {
+  try {
+    const read = latestRead();
+    return read && !read.ok ? { cutShort: read.cutShort === true, at: read.at ?? 0 } : null;
+  } catch {
+    return null;
+  }
 }

@@ -11,7 +11,6 @@ describe("the game's rules come first", () => {
   it("uses the game's numbers and says so", () => {
     const r = readRules({
       maxLevel: 50,
-      championCap: 3700,
       championPerConstellation: 1300,
       championSlots: [
         { disciplineId: 1, name: "Craft", slots: 4 },
@@ -25,7 +24,7 @@ describe("the game's rules come first", () => {
       dailyResetAt: 1_795_921_200,
       currencyCaps: { transmuteCrystals: 1000 },
     });
-    assert.equal(r.championCap, 3700);
+    assert.equal(r.championCap, 3900);
     assert.equal(r.championSlots.Warfare, 5);
     assert.equal(r.companionMaxLevel, 25);
     assert.equal(r.retraitCost, 40);
@@ -36,14 +35,52 @@ describe("the game's rules come first", () => {
   });
 
   it("falls back to the reference, field by field, and says that too", () => {
-    const r = readRules({ championCap: 3600, retraitCost: null });
+    const r = readRules({ championPerConstellation: 1200, retraitCost: null });
     assert.equal(r.source.championCap, "game");
+    assert.equal(r.championCap, 3600);
     assert.equal(r.retraitCost, REFERENCE_RULES.retraitCost);
     assert.equal(r.source.retraitCost, "reference");
     const none = readRules(null);
     assert.equal(none.maxLevel, REFERENCE_RULES.maxLevel);
     assert.equal(none.source.championSlots, "reference");
     assert.equal(none.dailyResetAt, null);
+  });
+});
+
+describe("answers the game gave that were not what they were taken for", () => {
+  // As two real saves carry them (two accounts, EU, API 101051, December 2026).
+  const saved = {
+    maxLevel: 50,
+    championCap: 160,
+    championPerConstellation: 1200,
+    companionMaxLevel: 1,
+    companionSlotsByLevel: [0],
+    dailyResetAt: 0,
+    weeklyResetAt: 1_797_303_600, // Tuesday 15 December 2026, 03:00 UTC
+  };
+
+  it("does not take the gear cap for the Champion cap", () => {
+    const r = readRules(saved);
+    assert.equal(r.championCap, 3600);
+    assert.equal(r.source.championCap, "game");
+    assert.equal(readRules({ championCap: 160 }).championCap, REFERENCE_RULES.championCap);
+    assert.equal(readRules({ championCap: 160 }).source.championCap, "reference");
+  });
+
+  it("does not take level 1 for the companion cap", () => {
+    const r = readRules(saved);
+    assert.equal(r.companionMaxLevel, REFERENCE_RULES.companionMaxLevel);
+    assert.equal(r.source.companionMaxLevel, "reference");
+    assert.deepEqual(r.companionSlotsByLevel, []);
+    assert.equal(readCompanion({ name: "Mirri Elendis", level: 7 }, r.companionMaxLevel).maxed, false);
+  });
+
+  it("lets the game's weekly reset confirm the megaserver's hour, and nothing else", () => {
+    assert.equal(readRules(saved).source.dailyResetAt, "reference");
+    assert.equal(readRules(saved, 3).source.dailyResetAt, "game");
+    assert.equal(readRules(saved, 10).source.dailyResetAt, "reference");
+    assert.equal(readRules(saved, 3).dailyResetAt, null);
+    assert.equal(readRules({ ...saved, weeklyResetAt: 0 }, 3).source.dailyResetAt, "reference");
   });
 });
 
