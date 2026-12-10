@@ -13,7 +13,7 @@
  */
 import { apiOf, fromGame, type CatalogDomain } from "../catalog/schema";
 import type { Character } from "../snapshot/schema";
-import { catalogId } from "./catalog-ids";
+import { catalogId, idFromName } from "./catalog-ids";
 import { findConstellation } from "./champion";
 
 export type HealthStatus = "ok" | "note" | "problem";
@@ -49,7 +49,25 @@ export interface HealthInput {
   items: { name: string; placed: boolean }[];
   /** The highest API version the addons Nirnside ships declare. */
   addonApiVersion: number | null;
+  /**
+   * How the last try at reading the save file went (snapshot/auto.ts).
+   * `cutShort`: the file stops before its end (snapshot/whole-file.ts).
+   */
+  latestRead?: { ok: boolean; cutShort?: boolean; error?: string | null } | null;
 }
+
+/** The game's caps and timers, in words (RuleKey in rules.ts). */
+const RULE_WORDS: Record<string, string> = {
+  maxLevel: "level cap",
+  championCap: "Champion cap",
+  championPerConstellation: "Champion points per constellation",
+  championSlots: "Champion bar slots",
+  maxAbilityRank: "ability ranks",
+  skyshardsPerPoint: "skyshards per skill point",
+  companionMaxLevel: "companion level cap",
+  retraitCost: "trait change cost",
+  dailyResetAt: "daily reset hour",
+};
 
 /**
  * The game has moved to a newer patch than the catalog was scanned on: the
@@ -82,6 +100,31 @@ export function checkHealth(input: HealthInput): HealthCheck[] {
   const out: HealthCheck[] = [];
   const { catalog } = input;
 
+  // 0. The save file on disk could be read. Until it can, everything below is about the save before it.
+  if (input.latestRead) {
+    const read = input.latestRead;
+    out.push(
+      read.ok
+        ? { id: "save-read", title: "Reading the save", status: "ok", detail: "The save file on disk was read whole." }
+        : read.cutShort
+          ? {
+              id: "save-read",
+              title: "Reading the save",
+              status: "problem",
+              detail:
+                "The save file on disk stops partway: the game was closed, or crashed, before it finished writing it. Nirnside still shows the save before it, so nothing done in game since then appears.",
+              fix: "Before logging in again, put back an earlier copy of NirnsideSnapshot.lua if you have one (a OneDrive folder keeps earlier versions of a file). The game cannot read a cut file either, so the addon would start from nothing and each character would need a login to be saved again. With no earlier copy, log in and /reloadui, and let the game finish.",
+            }
+          : {
+              id: "save-read",
+              title: "Reading the save",
+              status: "problem",
+              detail: `Nirnside could not read the save file on disk${read.error ? ` (${read.error})` : ""}. It still shows the save before it.`,
+              fix: "Log in and /reloadui to have the game write it again. If it stays unread, that is a fault in Nirnside to report.",
+            },
+    );
+  }
+
   // 1. Every catalog row under its one id.
   const offId = catalog.filter((r) => {
     const want = catalogId(r.domain, { id: r.id, name: r.entry.name, className: (r.entry.className as string | null) ?? null });
@@ -101,8 +144,12 @@ export function checkHealth(input: HealthInput): HealthCheck[] {
   );
 
   // 2. Nothing stored twice: one name per kind and place (an ability's line, a star's constellation, a Class Mastery tree's class).
+  // Only where the id is made from the name. What is filed under the game's own id (recipes, collectibles, houses) is one
+  // thing per id, and the game does give two different things one name: counting those was a mistake that no restart
+  // could clear (a real catalog, December 2026: 14 pairs, all of them two things).
   const seen = new Map<string, string[]>();
   for (const r of catalog) {
+    if (!idFromName(r.domain)) continue;
     const place =
       r.domain === "skill" ? String(r.entry.lineId ?? "") : r.domain === "skillline" ? String(r.entry.className ?? "") : "";
     const key = `${r.domain}|${fold(r.entry.name)}|${place}`;
@@ -232,17 +279,22 @@ export function checkHealth(input: HealthInput): HealthCheck[] {
 
   // 7b. The game's own caps, timers and costs.
   if (input.account?.rulesFromGame) {
-    const fallback = Object.entries(input.account.rulesFromGame)
-      .filter(([, source]) => source !== "game")
-      .map(([key]) => key);
+    const sources = Object.entries(input.account.rulesFromGame);
+    const fallback = sources.filter(([, source]) => source !== "game").map(([key]) => RULE_WORDS[key] ?? key);
+    // No rule from the game at all: the save predates them. Some: the game gave no answer for those, and no login changes that.
+    const none = fallback.length === sources.length;
     out.push(
       fallback.length
         ? {
             id: "game-rules",
             title: "Game rules",
             status: "note",
-            detail: `${plural(fallback.length, "cap or timer")} still use reference values until a save carries the game's own.`,
-            fix: "Log in once (or /reloadui) with Snapshot 0.9.47 or later.",
+            detail: none
+              ? "The latest save carries none of the game's own caps, timers and costs; reference values stand in."
+              : `The game gave no answer for ${plural(fallback.length, "cap or timer", "caps or timers")} at the latest save; the reference value stands in.`,
+            fix: none
+              ? "Log in once (or /reloadui) with Snapshot 0.9.47 or later."
+              : "Nothing to do. A later save that carries the game's own replaces it.",
             examples: examples(fallback),
           }
         : { id: "game-rules", title: "Game rules", status: "ok", detail: "Caps, timers and costs come from the game." },

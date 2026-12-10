@@ -579,7 +579,7 @@ rules"). Snapshot 0.9.47 and Catalog 0.2.10:
 | Value | Game call | Reference until then |
 | --- | --- | --- |
 | Level cap | `GetMaxLevel` | 50 |
-| Champion cap, per constellation | `GetChampionPointsPlayerProgressionCap`, `GetMaxSpendableChampionPointsInAttribute` | `CP_CAP`, `CP_PER_CONSTELLATION` |
+| Champion cap, per constellation | `GetMaxSpendableChampionPointsInAttribute` for one constellation; the cap is that for each of the three. Not `GetChampionPointsPlayerProgressionCap`: it answers 160, the rank the game's level filters stop at (two real saves, December 2026), and Snapshot stopped saving it in 0.9.66 | `CP_CAP`, `CP_PER_CONSTELLATION` |
 | Champion bar slots | `GetRequiredChampionDisciplineIdForSlot` over the champion bar | `SLOTS_PER_CONSTELLATION` |
 | Spent and unspent per constellation | `GetNumSpentChampionPoints`, `GetNumUnspentChampionPoints` | the stars' points added up |
 | Ability ranks | `MAX_RANKS_PER_ABILITY` | `MAX_ABILITY_RANK` |
@@ -588,10 +588,10 @@ rules"). Snapshot 0.9.47 and Catalog 0.2.10:
 | Experience inside a skill line's rank | `GetSkillLineXPInfo(skillType, lineIndex)` returns `lastRankXP, nextRankXP, currentXP`; the skills window's bar is `currentXP - lastRankXP` of `nextRankXP - lastRankXP`, and the line is maxed when `nextRankXP` is 0 or equals `lastRankXP` (esoui/esoui 12.1.7: `playerskillsdata.lua` RefreshDynamicData, `skillscomponents_shared.lua` ZO_SkillInfoXPBar_SetValue). Saved as `xp: { into, of }` per line, absent at the last rank (Snapshot 0.9.63). Not yet seen in a real save | `rankFraction` in `progress/gains.ts` |
 | Skill line caps | `GetSkillLineRankXPExtents` (Snapshot per character, Catalog per line): it answers for every rank that has a next one and returns nil at the last, so the last rank is one past the highest answered. Saved as `lastRank` (Snapshot 0.9.50, Catalog 0.2.13). Older saves' `maxRank` / `gameMaxRank` are one short; `reportedLastRank` reads both | `skill-caps.ts` seed |
 | Skyshards per point | `NUM_PARTIAL_SKILL_POINTS_FOR_FULL` | `SKYSHARDS_PER_POINT` |
-| Companion level cap | `GetNumExperiencePointsInCompanionLevel` | `COMPANION_MAX_LEVEL` |
+| Companion level cap | `GetNumExperiencePointsInCompanionLevel`, which the game's companion window asks for the companion that is out. At two real saves it answered nothing, and "level 1" was saved; a cap below 2 is read as no answer, and Snapshot 0.9.66 leaves it out and keeps a cap it read before. Not known: when the game does answer | `COMPANION_MAX_LEVEL` |
 | Trait change cost | `GetItemRetraitCost` | `TRAIT_CHANGE_CRYSTALS` |
 | Reconstruction cost, per set | `GetItemReconstructionCurrencyOptionCost` | the 75 to 25 curve |
-| Daily and weekly reset | `GetTimedActivityTypeResetTimeS` | EU 03:00, NA 10:00 UTC |
+| Daily and weekly reset | `GetTimedActivityTypeResetTimeS`. On API 101051 the daily kind answers 0 (two real saves) and the weekly kind a Tuesday at 03:00 UTC on EU. The reset hour stays the megaserver's reference hour; the weekly reset confirms it where both fall on one hour (`readRules`), and never moves it | EU 03:00, NA 10:00 UTC |
 | Currency caps | `GetMaxPossibleCurrency` | none shown |
 
 Also saved, not yet used: the rapport range (`GetMinimumRapport`,

@@ -73,6 +73,50 @@ describe("health check", () => {
     assert.equal(s["champion-stars"], "problem");
   });
 
+  it("does not call two things one because the game gave them one name", () => {
+    // From a real catalog (December 2026): each pair is two things, each under the game's own id.
+    const checks = checkHealth(
+      input({
+        catalog: [
+          ...clean,
+          row("recipe", "recipe-57151", { name: "Sweetroll", kind: "provisioning" }),
+          row("recipe", "recipe-118355", { name: "Sweetroll", kind: "furnishing" }),
+          row("collectible", "collectible-38", { name: "Blacksmith", kind: "Costume" }),
+          row("collectible", "collectible-14019", { name: "Blacksmith", kind: "Personality" }),
+          row("collectible", "collectible-1457", { name: "Frostbane Wolf", kind: "Mount" }),
+          row("collectible", "collectible-4747", { name: "Frostbane Wolf", kind: "Non-Combat Pet" }),
+        ],
+      }),
+    );
+    assert.equal(status(checks)["catalog-duplicates"], "ok");
+    assert.equal(status(checks)["catalog-ids"], "ok");
+  });
+
+  it("says when the save file on disk could not be read, and why", () => {
+    assert.equal(checkHealth(input()).some((c) => c.id === "save-read"), false);
+    assert.equal(status(checkHealth(input({ latestRead: { ok: true } })))["save-read"], "ok");
+    const cut = checkHealth(input({ latestRead: { ok: false, cutShort: true, error: "Unterminated table" } }))[0];
+    assert.equal(cut.id, "save-read");
+    assert.equal(cut.status, "problem");
+    assert.match(cut.detail, /stops partway/);
+    assert.match(cut.fix ?? "", /earlier copy/);
+    const other = checkHealth(input({ latestRead: { ok: false, error: "Unexpected character" } }))[0];
+    assert.equal(other.status, "problem");
+    assert.match(other.detail, /Unexpected character/);
+  });
+
+  it("asks for a login only when a login can bring the game's rules", () => {
+    const rules = (sources: Record<string, string>) =>
+      checkHealth(input({ account: { apiVersion: 101051, lastSnapshot: 1_000_000 - 3600, rulesFromGame: sources } })).find((c) => c.id === "game-rules")!;
+    assert.equal(rules({ maxLevel: "game", dailyResetAt: "game" }).status, "ok");
+    const some = rules({ maxLevel: "game", companionMaxLevel: "reference" });
+    assert.equal(some.status, "note");
+    assert.deepEqual(some.examples, ["companion level cap"]);
+    assert.match(some.fix ?? "", /Nothing to do/);
+    const none = rules({ maxLevel: "reference", companionMaxLevel: "reference" });
+    assert.match(none.fix ?? "", /Snapshot 0\.9\.47/);
+  });
+
   it("notes what is merely out of date", () => {
     const s = status(
       checkHealth(

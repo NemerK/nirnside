@@ -114,6 +114,8 @@ export function importCatalogBundle(
   healCatalog(db);
 
   if (opts.touchMeta === false) return counts;
+  // A scan file with nothing in it (the Catalog addon's file before any /nirncatalog) says nothing about the catalog.
+  if (rows.length === 0) return counts;
   // Record the highest-precedence source present, for UI honesty.
   const prev = getCatalogMeta() ?? { source: "reference", patch: "" };
   // The label describes the best source present: a seed loaded after a scan doesn't relabel the scan's patch.

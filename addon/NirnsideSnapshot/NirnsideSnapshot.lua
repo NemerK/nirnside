@@ -4122,14 +4122,17 @@ end
 -- The game's own numbers for its caps, timers and costs, read where the
 -- game's UI reads them (ESOUI API 101051, esoui/esoui 12.1.7). The app keeps
 -- reference values only for a save that predates these.
-local function gatherRules()
+local function gatherRules(before)
   local r = {}
+  before = type(before) == "table" and before or {}
   local function num(fn)
     local v = safe(fn, nil)
     return type(v) == "number" and v or nil
   end
   r.maxLevel = num(function() return GetMaxLevel() end)
-  r.championCap = num(function() return GetChampionPointsPlayerProgressionCap() end)
+  -- What can be earned is this cap for each constellation. (Up to 0.9.65
+  -- GetChampionPointsPlayerProgressionCap was saved as the Champion cap; it
+  -- is the rank the game's level filters stop at, 160, and is not read now.)
   r.championPerConstellation = num(function() return GetMaxSpendableChampionPointsInAttribute() end)
   r.maxAbilityRank = type(MAX_RANKS_PER_ABILITY) == "number" and MAX_RANKS_PER_ABILITY or nil
   r.skyshardsPerPoint = type(NUM_PARTIAL_SKILL_POINTS_FOR_FULL) == "number" and NUM_PARTIAL_SKILL_POINTS_FOR_FULL or nil
@@ -4171,6 +4174,10 @@ local function gatherRules()
       if not xp or xp == 0 then break end
       maxLevel = level
     end
+    -- The game answers for the companion that is out, and at some saves
+    -- for none (two real saves read "level 1"). No answer is left out, and
+    -- a cap read at an earlier save is kept.
+    if maxLevel < 2 then return end
     r.companionMaxLevel = maxLevel
     if GetCompanionNumSlotsUnlockedForLevel then
       local slots = {}
@@ -4180,6 +4187,10 @@ local function gatherRules()
       r.companionSlotsByLevel = slots
     end
   end)
+  if not r.companionMaxLevel and type(before.companionMaxLevel) == "number" and before.companionMaxLevel > 1 then
+    r.companionMaxLevel = before.companionMaxLevel
+    r.companionSlotsByLevel = before.companionSlotsByLevel
+  end
 
   -- Trait change at the transmute station (zo_retraitstation_retrait_base.lua).
   safe(function()
@@ -4190,8 +4201,14 @@ local function gatherRules()
   -- When the daily and weekly activities reset, as Endeavors count down to
   -- (timedactivities_manager.lua): absolute unix seconds.
   safe(function()
-    if TIMED_ACTIVITY_TYPE_DAILY then r.dailyResetAt = num(function() return GetTimedActivityTypeResetTimeS(TIMED_ACTIVITY_TYPE_DAILY) end) end
-    if TIMED_ACTIVITY_TYPE_WEEKLY then r.weeklyResetAt = num(function() return GetTimedActivityTypeResetTimeS(TIMED_ACTIVITY_TYPE_WEEKLY) end) end
+    -- A kind the game has no reset for answers 0 (the daily kind, on API
+    -- 101051), which is left out.
+    local function resetAt(kind)
+      local at = num(function() return GetTimedActivityTypeResetTimeS(kind) end)
+      return at and at > 0 and at or nil
+    end
+    if TIMED_ACTIVITY_TYPE_DAILY then r.dailyResetAt = resetAt(TIMED_ACTIVITY_TYPE_DAILY) end
+    if TIMED_ACTIVITY_TYPE_WEEKLY then r.weeklyResetAt = resetAt(TIMED_ACTIVITY_TYPE_WEEKLY) end
   end)
 
   -- How much of each currency can be held where the game keeps it.
@@ -4944,7 +4961,7 @@ local function takeSnapshot(reason)
   sv.lastSnapshot = GetTimeStamp()
   sv.currencies  = gatherCurrencies()
   -- After the wallet: the currency caps use the types it found.
-  sv.rules = safe(function() return gatherRules() end, sv.rules)
+  sv.rules = safe(function() return gatherRules(sv.rules) end, sv.rules)
   sv.guilds      = gatherGuilds()
 
   -- Account-wide bags + this character's bags in one pass.

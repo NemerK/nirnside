@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { watch, type FSWatcher } from "chokidar";
 import { loadSnapshotFromFile } from "./load";
+import { endsWhole, TAIL_BYTES } from "./whole-file";
 import {
   locateSnapshot,
   candidatePaths,
@@ -40,6 +41,25 @@ export interface DataSourceStatus {
   at: number; // last import time (ms)
   ok: boolean;
   error?: string;
+  /** The file stops before its end: the game did not finish writing it (whole-file.ts). */
+  cutShort?: boolean;
+}
+
+/** Whether the file at `path` stops before its end. False when it cannot be looked at. */
+function isCutShort(path: string): boolean {
+  let fd: number | null = null;
+  try {
+    fd = openSync(path, "r");
+    const size = fstatSync(fd).size;
+    const length = Math.min(size, TAIL_BYTES);
+    const tail = Buffer.alloc(length);
+    readSync(fd, tail, 0, length, size - length);
+    return !endsWhole(tail.toString("utf8"));
+  } catch {
+    return false;
+  } finally {
+    if (fd != null) closeSync(fd);
+  }
 }
 
 let started = false;
@@ -153,9 +173,10 @@ function doImport(src: SnapshotSource, reason: string) {
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    setMeta("dataSource", { kind: src.kind, path: src.path, label: src.label, at: Date.now(), ok: false, error: message });
+    const cutShort = isCutShort(src.path);
+    setMeta("dataSource", { kind: src.kind, path: src.path, label: src.label, at: Date.now(), ok: false, error: message, cutShort });
     bumpLive(`import-failed:${reason}`);
-    console.error(`[nirnside] import failed for ${src.path}: ${message}`);
+    console.error(`[nirnside] import failed for ${src.path}: ${message}${cutShort ? " (the file stops partway: the game did not finish writing it)" : ""}`);
   }
 }
 
