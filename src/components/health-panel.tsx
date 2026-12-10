@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import type { HealthCheck } from "@/lib/game/health";
+import { RestoreSave } from "./restore-save";
 
 /**
  * Nirnside's own health check, at the top of Setup. Problems and notes are
@@ -43,6 +44,7 @@ export function HealthPanel({ checks }: { checks: HealthCheck[] }) {
                   </p>
                 ) : null}
                 {c.fix ? <p className="mt-1 text-[13px] text-fg">{c.fix}</p> : null}
+                {c.action ? <RestoreSave which={c.action === "restore-latest" ? "latest" : "fuller"} /> : null}
               </div>
             </li>
           ))}
