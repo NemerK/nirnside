@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseLua, type LuaValue } from "./lua-parser";
 import { AccountSnapshot } from "./schema";
+import { expandSharedBooks } from "./shared-books";
 
 /**
  * ESO's ZO_SavedVars account-wide layout wraps our payload:
@@ -63,6 +64,9 @@ export function loadSnapshotFromLua(src: string): AccountSnapshot {
 
   const payload = accountNode["$AccountWide"] ?? accountNode;
   if (!isObject(payload)) throw new Error("$AccountWide payload not found");
+
+  // Snapshot 0.9.67+ keeps the recipe and motif books once for the account; give each character its lists back.
+  expandSharedBooks(payload);
 
   // Every field in AccountSnapshot degrades to a safe default (scalars via
   // .catch, lists via lenientArray), so a single odd value never blanks the

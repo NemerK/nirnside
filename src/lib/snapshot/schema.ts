@@ -854,9 +854,18 @@ export const Character = z.object({
   scribingScripts: z.array(z.string()).default([]),
   /** Full smithing research grid (324 traits). Old `{craft,trait,remaining}[]` stubs are dropped. */
   research: z.preprocess(coerceResearch, CharacterResearch).catch({ crafts: [] }),
-  /** Lore Library → Crafting Motifs, this character. Not outfit styles. */
+  /**
+   * Lore Library → Crafting Motifs, this character. Not outfit styles.
+   * Snapshot 0.9.67+ saves the styles once for the account and, here, only
+   * the styles listed and the chapters read; shared-books.ts builds this
+   * list from them before the save reaches the schema.
+   */
   motifs: lenientArray(MotifStyle).default([]),
-  /** Provisioning recipes + furnishing plans this character knows or is missing. */
+  /**
+   * Provisioning recipes + furnishing plans this character knows or is
+   * missing. Snapshot 0.9.67+ saves the recipe book once for the account
+   * and, here, only the recipes known (shared-books.ts, as for motifs).
+   */
   recipeLists: lenientArray(RecipeList).default([]),
   /**
    * The character's level in each craft's level passive (Metalworking,

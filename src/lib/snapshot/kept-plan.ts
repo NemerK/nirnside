@@ -32,6 +32,8 @@ export interface KeptSave extends AccountKey {
   keptAt: number;
   /** Ids of the characters it holds a reading for. */
   described: string[];
+  /** Whether the save carries the account's recipe and motif books (Snapshot 0.9.67+). */
+  books?: boolean;
 }
 
 export interface KeptSaves {

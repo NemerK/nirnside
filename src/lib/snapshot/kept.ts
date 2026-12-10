@@ -23,6 +23,14 @@ import { isIncomingPath } from "./locate";
 const KEY = "keptSaves";
 const LATEST = "latest.lua.gz";
 const FULLER = "fuller.lua.gz";
+/**
+ * The last save from before Snapshot 0.9.67 gave up each character's own
+ * recipe and motif lists for the account's books (shared-books.ts). It is
+ * set aside once, when the first save with the books is read, and left
+ * there: the way back if that change ever proves to have lost something.
+ */
+const BEFORE_BOOKS = "before-books.lua.gz";
+const BOOKS_MARK = Buffer.from('["recipeBook"] =');
 /** How many replaced files are kept. */
 const REPLACED_KEPT = 3;
 
@@ -70,11 +78,24 @@ function hashing(hash: ReturnType<typeof createHash>): Transform {
   });
 }
 
-/** Packs `from` into `to`; resolves to the sha256 of what was read. */
-async function pack(from: string, to: string): Promise<string> {
+/** Packs `from` into `to`; resolves to the sha256 of what was read, and whether it carries the account's books. */
+async function pack(from: string, to: string): Promise<{ hash: string; books: boolean }> {
   const hash = createHash("sha256");
-  await pipeline(createReadStream(from), hashing(hash), createGzip({ level: 4 }), createWriteStream(to));
-  return hash.digest("hex");
+  let books = false;
+  let tail = Buffer.alloc(0);
+  const look = new Transform({
+    transform(chunk: Buffer, _enc, done) {
+      if (!books) {
+        // The mark may lie across two chunks.
+        const seen = Buffer.concat([tail, chunk]);
+        books = seen.includes(BOOKS_MARK);
+        tail = seen.subarray(Math.max(0, seen.length - BOOKS_MARK.length));
+      }
+      done(null, chunk);
+    },
+  });
+  await pipeline(createReadStream(from), hashing(hash), look, createGzip({ level: 4 }), createWriteStream(to));
+  return { hash: hash.digest("hex"), books };
 }
 
 /** Unpacks `from` into `to`; resolves to the sha256 of what was written. */
@@ -123,15 +144,20 @@ export function keepSave(path: string, snap: AccountSnapshot, hash: string): Pro
 
       const tmp = at(`${LATEST}.tmp`);
       const packed = await pack(path, tmp);
-      if (packed !== hash) {
+      if (packed.hash !== hash) {
         // The game wrote the file again meanwhile; that save is kept when it is read.
         quiet(() => unlinkSync(tmp));
         return changed;
+      }
+      const outgoing = keptSaves().latest;
+      if (packed.books && outgoing && !outgoing.books && !existsSync(at(BEFORE_BOOKS))) {
+        renameSync(at(outgoing.file), at(BEFORE_BOOKS));
       }
       renameSync(tmp, at(LATEST));
       const latest: KeptSave = {
         file: LATEST,
         hash,
+        books: packed.books,
         bytes: statSync(path).size,
         lastSnapshot: snap.lastSnapshot ?? null,
         keptAt: Date.now(),
