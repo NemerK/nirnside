@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptView } from "@/components/keep-view";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -20,6 +21,7 @@ export function CharacterTabs({ id }: { id: string }) {
   const step = (by: number) => (members.length > 1 && index >= 0 ? members[(index + by + members.length) % members.length] : null);
   const prev = step(-1);
   const next = step(1);
+  const view = useKeptView();
   const stepLink = "inline-flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-surface-2 hover:text-fg";
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 border-b border-border-strong">
@@ -40,11 +42,11 @@ export function CharacterTabs({ id }: { id: string }) {
       </nav>
       {prev && next ? (
         <p className="flex items-center gap-2 pb-1.5 text-[13.5px] text-fg-subtle">
-          <Link href={`/lorebook/c/${encodeURIComponent(prev.id)}${rest}`} className={stepLink} title="Previous character ( [ )">
+          <Link href={`/lorebook/c/${encodeURIComponent(prev.id)}${rest}${view}`} className={stepLink} title="Previous character ( [ )">
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
             {prev.name}
           </Link>
-          <Link href={`/lorebook/c/${encodeURIComponent(next.id)}${rest}`} className={stepLink} title="Next character ( ] )">
+          <Link href={`/lorebook/c/${encodeURIComponent(next.id)}${rest}${view}`} className={stepLink} title="Next character ( ] )">
             {next.name}
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
           </Link>

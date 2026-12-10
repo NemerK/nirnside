@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptView } from "@/components/keep-view";
 import { useCrosshair } from "@/components/crosshair";
 import { AreaScene } from "@/components/art/area-scene";
 import Link from "next/link";
@@ -107,7 +108,10 @@ export function LorebookShell({
   // On a character's pages: who it is, and which of their pages.
   const onCharacter = pathname.match(/^\/lorebook\/c\/([^/]+)(\/.*)?$/);
   const currentId = onCharacter ? decodeURIComponent(onCharacter[1]) : null;
-  const rest = onCharacter?.[2] ?? "";
+  const kept = useKeptView();
+  // The page within the character, then the view picked on it: both follow a switch.
+  const page = onCharacter?.[2] ?? "";
+  const rest = onCharacter ? `${page}${kept}` : "";
   const index = currentId ? members.findIndex((m) => m.id === currentId) : -1;
 
   // [ and ] step through the company, keeping the page.
@@ -138,7 +142,7 @@ export function LorebookShell({
   if (onCharacter) {
     crumbs.push({ label: "Roster", href: "/lorebook/characters" });
     const who = members[index];
-    const section = rest.replace(/^\//, "").split("/")[0] ?? "";
+    const section = page.replace(/^\//, "").split("/")[0] ?? "";
     const label = CHARACTER_SECTIONS.find((s) => s.id === section && s.id !== "")?.label;
     crumbs.push({ label: who?.name ?? "Character", href: label ? `/lorebook/c/${encodeURIComponent(currentId ?? "")}` : undefined });
     if (label) crumbs.push({ label });

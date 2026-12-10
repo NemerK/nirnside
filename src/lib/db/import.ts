@@ -11,6 +11,7 @@ import {
 import { stripVengeanceFromCharacter } from "../game/vengeance";
 import { rankGains } from "../progress/gains";
 import { previousLineRanks, recordRankGains } from "./gains";
+import { sameAccount } from "../snapshot/same-account";
 import { fileItem, itemsFromSnapshot } from "../game/item-index";
 import { syncItems } from "./game-items";
 import { fillRecipeIngredients, importCatalogBundle } from "../catalog/import";
@@ -23,7 +24,9 @@ import { blessingsFromCharacters, recipeIngredientsFromCharacters } from "../gam
  *
  * Exception: completed achievement ids never shrink. Maelstrom Arena clears are
  * still character-bound in live ESO — if any toon has earned one, it stays
- * checked for the whole account.
+ * checked for the whole account. "The account" is the one the database
+ * holds: a save from another account forgets what was kept
+ * (snapshot/same-account.ts).
  */
 export function importSnapshot(
   scanned: AccountSnapshot,
@@ -31,21 +34,26 @@ export function importSnapshot(
   // A character deleted in game leaves Nirnside with its bags and its settings.
   const { snap, deleted } = withoutDeletedCharacters(scanned);
   const db = getDb();
-  const persisted = (db.prepare("SELECT id FROM completed_achievements").all() as { id: number }[]).map(
-    (r) => r.id,
-  );
+  // What is kept across imports belongs to one account. A save from another
+  // account (another @name, or the same name on the other megaserver) starts
+  // from nothing, or its board would show the first account's achievements.
+  const held = getMeta<{ displayName?: string; region?: string; completedAchievementIds?: number[] }>("account");
+  const kept = sameAccount(held, snap);
+  const persisted = kept
+    ? (db.prepare("SELECT id FROM completed_achievements").all() as { id: number }[]).map((r) => r.id)
+    : [];
   let fromCharsTable: number[] = [];
   try {
-    fromCharsTable = (
-      db.prepare("SELECT DISTINCT id FROM character_completed_achievements").all() as { id: number }[]
-    ).map((r) => r.id);
+    fromCharsTable = kept
+      ? (db.prepare("SELECT DISTINCT id FROM character_completed_achievements").all() as { id: number }[]).map((r) => r.id)
+      : [];
   } catch {
     fromCharsTable = [];
   }
-  const previouslyCompletedRecords = (
-    db.prepare("SELECT id FROM achievements WHERE completed = 1").all() as { id: number }[]
-  ).map((r) => r.id);
-  const previousMeta = getMeta<{ completedAchievementIds?: number[] }>("account")?.completedAchievementIds;
+  const previouslyCompletedRecords = kept
+    ? (db.prepare("SELECT id FROM achievements WHERE completed = 1").all() as { id: number }[]).map((r) => r.id)
+    : [];
+  const previousMeta = kept ? held?.completedAchievementIds : undefined;
   const fromSnap = collectCompletedAchievementIdsFromSnapshot(snap);
   const completedAchievementIds = unionCompletedAchievementIds(
     unionCompletedAchievementIds(unionCompletedAchievementIds(persisted, fromCharsTable), previouslyCompletedRecords),
@@ -54,6 +62,7 @@ export function importSnapshot(
   const completedSet = new Set(completedAchievementIds);
 
   const tx = db.transaction(() => {
+    if (!kept) db.exec("DELETE FROM completed_achievements; DELETE FROM character_completed_achievements; DELETE FROM rank_gains;");
     const insCharDone = db.prepare(
       "INSERT OR IGNORE INTO character_completed_achievements (characterId, id) VALUES (?, ?)",
     );
@@ -62,11 +71,12 @@ export function importSnapshot(
     }
 
     // Which ranks rose since the save before this one, read before it is replaced.
-    const before = previousLineRanks();
+    const before = kept ? previousLineRanks() : [];
 
     // Note: only clear account-scoped rows. The catalog table and its meta
     // (source/patch) are a separate, shared dataset and must survive re-imports.
-    // completed_achievements and character_completed_achievements are never deleted.
+    // completed_achievements and character_completed_achievements are never
+    // deleted for the account they were learned on (see `sameAccount` above).
     db.exec("DELETE FROM characters; DELETE FROM items; DELETE FROM stickerbook; DELETE FROM achievements;");
     db.prepare("DELETE FROM meta WHERE key = 'account'").run();
 
