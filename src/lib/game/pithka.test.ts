@@ -6,6 +6,7 @@ import { loadSnapshotFromFile, loadSnapshotFromLua } from "../snapshot/load";
 import {
   PITHKA_ARENAS,
   allPithkaAchievementIds,
+  characterBound,
   coerceCompletedAchievementIds,
   collectCompletedAchievementIdsFromSnapshot,
   unionCompletedAchievementIds,
@@ -124,5 +125,33 @@ describe("addon tracked ids", () => {
     assert.match(lua, /pairs\(sv\.characterCompletedIds\)/);
     assert.match(lua, /collectIdsFromTable\(sv\.characterCompletedIds\[charId\]/);
     assert.match(lua, /Never shrink this toon's list/);
+  });
+});
+
+describe("characterBound", () => {
+  // As two real saves have Maelstrom Arena: the clears are each character's
+  // own, the Perfect Run is the account's.
+  const records = [
+    { id: 1304, persistence: "character" as const },
+    { id: 1305, persistence: "character" as const },
+    { id: 1330, persistence: "account" as const },
+    { id: 1140 },
+  ];
+  const characters = [
+    { name: "Katharteras", ids: new Set([1304, 1305, 1140]) },
+    { name: "Elondiris", ids: new Set([1140]) },
+    { name: "Alyssea", ids: new Set([1304]) },
+  ];
+
+  it("names who has an achievement the game keeps for each character", () => {
+    const bound = characterBound(records, characters);
+    assert.deepEqual(bound.map((b) => b.id), [1304, 1305], "only what the game calls a character's own");
+    assert.deepEqual(bound[0], { id: 1304, who: ["Katharteras", "Alyssea"], of: 3 });
+    assert.deepEqual(bound[1], { id: 1305, who: ["Katharteras"], of: 3 });
+  });
+
+  it("guesses nothing where no save says whose an achievement is", () => {
+    assert.deepEqual(characterBound([{ id: 1304 }, { id: 1305 }], characters), []);
+    assert.deepEqual(characterBound([{ id: 1305, persistence: "character" }], []), [{ id: 1305, who: [], of: 0 }]);
   });
 });

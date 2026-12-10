@@ -4,10 +4,7 @@ import { accountWallet, withoutDeletedCharacters } from "../snapshot/roster";
 import { withCarriedTotals } from "../game/currencies";
 import { collectedPieceKeys } from "../stickerbook/seen";
 import { seedStickerbookSeenIfNeeded } from "../stickerbook/seen-store";
-import {
-  collectCompletedAchievementIdsFromSnapshot,
-  unionCompletedAchievementIds,
-} from "../game/pithka";
+import { collectCompletedAchievementIdsFromSnapshot } from "../game/pithka";
 import { stripVengeanceFromCharacter } from "../game/vengeance";
 import { rankGains } from "../progress/gains";
 import { previousLineRanks, recordRankGains } from "./gains";
@@ -22,11 +19,10 @@ import { blessingsFromCharacters, recipeIngredientsFromCharacters } from "../gam
  * holds one account's data, a full replace inside a transaction is the simplest
  * correct strategy: no partial/stale rows can survive.
  *
- * Exception: completed achievement ids never shrink. Maelstrom Arena clears are
- * still character-bound in live ESO — if any toon has earned one, it stays
- * checked for the whole account. "The account" is the one the database
- * holds: a save from another account forgets what was kept
- * (snapshot/same-account.ts).
+ * Completed achievements are rewritten too, from the save's own lists: the
+ * account's and each character's, which the addon keeps and adds to in
+ * SavedVariables. The one thing kept across imports is the level-ups
+ * (`rank_gains`), and only for the same account (snapshot/same-account.ts).
  */
 export function importSnapshot(
   scanned: AccountSnapshot,
@@ -34,35 +30,24 @@ export function importSnapshot(
   // A character deleted in game leaves Nirnside with its bags and its settings.
   const { snap, deleted } = withoutDeletedCharacters(scanned);
   const db = getDb();
-  // What is kept across imports belongs to one account. A save from another
-  // account (another @name, or the same name on the other megaserver) starts
-  // from nothing, or its board would show the first account's achievements.
-  const held = getMeta<{ displayName?: string; region?: string; completedAchievementIds?: number[] }>("account");
+  // The level-ups kept across imports belong to one account. A save from
+  // another account (another @name, or the same name on the other megaserver)
+  // starts them from nothing.
+  const held = getMeta<{ displayName?: string; region?: string }>("account");
   const kept = sameAccount(held, snap);
-  const persisted = kept
-    ? (db.prepare("SELECT id FROM completed_achievements").all() as { id: number }[]).map((r) => r.id)
-    : [];
-  let fromCharsTable: number[] = [];
-  try {
-    fromCharsTable = kept
-      ? (db.prepare("SELECT DISTINCT id FROM character_completed_achievements").all() as { id: number }[]).map((r) => r.id)
-      : [];
-  } catch {
-    fromCharsTable = [];
-  }
-  const previouslyCompletedRecords = kept
-    ? (db.prepare("SELECT id FROM achievements WHERE completed = 1").all() as { id: number }[]).map((r) => r.id)
-    : [];
-  const previousMeta = kept ? held?.completedAchievementIds : undefined;
-  const fromSnap = collectCompletedAchievementIdsFromSnapshot(snap);
-  const completedAchievementIds = unionCompletedAchievementIds(
-    unionCompletedAchievementIds(unionCompletedAchievementIds(persisted, fromCharsTable), previouslyCompletedRecords),
-    unionCompletedAchievementIds(previousMeta, fromSnap),
-  );
+  // Completed achievements are what the save says, and nothing else. The
+  // addon keeps each character's own list in SavedVariables (an achievement
+  // that is each character's own, such as a Maelstrom Arena clear, is only
+  // reported while that character is logged in), so the save already holds
+  // everything any character has earned. Nirnside used to add its own memory
+  // on top, which a wrong entry could never leave.
+  const completedAchievementIds = collectCompletedAchievementIdsFromSnapshot(snap);
   const completedSet = new Set(completedAchievementIds);
 
   const tx = db.transaction(() => {
-    if (!kept) db.exec("DELETE FROM completed_achievements; DELETE FROM character_completed_achievements; DELETE FROM rank_gains;");
+    // Rewritten from the save, like the rest of the account.
+    db.exec("DELETE FROM completed_achievements; DELETE FROM character_completed_achievements;");
+    if (!kept) db.exec("DELETE FROM rank_gains;");
     const insCharDone = db.prepare(
       "INSERT OR IGNORE INTO character_completed_achievements (characterId, id) VALUES (?, ?)",
     );
@@ -75,8 +60,7 @@ export function importSnapshot(
 
     // Note: only clear account-scoped rows. The catalog table and its meta
     // (source/patch) are a separate, shared dataset and must survive re-imports.
-    // completed_achievements and character_completed_achievements are never
-    // deleted for the account they were learned on (see `sameAccount` above).
+    // (completed_achievements and character_completed_achievements were cleared above.)
     db.exec("DELETE FROM characters; DELETE FROM items; DELETE FROM stickerbook; DELETE FROM achievements;");
     db.prepare("DELETE FROM meta WHERE key = 'account'").run();
 
@@ -219,8 +203,9 @@ export function importSnapshot(
     `);
     // Deduplicate by id (the game can surface the same achievement via multiple
     // category paths); last write wins, which is fine since they're identical.
-    // If this account has ever completed the id, keep it completed even when the
-    // current toon's journal reports false (Maelstrom Arena).
+    // A record is the logged-in character's reading. Where the achievement is
+    // each character's own, another character's list in the same save may hold
+    // it: then it is completed for the account's board (game/pithka.ts).
     for (const a of snap.achievementRecords) {
       const completed = a.completed || completedSet.has(a.id);
       insAch.run({

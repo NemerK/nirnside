@@ -4418,9 +4418,26 @@ local function recordAchievement(out, seen, id, category, content)
     return completed == true
   end, completed == true)
   if date == "" then date = nil end
+  -- GetAchievementRewardTitle returns hasRewardOfType, titleName (ESOUI API
+  -- documentation). Until 0.9.65 the first return was taken for the title, so
+  -- every title came out empty.
   local title = safe(function()
-    local t = GetAchievementRewardTitle and GetAchievementRewardTitle(id) or nil
-    if t and t ~= "" then return zo_strformat("<<1>>", t) end
+    if not GetAchievementRewardTitle then return nil end
+    local has, t = GetAchievementRewardTitle(id)
+    if type(has) == "string" then t = has end
+    if has and type(t) == "string" and t ~= "" then return zo_strformat("<<1>>", t) end
+    return nil
+  end, nil)
+  -- Whose the achievement is, in the game's own word: the account's (earned
+  -- once, true on every character) or each character's own (a Maelstrom Arena
+  -- clear). Nirnside must not guess this: it decides whether "done" means the
+  -- account or names characters. Absent when the client cannot say.
+  local persistence = safe(function()
+    if not GetAchievementPersistenceLevel then return nil end
+    local level = GetAchievementPersistenceLevel(id)
+    if level == nil then return nil end
+    if ACHIEVEMENT_PERSISTENCE_CHARACTER ~= nil and level == ACHIEVEMENT_PERSISTENCE_CHARACTER then return "character" end
+    if ACHIEVEMENT_PERSISTENCE_ACCOUNT ~= nil and level == ACHIEVEMENT_PERSISTENCE_ACCOUNT then return "account" end
     return nil
   end, nil)
   out[#out + 1] = {
@@ -4433,6 +4450,7 @@ local function recordAchievement(out, seen, id, category, content)
     content = content,
     title = title,
     date = date,
+    persistence = persistence,
   }
 end
 
@@ -4453,9 +4471,13 @@ end
 
 -- Pithka-tracked achievement ids (keep in sync with src/lib/game/pithka.ts).
 -- Querying these directly with IsAchievementComplete is how the in-game tracker
--- works. Maelstrom Arena clears (1305 / 1330) are still CHARACTER-BOUND: an alt
--- that has not run them reports false. We remember each toon's completions and
--- union them so one clear checks the whole account.
+-- works. Some achievements are each character's own: an alt that has not earned
+-- one reports false. In two real saves (December 2026) the Maelstrom Arena
+-- clears 1304 and 1305 are like that, and the Perfect Run 1330 is the
+-- account's (true on all twenty characters of one account, on none of the
+-- other's). Which is which is the game's to say: each record carries
+-- GetAchievementPersistenceLevel since 0.9.65. We remember each character's
+-- completions, so one that only they report is not lost when an alt logs in.
 local TRACKED_ACHIEVEMENT_IDS = {
   340, 342, 343, 421, 446, 448, 449, 451, 459, 461, 463, 464,
   465, 467, 545, 678, 679, 681, 876, 878, 880, 941, 942, 1084,
@@ -4493,11 +4515,11 @@ local TRACKED_ACHIEVEMENT_IDS = {
   4517
 }
 
--- Maelstrom Arena clears (vet Conqueror 1305, Perfect Run 1330, and the rest
--- of that tiny leftover set) are still CHARACTER-BOUND in live ESO.
--- IsAchievementComplete(1305) is false on a toon that has not run it, even if
--- another toon on the account has. We keep a per-character id list and union
--- them so the board cannot uncheck MSA vet when you log an alt.
+-- An achievement that is each character's own (the Maelstrom Arena clears
+-- 1304 and 1305; see the note above) is false on a character that has not
+-- earned it, even if another on the account has. We keep an id list for each
+-- character and union them, so the account's list still holds it when an alt
+-- logs in.
 local function collectIdsFromTable(t, done)
   if type(t) ~= "table" then return end
   for k, v in pairs(t) do

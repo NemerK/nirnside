@@ -5,7 +5,7 @@ import type { AccountSnapshot, AchievementRecord, Character, House, Item, Outfit
 import { annotateStickerbookSets, collectedPieceKeys, type StickerbookSetView } from "../stickerbook/seen";
 import { stickerbookSeenIds } from "../stickerbook/seen-store";
 import { archivedOwnerIds, archivedOwnerNames, liveCharacters } from "../snapshot/roster";
-import { unionCompletedAchievementIds } from "../game/pithka";
+import { characterBound, unionCompletedAchievementIds, type BoundAchievement } from "../game/pithka";
 import { isExcludedSkillLine, stripVengeanceFromCharacter } from "../game/vengeance";
 import type { AccountSetFacts } from "../catalog/set-brief";
 
@@ -38,9 +38,10 @@ export function getAccount(): AccountMeta | null {
 }
 
 /**
- * Account-wide set of completed achievement ids — the authoritative input for
- * the Pithka-style board. Never shrinks: Maelstrom Arena clears are still
- * per-character in the game, so we persist every id we have ever seen.
+ * Every achievement id the last save says is completed, by the account or
+ * by any character: the input for the Pithka-style board. Rewritten by each
+ * import (db/import.ts); who has one that is each character's own is
+ * `getCharacterBoundAchievements`.
  */
 export function getCompletedAchievementIds(): number[] {
   const db = getDb();
@@ -75,6 +76,28 @@ export function getAchievementRecords(): AchievementRecord[] {
     .prepare("SELECT json FROM achievements ORDER BY content ASC, points DESC, name ASC")
     .all() as { json: string }[];
   return rows.map((r) => JSON.parse(r.json) as AchievementRecord);
+}
+
+/**
+ * The achievements the game says are each character's own, and who has each
+ * (game/pithka.ts `characterBound`). Empty until a save says whose its
+ * achievements are (Snapshot 0.9.65).
+ */
+export function getCharacterBoundAchievements(): BoundAchievement[] {
+  const db = getDb();
+  const records = getAchievementRecords();
+  if (!records.some((r) => r.persistence === "character")) return [];
+  const own = new Map<string, Set<number>>();
+  for (const row of db.prepare("SELECT characterId, id FROM character_completed_achievements").all() as { characterId: string; id: number }[]) {
+    const set = own.get(row.characterId) ?? new Set<number>();
+    set.add(row.id);
+    own.set(row.characterId, set);
+  }
+  // Only a character with a save can say; one never logged in with the addon is not counted.
+  const saved = (db.prepare("SELECT id, name FROM characters WHERE lastSeen IS NOT NULL ORDER BY sortOrder ASC, name ASC").all() as { id: string; name: string }[]).map(
+    (c) => ({ name: c.name, ids: own.get(c.id) ?? new Set<number>() }),
+  );
+  return characterBound(records, saved);
 }
 
 export function hasAchievementRecords(): boolean {

@@ -21,7 +21,7 @@ import { OutfitBook } from "@/components/outfit-book";
 import { outfitBookData } from "@/lib/party/outfit-book";
 import {
   getAccount,
-  getCompletedAchievementIds,
+  getCharacterBoundAchievements, getCompletedAchievementIds,
   getDataSource,
   getItemFacets,
   getItems,
@@ -435,5 +435,5 @@ export const SECTION_TITLES: Record<Exclude<VaultSection, "">, { title: string; 
 
 
 export function AchievementsSection() {
-  return <AchievementsBoard completedIds={safe(() => getCompletedAchievementIds(), [])} />;
+  return <AchievementsBoard completedIds={safe(() => getCompletedAchievementIds(), [])} bound={safe(() => getCharacterBoundAchievements(), [])} />;
 }

@@ -1045,6 +1045,12 @@ export const AchievementRecord = z.object({
   title: z.string().nullable().default(null),
   /** Date earned as the game reports it (e.g. "2024-11-05"), or null. */
   date: z.string().nullable().default(null),
+  /**
+   * Whose the achievement is, as the game says (`GetAchievementPersistenceLevel`):
+   * the account's, or each character's own. Snapshot 0.9.65+; absent in an
+   * older save, where it is not known and must not be guessed.
+   */
+  persistence: z.enum(["account", "character"]).optional().catch(undefined),
 });
 export type AchievementRecord = z.infer<typeof AchievementRecord>;
 
