@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptView } from "@/components/keep-view";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -25,8 +26,9 @@ export function InkwashCharacterBar({ id }: { id: string }) {
   const step = (by: number) => (members.length > 1 && index >= 0 ? members[(index + by + members.length) % members.length] : null);
   const prev = step(-1);
   const next = step(1);
-  const prevHref = prev ? `/inkwash/c/${encodeURIComponent(prev.id)}${rest}` : null;
-  const nextHref = next ? `/inkwash/c/${encodeURIComponent(next.id)}${rest}` : null;
+  const view = useKeptView();
+  const prevHref = prev ? `/inkwash/c/${encodeURIComponent(prev.id)}${rest}${view}` : null;
+  const nextHref = next ? `/inkwash/c/${encodeURIComponent(next.id)}${rest}${view}` : null;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {

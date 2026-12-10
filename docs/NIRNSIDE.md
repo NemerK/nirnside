@@ -105,6 +105,15 @@ published file (`loadPublishedCatalog`), as source `published`:
   owner's, made with `npm run catalog:publish -- <NirnsideCatalog.lua>`,
   which leaves the scanner's account out and stops if it finds it inside.
 
+**What is kept belongs to one account.** Nirnside holds one account: its
+@name on one megaserver. A save from another account (another name, or the
+same name on the other megaserver) forgets what was learned about the
+first one's progress (`completed_achievements`,
+`character_completed_achievements`, `rank_gains`) before it is imported
+(`sameAccount` in `src/lib/snapshot/same-account.ts`); otherwise the new
+account's board would show the old one's achievements. The catalog and
+what the player set are not touched.
+
 Schema changes go in `src/lib/db/index.ts` (`migrate`). Write them as
 idempotent `CREATE … IF NOT EXISTS`, plus a guarded column or table
 migration, so an old database upgrades in place.
@@ -256,7 +265,11 @@ including a server. Database access lives in `src/lib/db/`.
   the module page all read; Atlas gets a page of its own under the
   overview's address, and `lib/party/links.ts` sends that address to the
   section. Inside such a page, a rail down the side navigates its parts
-  (the skill lines, the skill points ledger).
+  (the skill lines, the skill points ledger). A character's page keeps the
+  view picked on it in its address (which part, which filter, which
+  line), and **switching character keeps the page and that view**
+  (`useKeptView`, read by every look's character bar and by `[` and `]`);
+  changing section drops it.
 - **A yes or no is a tick box, after the name** (owner, December 2026).
   In a list of things that are done or not (a dungeon's quest, a skyshard,
   a daily), the name comes first and the box stands after it at the row's

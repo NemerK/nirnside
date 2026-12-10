@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptView } from "@/components/keep-view";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -11,7 +12,8 @@ import { usePartyMembers } from "./party-shell";
 
 /**
  * The top of every character page: who it is (with a switcher to anyone
- * else), and that character's sections. Switching keeps the section.
+ * else), and that character's sections. Switching keeps the section and the
+ * view picked inside it (`useKeptView`).
  */
 export function CharacterBar({ id }: { id: string }) {
   const members = usePartyMembers();
@@ -22,7 +24,8 @@ export function CharacterBar({ id }: { id: string }) {
   const section = rest.replace(/^\//, "").split("/")[0] ?? "";
   const index = members.findIndex((m) => m.id === id);
   const current = index >= 0 ? members[index] : null;
-  const hrefFor = (m: { id: string }) => `/party/c/${encodeURIComponent(m.id)}${rest}`;
+  const view = useKeptView();
+  const hrefFor = (m: { id: string }) => `/party/c/${encodeURIComponent(m.id)}${rest}${view}`;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -33,11 +36,11 @@ export function CharacterBar({ id }: { id: string }) {
       e.preventDefault();
       const by = e.key === "]" ? 1 : -1;
       const next = members[(Math.max(index, 0) + by + members.length) % members.length];
-      router.push(`/party/c/${encodeURIComponent(next.id)}${rest}`);
+      router.push(`/party/c/${encodeURIComponent(next.id)}${rest}${view}`);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [members, index, rest, router]);
+  }, [members, index, rest, view, router]);
 
   const step = (by: number) => members[(Math.max(index, 0) + by + members.length) % members.length];
   const color = classColor(current?.className ?? "") ?? "var(--accent)";

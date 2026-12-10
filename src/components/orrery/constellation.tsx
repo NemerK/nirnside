@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptView } from "@/components/keep-view";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -10,7 +11,8 @@ import { useOrreryMembers } from "./shell";
 
 /**
  * Every character as a star in a row, the current one lit; the character's
- * pages as pills beneath. Switching keeps the page. [ and ] step along.
+ * pages as pills beneath. Switching keeps the page and the view picked on
+ * it (`useKeptView`). [ and ] step along.
  */
 export function Constellation({ id }: { id: string }) {
   const members = useOrreryMembers();
@@ -20,6 +22,7 @@ export function Constellation({ id }: { id: string }) {
   const rest = pathname.startsWith(base) ? pathname.slice(base.length) : "";
   const section = rest.replace(/^\//, "").split("/")[0] ?? "";
   const index = members.findIndex((m) => m.id === id);
+  const view = useKeptView();
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -30,11 +33,11 @@ export function Constellation({ id }: { id: string }) {
       e.preventDefault();
       const by = e.key === "]" ? 1 : -1;
       const next = members[(Math.max(index, 0) + by + members.length) % members.length];
-      router.push(`/orrery/c/${encodeURIComponent(next.id)}${rest}`);
+      router.push(`/orrery/c/${encodeURIComponent(next.id)}${rest}${view}`);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [members, index, rest, router]);
+  }, [members, index, rest, view, router]);
 
   return (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -45,7 +48,7 @@ export function Constellation({ id }: { id: string }) {
           return (
             <Link
               key={m.id}
-              href={`/orrery/c/${encodeURIComponent(m.id)}${rest}`}
+              href={`/orrery/c/${encodeURIComponent(m.id)}${rest}${view}`}
               aria-current={on ? "page" : undefined}
               title={`${m.name}, ${m.className}`}
               className={`grid h-8 w-8 place-items-center rounded-full transition-transform ${on ? "scale-110" : "opacity-55 hover:opacity-100"}`}
