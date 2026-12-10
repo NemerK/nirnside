@@ -37,16 +37,18 @@ work and delete it here.
 
 ## Open questions
 
-- **"Known" scripts in the Library are the account's, not a character's.**
-  Scripts and grimoires are learned by each character (ESO forums, "Are
-  scribing items per character or across account?"; the owner's save agrees:
-  38 to 66 scripts a character, 67 between them). The Library's Scribing
-  page ticks a script when any character knows it (`knownScriptNames`), and
-  ticks a combination when its three scripts are each known by someone,
-  which can be three different characters. A tester read that as "it says
-  I have scripts I don't" (December 2026). To decide with the owner: read
-  the page for one chosen character, and say how many characters know each
-  script.
+- **Which scripts a grimoire accepts, and which combinations are valid.**
+  No scan carries it: the catalog addon lists the scripts but writes every
+  grimoire without its three lists, so the Library's Scribing page shows
+  the whole script book under each grimoire and its combinations table has
+  never had rows (the owner's scan and a tester's, December 2026). The
+  addon's walk already visits each grimoire's slots
+  (`GetScriptIdAtSlotIndexForCraftedAbility`), so the lists are there to
+  write. The table multiplies the three lists, which may overstate: the
+  API has `IsCraftedAbilityScriptCompatibleWithSelections`, so a script's
+  fit can depend on the other two. To do together: write the lists, ask
+  the game about each triple during the scan, and only then show the
+  table.
 - **The same @name on EU and NA.** Both megaservers write one
   SavedVariables file under one account name. The addon's kept lists
   (completed achievements) add up across both, and each login files the

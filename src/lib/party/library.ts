@@ -182,7 +182,7 @@ export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "house
   return {
     sets: tally(sets.filter((s) => s.state === "all").length, sets.length, "sets complete"),
     skills: tally(lines.filter((l) => l.state === "all").length, lines.length, "lines discovered"),
-    scribing: hasCharacters ? tally(scripts.filter((n) => knownScripts.has(n)).length, scripts.length, "scripts known") : null,
+    scribing: hasCharacters ? tally(scripts.filter((n) => knownScripts.has(n)).length, scripts.length, "scripts known by a character") : null,
     houses: houses ? tally(houses.owned, houses.total, "owned") : null,
     companions: tally(companions.filter((c) => c.owned).length, companions.length, "recruited"),
     collectibles: collection?.ownershipKnown ? tally(collection.owned, collection.total, "unlocked") : null,

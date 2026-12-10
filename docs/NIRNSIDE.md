@@ -186,6 +186,7 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Classes | `classes.ts` | Class lines, own, borrowed and swapped-out lines, subclassing rules, Class Mastery |
 | Champion Points | `champion.ts` | Constellations, cap, slots, unslotted slottables |
 | Weapons and armor lines | `weapon-lines.ts` | What each bar's weapons make, which abilities work there |
+| Scribing | `scribing.ts` | Who knows a script, who has a grimoire, and who can scribe a combination: each character judged by themselves |
 | Mundus, food | `mundus.ts`, `food.ts` | Blessings with the game's own text, buffs |
 | Collectibles | `collectibles.ts` | The Collections tree and what is unlocked; each collectible's source in the game's words, where the game gives one |
 | Companions, houses | `companions.ts`, `houses.ts` | Each companion: what the account shares, what is each character's own, its keepsake; every house with the game's source line, and which are owned |
@@ -297,7 +298,12 @@ including a server. Database access lives in `src/lib/db/`.
   and offers the same have and missing chips (`haveFilters`); the front
   page counts each part (`libraryTallies`). "Have" is always the game's
   answer (pieces in the set collection, a line a character discovered, a
-  script a character knows), never a guess.
+  script a character knows), never a guess. What each character has for
+  themselves is never shown as the account's: **scribing is each
+  character's own** (`game/scribing.ts`), so the Scribing page says how
+  many characters know a script and who, can be read for one picked
+  character, and counts a combination only for a character who has the
+  grimoire and all of its scripts.
 - **Collections is the account; the Library is the game.** Collections
   shows the player's own Collections window as the game does: the set
   collection, outfit styles, collectibles (what the game hides until

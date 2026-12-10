@@ -8,6 +8,9 @@ import { GameIcon } from "@/components/game-icon";
 import { SortHeader, useSort } from "@/components/sort-header";
 import { PageScroll, StickyMenu } from "@/components/ui";
 import { plannerGrimoireIcon, plannerScriptIcon } from "@/lib/icons/planner-icons";
+import { classColor } from "@/lib/classes";
+import { nameList, scribeIndex, type Scribe, type ScribeIndex } from "@/lib/game/scribing";
+import { haveState } from "@/lib/ui/have";
 import { sortRows } from "@/lib/ui/column-sort";
 
 export interface ScriptLite {
@@ -28,20 +31,38 @@ export interface GrimoireLite {
   affix: ScriptLite[];
 }
 
+/**
+ * The Library's scribing page. Scribing is each character's own
+ * (game/scribing.ts), so every mark here is about named characters: with
+ * nobody picked a script says how many of them know it, and a combination
+ * how many could scribe it; with a character picked, the page is theirs.
+ */
 export function ScribingMatrix({
   grimoires,
-  knownScripts,
+  scribes,
   book = [],
-  saved = true,
+  initialWho = "",
 }: {
   grimoires: GrimoireLite[];
-  knownScripts: string[];
-  /** False when no character has been saved yet, so "known" cannot be told. */
-  saved?: boolean;
+  /** Every saved character's scripts and grimoires. Empty when no character has been saved yet. */
+  scribes: Scribe[];
   /** Every script in the catalog. Used when a grimoire has no recorded compatibility. */
   book?: ScriptLite[];
+  /** The character the address asked for, if any. */
+  initialWho?: string;
 }) {
-  const known = useMemo(() => new Set(knownScripts.map((s) => s.toLowerCase())), [knownScripts]);
+  const saved = scribes.length > 0;
+  const [who, setWho] = useState(initialWho);
+  const index = useMemo(() => scribeIndex(scribes, who || null), [scribes, who]);
+  const one = who ? (index.scribes[0] ?? null) : null;
+  const pick = (id: string) => {
+    setWho(id);
+    // Kept in the address, so a link or a reload opens the same character's page.
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("who", id);
+    else url.searchParams.delete("who");
+    window.history.replaceState(null, "", url);
+  };
   const [grimId, setGrimId] = useState(grimoires[0]?.id ?? "");
   const grim = grimoires.find((g) => g.id === grimId) ?? grimoires[0];
 
@@ -59,18 +80,22 @@ export function ScribingMatrix({
 
   const combos = useMemo(() => {
     if (!grim || !linked) return [];
-    const out: { focus: ScriptLite; sig: ScriptLite; affix: ScriptLite; known: boolean }[] = [];
+    // Who can scribe each one: a character with this grimoire and all three scripts.
+    const owners = index.whoOwns(grim.name);
+    const out: { focus: ScriptLite; sig: ScriptLite; affix: ScriptLite; able: Scribe[] }[] = [];
     for (const f of grim.focus) {
+      const withF = owners.filter((c) => index.knows(c, f.name));
       for (const s of grim.signature) {
+        const withS = withF.filter((c) => index.knows(c, s.name));
         for (const a of grim.affix) {
-          const isKnown = known.has(f.name.toLowerCase()) && known.has(s.name.toLowerCase()) && known.has(a.name.toLowerCase());
-          if (knownOnly && !isKnown) continue;
-          out.push({ focus: f, sig: s, affix: a, known: isKnown });
+          const able = withS.filter((c) => index.knows(c, a.name));
+          if (knownOnly && able.length === 0) continue;
+          out.push({ focus: f, sig: s, affix: a, able });
         }
       }
     }
     return out;
-  }, [grim, known, knownOnly, linked]);
+  }, [grim, index, knownOnly, linked]);
 
   type ComboColumn = "focus" | "signature" | "affix" | "you";
   const { sort, onSort } = useSort<ComboColumn>();
@@ -80,7 +105,7 @@ export function ScribingMatrix({
         if (key === "focus") return combo.focus.name;
         if (key === "signature") return combo.sig.name;
         if (key === "affix") return combo.affix.name;
-        return combo.known ? 1 : 0;
+        return combo.able.length;
       }),
     [combos, sort],
   );
@@ -92,6 +117,10 @@ export function ScribingMatrix({
   const selF = focusList.find((x) => x.id === focus);
   const selS = sigList.find((x) => x.id === sig);
   const selA = affixList.find((x) => x.id === affix);
+  const picked = [selF, selS, selA].filter((x): x is ScriptLite => !!x);
+  const owners = index.whoOwns(grim.name);
+  const ableWithPicked = picked.length > 0 ? index.whoCanScribe(grim.name, picked.map((p) => p.name)) : [];
+  const whose = one ? one.name : "someone";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -115,14 +144,36 @@ export function ScribingMatrix({
         <span className="text-sm text-fg-muted">
           {linked ? `${totalCombos.toLocaleString("en-US")} possible combinations` : "Script book · combinations not scanned"}
         </span>
-        <button
-          onClick={() => setKnownOnly((v) => !v)}
-          className={`ml-auto rounded-lg border px-2.5 py-2 text-sm transition-colors ${
-            knownOnly ? "border-accent/50 bg-accent-soft text-accent" : "border-border text-fg-muted hover:text-fg"
-          }`}
-        >
-          Craftable by you
-        </button>
+        {saved ? (
+          <label className="ml-auto flex items-center gap-2 text-sm text-fg-muted">
+            <span>Read for</span>
+            <select
+              value={who}
+              onChange={(e) => pick(e.target.value)}
+              aria-label="Whose scribing to show"
+              className="rounded-lg border border-border bg-surface py-2 pl-2.5 pr-7 text-sm text-fg focus:border-accent focus:outline-none"
+            >
+              <option value="">Every character ({scribes.length})</option>
+              {scribes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {saved && linked ? (
+          <button
+            onClick={() => setKnownOnly((v) => !v)}
+            aria-pressed={knownOnly}
+            title={`Only the combinations ${whose} can scribe: the grimoire and all three scripts on one character`}
+            className={`rounded-lg border px-2.5 py-2 text-sm transition-colors ${
+              knownOnly ? "border-accent/50 bg-accent-soft text-accent" : "border-border text-fg-muted hover:text-fg"
+            }`}
+          >
+            {one ? "Can scribe" : "Someone can scribe"}
+          </button>
+        ) : null}
       </StickyMenu>
 
       <PageScroll>
@@ -131,6 +182,12 @@ export function ScribingMatrix({
           <GameIcon name={grim.name} icon={grim.icon ?? plannerGrimoireIcon(grim.name)} size={28} bare />
           <span className="font-medium">{grim.name}</span>
           <span className="text-sm text-fg-muted">· {grim.skillLine}</span>
+          {saved ? (
+            <span className="ml-auto inline-flex items-center gap-1.5 text-sm text-fg-muted" title={one ? undefined : owners.length > 0 ? `Bought by ${nameList(owners)}` : "No character has bought this grimoire"}>
+              <HaveMark state={one ? (owners.length > 0 ? "all" : "none") : haveState(owners.length, scribes.length)} have={owners.length} total={scribes.length} size={16} title={one ? (owners.length > 0 ? `${one.name} has this grimoire` : `${one.name} has not bought this grimoire`) : `Bought on ${owners.length} of ${scribes.length} characters`} />
+              {one ? (owners.length > 0 ? "Has this grimoire" : "Not bought yet") : `On ${owners.length} of ${scribes.length} characters`}
+            </span>
+          ) : null}
         </div>
         {grim.description ? (
           <p className="mt-1 text-sm text-fg-muted">
@@ -146,9 +203,9 @@ export function ScribingMatrix({
 
       {/* Builder */}
       <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <ScriptPicker title="Focus Script" scripts={focusList} value={focus} onChange={setFocus} known={known} saved={saved} />
-        <ScriptPicker title="Signature Script" scripts={sigList} value={sig} onChange={setSig} known={known} saved={saved} />
-        <ScriptPicker title="Affix Script" scripts={affixList} value={affix} onChange={setAffix} known={known} saved={saved} />
+        <ScriptPicker title="Focus Script" scripts={focusList} value={focus} onChange={setFocus} index={index} one={one} />
+        <ScriptPicker title="Signature Script" scripts={sigList} value={sig} onChange={setSig} index={index} one={one} />
+        <ScriptPicker title="Affix Script" scripts={affixList} value={affix} onChange={setAffix} index={index} one={one} />
       </div>
 
       {(selF || selS || selA) && (
@@ -176,6 +233,32 @@ export function ScribingMatrix({
               </li>
             ) : null}
           </ul>
+          {saved ? (
+            <p className="mt-3 text-sm text-fg-muted">
+              {ableWithPicked.length === 0 ? (
+                one ? (
+                  `${one.name} cannot scribe this yet: ${[owners.length === 0 ? "the grimoire" : null, ...picked.filter((p) => !index.knows(one, p.name)).map((p) => p.name)].filter(Boolean).join(", ")} still to get.`
+                ) : (
+                  "No one character has the grimoire and all of these scripts."
+                )
+              ) : one ? (
+                `${one.name} has the grimoire and ${picked.length === 1 ? "this script" : "these scripts"}.`
+              ) : (
+                <>
+                  Has the grimoire and {picked.length === 1 ? "this script" : "these scripts"}:{" "}
+                  {ableWithPicked.map((c, i) => (
+                    <span key={c.id}>
+                      {i > 0 ? ", " : ""}
+                      <button type="button" onClick={() => pick(c.id)} className="hover:underline" style={{ color: classColor(c.className) }}>
+                        {c.name}
+                      </button>
+                    </span>
+                  ))}
+                  .
+                </>
+              )}
+            </p>
+          ) : null}
         </div>
       )}
 
@@ -197,7 +280,7 @@ export function ScribingMatrix({
                 <SortHeader label="Affix" column="affix" sort={sort} onSort={onSort} />
               </th>
               <th className="px-3 py-2">
-                <SortHeader label="You" column="you" sort={sort} onSort={onSort} align="right" />
+                <SortHeader label={one ? "Can scribe" : "Who can"} column="you" sort={sort} onSort={onSort} align="right" />
               </th>
             </tr>
           </thead>
@@ -208,7 +291,22 @@ export function ScribingMatrix({
                 <td className="px-3 py-1.5 text-fg-muted">{c.sig.name}</td>
                 <td className="px-3 py-1.5 text-fg-muted">{c.affix.name}</td>
                 <td className="px-3 py-1.5 text-right">
-                  {c.known ? <Check className="ml-auto h-4 w-4 text-ok" /> : <span className="text-fg-subtle">—</span>}
+                  {!saved ? (
+                    <span className="text-fg-subtle" title="No character saved yet">
+                      ?
+                    </span>
+                  ) : c.able.length === 0 ? (
+                    <span className="text-fg-subtle" title={one ? `${one.name} cannot scribe this yet` : "No one character has the grimoire and all three scripts"}>
+                      —
+                    </span>
+                  ) : one ? (
+                    <Check className="ml-auto h-4 w-4 text-ok" aria-label={`${one.name} can scribe this`} />
+                  ) : (
+                    <span className="inline-flex items-center justify-end gap-1 tabular-nums text-fg" title={`Can scribe it: ${nameList(c.able)}`}>
+                      <Check className="h-3.5 w-3.5 text-ok" aria-hidden />
+                      {c.able.length}
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}
@@ -225,45 +323,66 @@ function ScriptPicker({
   scripts,
   value,
   onChange,
-  known,
-  saved,
+  index,
+  one,
 }: {
   title: string;
   scripts: ScriptLite[];
   value: string;
   onChange: (v: string) => void;
-  known: Set<string>;
-  saved: boolean;
+  index: ScribeIndex;
+  /** The character picked, or null when the page is read for everyone. */
+  one: Scribe | null;
 }) {
-  const have = scripts.filter((s) => known.has(s.name.toLowerCase())).length;
+  const total = index.scribes.length;
+  const saved = total > 0;
+  const have = scripts.filter((s) => index.whoKnows(s.name).length > 0).length;
   return (
     <div className="rounded-xl border border-border bg-surface/70 p-3">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
         {title}
         {saved && scripts.length > 0 ? (
           <span className="font-normal normal-case tracking-normal text-fg-muted">
-            <span className="tabular-nums text-fg">{have}</span> of <span className="tabular-nums">{scripts.length}</span> known
+            <span className="tabular-nums text-fg">{have}</span> of <span className="tabular-nums">{scripts.length}</span> {one ? "known" : "known by someone"}
           </span>
         ) : null}
       </div>
       <div className="space-y-1">
         {scripts.map((s) => {
-          const isKnown = known.has(s.name.toLowerCase());
+          const knowers = index.whoKnows(s.name);
+          const none = saved && knowers.length === 0;
+          const say = !saved
+            ? "No character saved yet"
+            : one
+              ? knowers.length > 0
+                ? `${one.name} knows it`
+                : `${one.name} has not learned it`
+              : knowers.length === 0
+                ? "No character knows it"
+                : knowers.length === total
+                  ? "Every character knows it"
+                  : `Known by ${nameList(knowers)}`;
           return (
             <button
               key={s.id}
               onClick={() => onChange(value === s.id ? "" : s.id)}
+              title={say}
               className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors ${
-                value === s.id
-                  ? "border-accent bg-accent-soft text-accent"
-                  : `border-border hover:bg-surface-2 ${saved && !isKnown ? "text-fg-muted" : "text-fg"}`
+                value === s.id ? "border-accent bg-accent-soft text-accent" : `border-border hover:bg-surface-2 ${none ? "text-fg-muted" : "text-fg"}`
               }`}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <GameIcon name={s.name} icon={s.icon ?? plannerScriptIcon(s.name)} size={22} bare />
                 <span className="leading-snug">{s.name}</span>
               </span>
-              <HaveMark state={!saved ? "unknown" : isKnown ? "all" : "none"} size={16} title={!saved ? "No character saved yet" : isKnown ? "Known" : "Not known by any character"} />
+              <span className="flex shrink-0 items-center gap-1.5">
+                {saved && !one ? (
+                  <span className="text-[12px] tabular-nums text-fg-muted">
+                    {knowers.length}/{total}
+                  </span>
+                ) : null}
+                <HaveMark state={!saved ? "unknown" : one ? (knowers.length > 0 ? "all" : "none") : haveState(knowers.length, total)} have={knowers.length} total={total} size={16} title={say} />
+              </span>
             </button>
           );
         })}

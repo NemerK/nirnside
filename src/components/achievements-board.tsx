@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Minus, Search, Trophy } from "lucide-react";
+import { Search, Trophy } from "lucide-react";
+import { CheckBox } from "@/components/check-box";
 import { SortHeader, useSort } from "@/components/sort-header";
 import { PageScroll, StickyMenu } from "@/components/ui";
 import {
@@ -228,8 +229,8 @@ export function AchievementsBoard({ completedIds }: { completedIds: number[] }) 
       )}
 
       <p className="mt-3 text-xs text-fg-subtle">
-        Every instance and achievement matches the in-game Pithka tracker exactly; a green check means done, a dash means
-        not yet. A blank cell means that challenge doesn&apos;t exist for that instance.
+        Every instance and achievement matches the in-game Pithka tracker exactly. A ticked box is earned, an empty box is not
+        yet, and a blank cell means that challenge does not exist for that instance.
       </p>
       </PageScroll>
     </div>
@@ -237,36 +238,25 @@ export function AchievementsBoard({ completedIds }: { completedIds: number[] }) 
 }
 
 /** A compact challenge column: check (done) / dash (not) / blank (n/a). */
-function CheckCell({ id, done }: { id?: number | null; done: Set<number> }) {
+function CheckCell({ id, done, what }: { id?: number | null; done: Set<number>; what?: string }) {
   if (typeof id !== "number") return <span className="text-fg-subtle/25">·</span>;
-  return done.has(id) ? (
-    <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-ok/40 bg-ok/10 text-ok">
-      <Check className="h-3 w-3" />
-    </span>
-  ) : (
-    <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-border/70 text-fg-subtle/60">
-      <Minus className="h-3 w-3" />
-    </span>
-  );
+  const isDone = done.has(id);
+  return <CheckBox state={isDone ? "done" : "open"} title={`${what ? `${what}: ` : ""}${isDone ? "done" : "not done"}`} className="h-5 w-5" />;
 }
 
-/** A named achievement: its unique name + done/not-done, or blank if n/a. */
+/**
+ * A named achievement: its name, then the tick box that says whether it is
+ * earned (ticked green, or empty), or blank if the instance has none. The
+ * name alone must never read as "you have this": an unearned one is quiet
+ * and its box is empty.
+ */
 function NamedCell({ id, name, done }: { id?: number | null; name: string; done: Set<number> }) {
   if (typeof id !== "number") return <span className="text-fg-subtle/25">—</span>;
   const isDone = done.has(id);
   return (
-    <span
-      title={`${name || "Achievement"} — ${isDone ? "done" : "not done"}`}
-      className={`inline-flex max-w-[16rem] items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs ${
-        isDone ? "border-ok/40 bg-ok/10 text-fg" : "border-border/60 bg-surface-2/40 text-fg-subtle"
-      }`}
-    >
-      {isDone ? (
-        <Check className="h-3 w-3 shrink-0 text-ok" />
-      ) : (
-        <Minus className="h-3 w-3 shrink-0 text-fg-subtle/60" />
-      )}
-      <span className="truncate">{name}</span>
+    <span className="inline-flex max-w-[16rem] items-center gap-2 text-xs" title={`${name || "Achievement"}: ${isDone ? "earned" : "not earned"}`}>
+      <span className={`truncate ${isDone ? "text-fg" : "text-fg-subtle"}`}>{name}</span>
+      <CheckBox state={isDone ? "done" : "open"} title={`${name || "Achievement"}: ${isDone ? "earned" : "not earned"}`} />
     </span>
   );
 }
@@ -276,9 +266,7 @@ function ChaTriCell({ row, done }: { row: PithkaInstance; done: Set<number> }) {
   return (
     <div className="flex items-center gap-2">
       {typeof row.cha === "number" && (
-        <span title={`Challenger — ${done.has(row.cha) ? "done" : "not done"}`}>
-          <CheckCell id={row.cha} done={done} />
-        </span>
+        <CheckCell id={row.cha} done={done} what="Challenger" />
       )}
       <NamedCell id={row.tri} name={row.triName ?? ""} done={done} />
     </div>
