@@ -1,3 +1,4 @@
+import type { Scribe } from "@/lib/game/scribing";
 import "server-only";
 import { getDb } from "./index";
 import { getCharactersFull } from "./queries";
@@ -77,7 +78,28 @@ export function cpAcross(starName: string): CharRef[] {
   return out;
 }
 
-/** Every scribing script known across the account (by name, lowercased). */
+/**
+ * Each saved character's scribing: the scripts they have learned and the
+ * grimoires they have bought (game/scribing.ts). A character with no save
+ * yet is left out: nothing says what they know.
+ */
+export function scribes(): Scribe[] {
+  return getCharactersFull()
+    .filter((c) => c.lastSeen != null)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      className: c.class,
+      scripts: c.scribingScripts,
+      grimoires: c.skillLines.flatMap((l) => l.abilities.filter((a) => a.crafted && a.purchased).map((a) => a.name)),
+    }));
+}
+
+/**
+ * Every scribing script at least one character knows (by name, lowercased).
+ * A count for the Library's front page only: who knows a script, and who
+ * can scribe a combination, is `scribes()` read by game/scribing.ts.
+ */
 export function knownScriptNames(): Set<string> {
   const set = new Set<string>();
   for (const c of getCharactersFull()) {
