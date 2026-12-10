@@ -22,8 +22,18 @@ everything else.
 ## Where it is kept
 
 In the `data` folder beside the app: one SQLite database, the pictures you
-add, and a cache of icons. Deleting that folder removes everything Nirnside
-knows. Updates never touch it.
+add, a cache of icons, and a copy of your last save file as the game wrote
+it. Deleting that folder removes everything Nirnside knows. Updates never
+touch it.
+
+## What Nirnside writes outside its own folder
+
+- Its two addons, into ESO's `AddOns` folder.
+- Your own save file, back into `SavedVariables`, only when you click "Put
+  the kept save back" in Setup. That is offered when the game has left the
+  file unreadable or has lost characters from it. What goes back is a file
+  the game itself wrote earlier, unchanged, and the file it replaces is
+  kept in `data`.
 
 ## What leaves your computer
 

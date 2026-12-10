@@ -46,6 +46,8 @@ next-env.d.ts
 /data/*.db-wal
 /data/gallery/
 /data/profile/
+/data/saves/
+/data/backup/
 
 # self-update bookkeeping (machine-local)
 .nirnside-revision

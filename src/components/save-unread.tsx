@@ -6,7 +6,8 @@ import { useState } from "react";
 
 /**
  * In every look's frame, when the save file on disk could not be read
- * (lib/db/health.ts: latestRead): a small notice in the corner that says so
+ * (lib/db/health.ts: latestRead), or was read but has lost characters a
+ * kept copy describes (keptNow): a small notice in the corner that says so
  * and leads to Setup, where Data health says what to do. Without it the
  * pages simply go on showing the save before, and nothing tells the player
  * why a logout changed nothing.
@@ -15,7 +16,7 @@ import { useState } from "react";
  * the rails, and not on Setup itself. It can be put away; it comes back
  * when the file is tried again and still cannot be read (`at` is that try).
  */
-export function SaveUnread({ cutShort, at }: { cutShort: boolean; at: number }) {
+export function SaveUnread({ kind, at }: { kind: "cut" | "unread" | "fewer"; at: number }) {
   const [away, setAway] = useState<number | null>(null);
   const onSetup = /\/setup$/.test(usePathname() ?? "");
   if (away === at || onSetup) return null;
@@ -26,9 +27,13 @@ export function SaveUnread({ cutShort, at }: { cutShort: boolean; at: number }) 
     >
       <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-fg">{cutShort ? "Your last save was cut short" : "Your last save could not be read"}</p>
+        <p className="font-medium text-fg">
+          {kind === "cut" ? "Your last save was cut short" : kind === "fewer" ? "Your last save lost characters" : "Your last save could not be read"}
+        </p>
         <p className="mt-0.5 text-fg-muted">
-          {cutShort ? "The game did not finish writing it. " : ""}Nirnside still shows the save before it.
+          {kind === "fewer"
+            ? "The game started the addon from nothing. Nirnside kept the save from before."
+            : `${kind === "cut" ? "The game did not finish writing it. " : ""}Nirnside still shows the save before it.`}
         </p>
         <a href="/setup" className="mt-1 inline-block font-medium text-fg underline underline-offset-2">
           What to do

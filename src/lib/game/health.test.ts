@@ -105,6 +105,27 @@ describe("health check", () => {
     assert.match(other.detail, /Unexpected character/);
   });
 
+  it("offers the kept save where Nirnside has one to put back", () => {
+    const cut = { ok: false, cutShort: true, error: "Unterminated table" };
+    const without = checkHealth(input({ latestRead: cut, kept: { latest: false } }))[0];
+    assert.equal(without.action, undefined);
+    const withCopy = checkHealth(input({ latestRead: cut, kept: { latest: true } }))[0];
+    assert.equal(withCopy.action, "restore-latest");
+    assert.match(withCopy.fix ?? "", /Close the game/);
+    // A save that can be read is never replaced by the last one.
+    assert.equal(checkHealth(input({ latestRead: { ok: true }, kept: { latest: true } })).some((c) => c.action), false);
+  });
+
+  it("says when the save has lost characters, and who", () => {
+    const checks = checkHealth(input({ latestRead: { ok: true }, kept: { latest: true, fuller: { lost: ["Roland Norwich", "Xyvien"] } } }));
+    const lost = checks.find((c) => c.id === "save-characters")!;
+    assert.equal(lost.status, "problem");
+    assert.match(lost.detail, /nothing for 2 characters/);
+    assert.deepEqual(lost.examples, ["Roland Norwich", "Xyvien"]);
+    assert.equal(lost.action, "restore-fuller");
+    assert.equal(checkHealth(input({ kept: { latest: true, fuller: null } })).some((c) => c.id === "save-characters"), false);
+  });
+
   it("asks for a login only when a login can bring the game's rules", () => {
     const rules = (sources: Record<string, string>) =>
       checkHealth(input({ account: { apiVersion: 101051, lastSnapshot: 1_000_000 - 3600, rulesFromGame: sources } })).find((c) => c.id === "game-rules")!;

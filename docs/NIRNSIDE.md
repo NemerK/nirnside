@@ -54,6 +54,23 @@ ESO client ──(public API)──▶ Nirnside addons ──(SavedVariables .lu
    before it and says so in every frame and in Data health
    (`snapshot/whole-file.ts`, `SaveUnread`). Everything Nirnside knows is
    therefore **"as of the last save"**.
+
+   **Nirnside keeps the last save it could read** (owner, December 2026:
+   best practice, and nothing killed). The game keeps one save file and no
+   earlier copy, and the addon keeps every character's last reading inside
+   it; a cut file takes all of that, because the game cannot read it
+   either and starts the addon from nothing. So after every save read
+   whole, a packed copy goes to `data/saves/` (`snapshot/kept.ts`), and a
+   copy that describes characters a later save has nothing for is set
+   aside rather than replaced (`kept-plan.ts`). Data health offers to put
+   a copy back. That is the one time Nirnside writes into SavedVariables,
+   and it holds to this:
+   - only on the player's click, after asking whether the game is closed;
+   - only a file the game itself wrote, byte for byte, checked against the
+     hash it was kept under;
+   - only over a file that is worse (unreadable, or missing characters),
+     and never one that changed in the last two minutes;
+   - the file it replaces is kept too, and the swap is one rename.
 3. **Import** (`src/lib/db/import.ts`). The app finds the file
    (`src/lib/snapshot/locate.ts`; the search rules are locked, see the rules
    file), parses the Lua (`lua-parser.ts`), validates it
@@ -89,6 +106,10 @@ it). Tables fall into three groups:
 | **What Nirnside has learned** | `catalog` (game catalog), `rank_gains` (skill-line ranks that rose between two saves) | Merged: better sources win, gaps fill in, nothing is forgotten |
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
 | **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, …) | Never touched by an import |
+
+Beside the database, `data/saves/` holds the kept copies of the save file
+itself (§2): the last one read whole, a fuller one where the latest lost
+characters, and the last three files a copy was put back over.
 
 **The catalog Nirnside publishes** (owner, December 2026). The app ships
 one scan of the live game, `data/catalog/published.json.gz`, so the Library

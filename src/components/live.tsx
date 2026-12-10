@@ -1,4 +1,4 @@
-import { latestRead } from "@/lib/db/health";
+import { keptNow, latestRead } from "@/lib/db/health";
 import { liveState } from "@/lib/party/live";
 import { remindedRaids } from "@/lib/party/raids";
 import { LiveRefresh } from "./live-refresh";
@@ -18,16 +18,17 @@ export function Live() {
     <>
       <LiveRefresh rev={state.rev} next={state.next} />
       <RaidNotifier raids={remindedRaids()} />
-      {read ? <SaveUnread cutShort={read.cutShort} at={read.at} /> : null}
+      {read ? <SaveUnread kind={read.kind} at={read.at} /> : null}
     </>
   );
 }
 
-/** The last try at the save file, when it failed. Never throws: the frame must draw. */
-function unread(): { cutShort: boolean; at: number } | null {
+/** The last try at the save file, when it failed or came back with characters lost. Never throws: the frame must draw. */
+function unread(): { kind: "cut" | "unread" | "fewer"; at: number } | null {
   try {
     const read = latestRead();
-    return read && !read.ok ? { cutShort: read.cutShort === true, at: read.at ?? 0 } : null;
+    if (read && !read.ok) return { kind: read.cutShort ? "cut" : "unread", at: read.at ?? 0 };
+    return keptNow().fuller ? { kind: "fewer", at: read?.at ?? 0 } : null;
   } catch {
     return null;
   }

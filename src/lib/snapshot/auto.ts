@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { watch, type FSWatcher } from "chokidar";
 import { loadSnapshotFromFile } from "./load";
 import { endsWhole, TAIL_BYTES } from "./whole-file";
+import { keepSave } from "./kept";
 import {
   locateSnapshot,
   candidatePaths,
@@ -136,6 +137,13 @@ function doImport(src: SnapshotSource, reason: string) {
     const prev = getMeta<{ hash?: string }>("snapshotHash");
     if (reason !== "startup" && reason !== "demo" && reason !== "upload" && prev?.hash === hash) {
       console.log(`[nirnside] (${reason}) snapshot unchanged — skip import`);
+      // The same save as the one held, back on disk after a file that could not be read
+      // (a kept copy put back): the failure no longer stands.
+      const last = getMeta<DataSourceStatus>("dataSource");
+      if (last && last.ok === false && last.path === src.path) {
+        setMeta("dataSource", { kind: src.kind, path: src.path, label: src.label, at: Date.now(), ok: true });
+        bumpLive(`readable-again:${reason}`);
+      }
       return;
     }
     const snap = loadSnapshotFromFile(src.path);
@@ -164,6 +172,8 @@ function doImport(src: SnapshotSource, reason: string) {
     setMeta("dataSource", status);
     if (!isSampleSource(src) && !isBundledSampleAccount(snap.displayName)) {
       rememberLiveSource(src);
+      // A copy of every save read whole, so one the game cuts short or starts over can be put back (kept.ts).
+      if (src.kind !== "uploaded") void keepSave(src.path, snap, hash).then((changed) => changed && bumpLive(`kept:${reason}`));
     }
     // Open windows redraw themselves from the new save.
     bumpLive(`import:${reason}`);

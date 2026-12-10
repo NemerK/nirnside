@@ -54,21 +54,28 @@ work and delete it here.
   characters; the Catalog addon's file, due in the same write, was not
   written at all. The game stopped while writing: closed or crashed, which
   of the two is not known. Nirnside kept the save before it and now says
-  so (Data health's "Reading the save", a notice in every frame). What is
-  not built, and is the owner's to decide:
-  - *Keep the last save that could be read.* Nothing on the PC holds an
-    earlier copy unless OneDrive or File History does. Nirnside could keep
-    one in `data/` and offer to put it back while the game is closed; that
-    would be the first time the app writes into SavedVariables.
-  - *Keep what is known of a character the save does not describe.* After
-    the game fails to read a cut file, the addon starts empty: the next
-    save holds the character logged in and a stub for each of the others,
-    and the import replaces the account with exactly that. A stub says
-    the save knows nothing, not that the character has nothing.
-  - *A smaller save.* 86 MB takes seconds to write at every logout, and
-    every second is a chance to be cut. Most of it is the twenty
-    characters (about 55,000 lines each), then the bags and outfit styles
-    (about 97,000 lines each).
+  so (Data health's "Reading the save", a notice in every frame).
+  - *That file was rebuilt by hand* (10 December, the owner's word: best
+    practice, nothing killed). The cut file carried the same `lastSnapshot`
+    as the save Nirnside had read whole three hours earlier, so what the
+    cut took away (seventeen characters, the set collection, the
+    achievement records) was written again from the database, after the
+    game's own text for everything before the cut. Checked two ways: for
+    the three characters present in both, the rebuilt block holds every
+    key and value of the game's; and Nirnside reading the rebuilt file
+    gives a database identical to the one it had. The cut file is kept in
+    `data/backup/`.
+  - *Built since:* Nirnside keeps the last save it could read and can put
+    it back (`snapshot/kept.ts`, guide §2).
+  - *Not built:* a smaller save. 86 MB takes seconds to write at every
+    logout, and every second is a chance to be cut. Most of it is the
+    twenty characters (about 55,000 lines each), then the bags and outfit
+    styles (about 97,000 lines each). The game's own advice to addons is
+    the same; the trade addons split their history over many small files.
+  - *Not checked on Windows:* putting a copy back replaces the file by a
+    rename, which Windows refuses while another program holds the file
+    open; and the folder is often inside OneDrive. Both were only run on
+    Linux.
 - **Atlas's Characters page sometimes logs a hydration error** (React
   418) on its first load after another look was open; the page works.
   Seen December 2026 while checking the save notice, with and without it.

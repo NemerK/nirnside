@@ -28,6 +28,8 @@ export interface HealthCheck {
   fix?: string;
   /** Up to a handful of examples (names or ids). */
   examples?: string[];
+  /** Something Setup can do about it on a click: put a kept copy of the save back (snapshot/kept.ts). */
+  action?: "restore-latest" | "restore-fuller";
 }
 
 export interface CatalogRowInput {
@@ -54,6 +56,12 @@ export interface HealthInput {
    * `cutShort`: the file stops before its end (snapshot/whole-file.ts).
    */
   latestRead?: { ok: boolean; cutShort?: boolean; error?: string | null } | null;
+  /**
+   * The copies of the save Nirnside keeps (snapshot/kept-plan.ts): whether
+   * it has the last one it could read, and, where the latest save has lost
+   * characters a kept copy describes, how many and who.
+   */
+  kept?: { latest: boolean; fuller?: { lost: string[] } | null } | null;
 }
 
 /** The game's caps and timers, in words (RuleKey in rules.ts). */
@@ -113,7 +121,14 @@ export function checkHealth(input: HealthInput): HealthCheck[] {
               status: "problem",
               detail:
                 "The save file on disk stops partway: the game was closed, or crashed, before it finished writing it. Nirnside still shows the save before it, so nothing done in game since then appears.",
-              fix: "Before logging in again, put back an earlier copy of NirnsideSnapshot.lua if you have one (a OneDrive folder keeps earlier versions of a file). The game cannot read a cut file either, so the addon would start from nothing and each character would need a login to be saved again. With no earlier copy, log in and /reloadui, and let the game finish.",
+              ...(input.kept?.latest
+                ? {
+                    fix: "Nirnside kept the last save it could read. Close the game, then put it back: the game cannot read a cut file either, and the addon would start from nothing. Only the last session's changes are missing from it, and the next logout saves them again.",
+                    action: "restore-latest" as const,
+                  }
+                : {
+                    fix: "Before logging in again, put back an earlier copy of NirnsideSnapshot.lua if you have one (a OneDrive folder keeps earlier versions of a file). The game cannot read a cut file either, so the addon would start from nothing and each character would need a login to be saved again. With no earlier copy, log in and /reloadui, and let the game finish.",
+                  }),
             }
           : {
               id: "save-read",
@@ -123,6 +138,20 @@ export function checkHealth(input: HealthInput): HealthCheck[] {
               fix: "Log in and /reloadui to have the game write it again. If it stays unread, that is a fault in Nirnside to report.",
             },
     );
+  }
+
+  // 0b. The save still describes every character it did. It stops when the game starts the addon from nothing.
+  const lost = input.kept?.fuller?.lost ?? [];
+  if (lost.length) {
+    out.push({
+      id: "save-characters",
+      title: "Characters in the save",
+      status: "problem",
+      detail: `The latest save has nothing for ${plural(lost.length, "character")} it described before: the game started the addon from nothing, as it does after a save file it cannot read. Nirnside kept the save from before.`,
+      fix: "Close the game, then put the kept save back. Only the last session is missing from it, and that character's next logout saves it again. Or log each character in once instead.",
+      examples: examples(lost),
+      action: "restore-fuller",
+    });
   }
 
   // 1. Every catalog row under its one id.
