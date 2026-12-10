@@ -51,16 +51,17 @@ work and delete it here.
   table.
 - **The same @name on EU and NA.** Both megaservers write one
   SavedVariables file under one account name. The addon's kept lists
-  (completed achievements) add up across both, and each login files the
-  other megaserver's characters as deleted (`syncRosterWithGame`). The app
-  now forgets what it kept when the megaserver changes
-  (`snapshot/same-account.ts`), but the addon does not keep the two apart.
-  Not built: a saved-variables profile for each megaserver.
-- **Titles are never read.** `GetAchievementRewardTitle` returns
-  `hasRewardOfType, titleName` (ESOUI API documentation); the addon takes
-  the first return, so every achievement record's `title` is empty. Nothing
-  shows titles yet.
-
+  (each character's completed achievements, and the account's) add up
+  across both, and each login files the other megaserver's characters as
+  deleted (`syncRosterWithGame`). The app keeps nothing of its own about
+  achievements any more, so it shows what that file says. Not built: a
+  saved-variables profile for each megaserver.
+- **Titles and whose an achievement is** are read since Snapshot 0.9.65
+  (`GetAchievementRewardTitle`'s second return; `GetAchievementPersistenceLevel`).
+  Checked against a stand-in for the game only: to confirm on the first
+  real save, the Maelstrom clears 1304 and 1305 should come out as each
+  character's own and the Perfect Run 1330 as the account's, as two saves
+  of December 2026 imply. Nothing shows titles yet.
 - **Which buff is food.** The game names a food buff by its effect
   ("Increase Max Health & Magicka"), not by the dish, so Nirnside can show
   that a character is fed and for how long, but not with what. Matching the

@@ -82,8 +82,8 @@ it). Tables fall into three groups:
 
 | Group | Tables | On import |
 | --- | --- | --- |
-| **The account** (replaced by each scan) | `characters`, `items`, `stickerbook`, `achievements`, `meta['account']` | Deleted and rewritten in one transaction, so no stale rows survive |
-| **What Nirnside has learned** | `catalog` (game catalog), `completed_achievements`, `character_completed_achievements`, `rank_gains` (skill-line ranks that rose between two saves) | Merged: better sources win, gaps fill in, nothing is forgotten |
+| **The account** (replaced by each scan) | `characters`, `items`, `stickerbook`, `achievements`, `completed_achievements`, `character_completed_achievements`, `meta['account']` | Deleted and rewritten in one transaction, so no stale rows survive |
+| **What Nirnside has learned** | `catalog` (game catalog), `rank_gains` (skill-line ranks that rose between two saves) | Merged: better sources win, gaps fill in, nothing is forgotten |
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
 | **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, …) | Never touched by an import |
 
@@ -105,14 +105,24 @@ published file (`loadPublishedCatalog`), as source `published`:
   owner's, made with `npm run catalog:publish -- <NirnsideCatalog.lua>`,
   which leaves the scanner's account out and stops if it finds it inside.
 
+**Completed achievements are what the save says** (owner, December 2026:
+Maelstrom tracking must be proper). Most achievements are the account's;
+some are each character's own (a Maelstrom Arena clear), and the game
+answers for the character logged in. The addon keeps every character's
+own list in SavedVariables, so a save holds all of it, and the import
+rewrites the two completed tables from it. Nirnside adds no memory of its
+own on top: it used to, and a wrong entry could then never leave. Whose
+an achievement is comes from the game (`GetAchievementPersistenceLevel`,
+on each record since Snapshot 0.9.65); where it is each character's own,
+the board says how many characters have it and who (`characterBound` in
+`game/pithka.ts`). It is never guessed.
+
 **What is kept belongs to one account.** Nirnside holds one account: its
-@name on one megaserver. A save from another account (another name, or the
-same name on the other megaserver) forgets what was learned about the
-first one's progress (`completed_achievements`,
-`character_completed_achievements`, `rank_gains`) before it is imported
-(`sameAccount` in `src/lib/snapshot/same-account.ts`); otherwise the new
-account's board would show the old one's achievements. The catalog and
-what the player set are not touched.
+@name on one megaserver. The level-ups (`rank_gains`) are the one thing
+about its progress kept across imports, and a save from another account
+(another name, or the same name on the other megaserver) forgets them
+first (`sameAccount` in `src/lib/snapshot/same-account.ts`). The catalog
+and what the player set are not touched.
 
 Schema changes go in `src/lib/db/index.ts` (`migrate`). Write them as
 idempotent `CREATE … IF NOT EXISTS`, plus a guarded column or table

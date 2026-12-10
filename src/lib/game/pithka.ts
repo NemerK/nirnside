@@ -11,7 +11,23 @@
  * One addition: Maelstrom Arena's Perfect Run (id 1330, title The Flawless
  * Conqueror). Pithka's MSA row only listed the veteran clear (1305); 1330 is
  * the same id Dungeon Tracker uses for MSA no-death, and that addon's BRP/VSA
- * ids match Pithka's exactly.
+ * ids match Pithka's exactly. The game's own names, from a save: 1304
+ * "Maelstrom Arena Champion" (any clear), 1305 "Maelstrom Arena Conqueror"
+ * (the veteran clear), 1330 "Maelstrom Arena: Perfect Run".
+ *
+ * Whose an achievement is. Most are the account's. Some are each
+ * character's own: the game answers IsAchievementComplete for the character
+ * logged in, and says which kind an achievement is
+ * (GetAchievementPersistenceLevel, ESOUI API documentation; saved on each
+ * record as `persistence` since Snapshot 0.9.65). Two real saves (December
+ * 2026) agree with it for Maelstrom: 1304 and 1305 are on some characters
+ * and not others, 1330 is on all twenty characters of the account that has
+ * it. So:
+ *   - the completed set is exactly what the save says, the account's list
+ *     and every character's own, and nothing Nirnside remembered besides;
+ *   - where the game says an achievement is each character's own, the board
+ *     names who has it instead of ticking it for the account
+ *     (`characterBound`). Where no save says whose it is, it is not guessed.
  *
  * Column meaning:
  *   vet  — Veteran clear            hm  — Hard Mode (final/full)
@@ -67,9 +83,9 @@ export const PITHKA_TRIALS: PithkaInstance[] = [
 
 export const PITHKA_ARENAS: PithkaInstance[] = [
   // 1305 = Maelstrom Arena Conqueror (veteran clear). 1330 = Maelstrom Arena:
-  // Perfect Run, which grants the title The Flawless Conqueror. MSA clears are
-  // still per-character in live ESO — the board unions every toon's snapshot
-  // so logging an alt cannot uncheck vet.
+  // Perfect Run, which grants the title The Flawless Conqueror. The veteran
+  // clear is each character's own (see the header): the save keeps every
+  // character's list, so logging an alt cannot uncheck it.
   { name: "Maelstrom Arena", abbv: "MSA", type: "arena", vet: 1305, tri: 1330, triName: "Flawless Conqueror" },
   { name: "Dragonstar Arena", abbv: "DSA", type: "arena", vet: 1140 },
   { name: "Blackrose Prison", abbv: "BRP", type: "arena", vet: 2363, hm: 2364, sr: 2366, nd: 2365, tri: 2368, triName: "Unchained", ext: 2372, extName: "A Thrilling Trifecta", alsoInDungeons: true },
@@ -197,11 +213,7 @@ export function coerceCompletedAchievementIds(value: unknown): number[] {
   return [...set].sort((a, b) => a - b);
 }
 
-/**
- * Achievements never un-complete. Maelstrom Arena clears are still per-character
- * in the live game (IsAchievementComplete(1305) is false on a toon that has not
- * run it), so a later snapshot must not drop ids we already recorded.
- */
+/** Two lists of completed ids as one, each id once, in order. */
 export function unionCompletedAchievementIds(
   previous: readonly number[] | undefined,
   incoming: readonly number[] | undefined,
@@ -210,9 +222,10 @@ export function unionCompletedAchievementIds(
 }
 
 /**
- * Every completed id a snapshot can prove — account list, per-character lists,
- * and structured records marked complete. Used so Maelstrom Arena (still
- * character-bound in live ESO) stays checked if any toon has earned it.
+ * Every completed id a snapshot can prove: the account's list, each
+ * character's own list, and the records marked complete. An achievement that
+ * is each character's own (a Maelstrom Arena clear) is in here when any
+ * character has earned it; `characterBound` says which characters.
  */
 export function collectCompletedAchievementIdsFromSnapshot(snap: {
   completedAchievementIds?: unknown;
@@ -230,4 +243,34 @@ export function collectCompletedAchievementIdsFromSnapshot(snap: {
     if (rec.completed && typeof rec.id === "number") parts.push(rec.id);
   }
   return coerceCompletedAchievementIds(parts);
+}
+
+/** An achievement that is each character's own, and who has it. */
+export interface BoundAchievement {
+  id: number;
+  /** The characters who have earned it, in the roster's order. */
+  who: string[];
+  /** How many characters have a save that could say. */
+  of: number;
+}
+
+/**
+ * The tracked achievements the game says are each character's own, with
+ * who has earned each. `records` carry the game's word (`persistence`);
+ * `characters` are the saved characters with their own completed ids. An
+ * achievement no record calls a character's own is left out: the board then
+ * draws it as the account's, as the save has it.
+ */
+export function characterBound(
+  records: readonly { id: number; persistence?: "account" | "character" }[],
+  characters: readonly { name: string; ids: ReadonlySet<number> }[],
+): BoundAchievement[] {
+  const out: BoundAchievement[] = [];
+  const seen = new Set<number>();
+  for (const r of records) {
+    if (r.persistence !== "character" || seen.has(r.id)) continue;
+    seen.add(r.id);
+    out.push({ id: r.id, who: characters.filter((c) => c.ids.has(r.id)).map((c) => c.name), of: characters.length });
+  }
+  return out;
 }

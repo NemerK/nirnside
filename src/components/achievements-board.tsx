@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { Search, Trophy } from "lucide-react";
 import { CheckBox } from "@/components/check-box";
 import { SortHeader, useSort } from "@/components/sort-header";
@@ -8,6 +8,7 @@ import { PageScroll, StickyMenu } from "@/components/ui";
 import {
   PITHKA_TABS,
   allTrackedIds,
+  type BoundAchievement,
   type PithkaInstance,
   type PithkaTab,
 } from "@/lib/game/pithka";
@@ -79,8 +80,20 @@ const ROW_LABEL: Record<PithkaTab, string> = {
   "Base Dungeons": "Dungeon",
 };
 
-export function AchievementsBoard({ completedIds }: { completedIds: number[] }) {
+/** Who has each achievement the game keeps for each character, by id. */
+type Bound = Map<number, BoundAchievement>;
+const BoundContext = createContext<Bound>(new Map());
+
+export function AchievementsBoard({
+  completedIds,
+  bound = [],
+}: {
+  completedIds: number[];
+  /** The achievements that are each character's own, with who has them (game/pithka.ts). */
+  bound?: BoundAchievement[];
+}) {
   const done = useMemo(() => new Set(completedIds), [completedIds]);
+  const boundById = useMemo<Bound>(() => new Map(bound.map((b) => [b.id, b])), [bound]);
   const [tab, setTab] = useState<PithkaTab>("Trials");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -123,6 +136,7 @@ export function AchievementsBoard({ completedIds }: { completedIds: number[] }) 
   }, [rows, done]);
 
   return (
+    <BoundContext.Provider value={boundById}>
     <div className="flex min-h-0 flex-1 flex-col">
       <StickyMenu>
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-1.5">
@@ -231,17 +245,49 @@ export function AchievementsBoard({ completedIds }: { completedIds: number[] }) 
       <p className="mt-3 text-xs text-fg-subtle">
         Every instance and achievement matches the in-game Pithka tracker exactly. A ticked box is earned, an empty box is not
         yet, and a blank cell means that challenge does not exist for that instance.
+        {bound.length > 0 ? " A count beside a box, such as 1/7, is an achievement each character earns for themselves: how many of yours have it." : ""}
       </p>
       </PageScroll>
     </div>
+    </BoundContext.Provider>
   );
 }
 
 /** A compact challenge column: check (done) / dash (not) / blank (n/a). */
+/**
+ * How many characters have an achievement that is each character's own,
+ * beside its box: "1/7", with the names on hover. Nothing for an
+ * achievement that is the account's.
+ */
+function WhoCount({ id }: { id: number }) {
+  const b = useContext(BoundContext).get(id);
+  if (!b || b.of === 0) return null;
+  return (
+    <span className="text-[11px] tabular-nums text-fg-subtle" title={boundTitle(b)}>
+      {b.who.length}/{b.of}
+    </span>
+  );
+}
+
+function boundTitle(b: BoundAchievement): string {
+  const names = b.who.length <= 6 ? b.who.join(", ") : `${b.who.slice(0, 6).join(", ")} and ${b.who.length - 6} more`;
+  return b.who.length === 0 ? `Each character earns this one. None of your ${b.of} has yet.` : `Each character earns this one. Earned on ${names}.`;
+}
+
 function CheckCell({ id, done, what }: { id?: number | null; done: Set<number>; what?: string }) {
+  const b = useContext(BoundContext).get(id ?? -1);
   if (typeof id !== "number") return <span className="text-fg-subtle/25">·</span>;
   const isDone = done.has(id);
-  return <CheckBox state={isDone ? "done" : "open"} title={`${what ? `${what}: ` : ""}${isDone ? "done" : "not done"}`} className="h-5 w-5" />;
+  const title = b ? `${what ? `${what}. ` : ""}${boundTitle(b)}` : `${what ? `${what}: ` : ""}${isDone ? "done" : "not done"}`;
+  return (
+    // The count hangs beside the box, so every box in a column stays in line.
+    <span className="relative inline-flex">
+      <CheckBox state={isDone ? "done" : "open"} title={title} className="h-5 w-5" />
+      <span className="absolute left-full top-1/2 ml-1.5 -translate-y-1/2">
+        <WhoCount id={id} />
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -251,12 +297,15 @@ function CheckCell({ id, done, what }: { id?: number | null; done: Set<number>; 
  * and its box is empty.
  */
 function NamedCell({ id, name, done }: { id?: number | null; name: string; done: Set<number> }) {
+  const b = useContext(BoundContext).get(id ?? -1);
   if (typeof id !== "number") return <span className="text-fg-subtle/25">—</span>;
   const isDone = done.has(id);
+  const title = b ? `${name || "Achievement"}. ${boundTitle(b)}` : `${name || "Achievement"}: ${isDone ? "earned" : "not earned"}`;
   return (
-    <span className="inline-flex max-w-[16rem] items-center gap-2 text-xs" title={`${name || "Achievement"}: ${isDone ? "earned" : "not earned"}`}>
+    <span className="inline-flex max-w-[16rem] items-center gap-2 text-xs" title={title}>
       <span className={`truncate ${isDone ? "text-fg" : "text-fg-subtle"}`}>{name}</span>
-      <CheckBox state={isDone ? "done" : "open"} title={`${name || "Achievement"}: ${isDone ? "earned" : "not earned"}`} />
+      <CheckBox state={isDone ? "done" : "open"} title={title} />
+      <WhoCount id={id} />
     </span>
   );
 }

@@ -1,5 +1,5 @@
 import { RefreshCw, Trophy } from "lucide-react";
-import { getCompletedAchievementIds, getDataSource, hasData } from "@/lib/db/queries";
+import { getCharacterBoundAchievements, getCompletedAchievementIds, getDataSource, hasData } from "@/lib/db/queries";
 import { EmptyState } from "@/components/ui";
 import { SourceBadge } from "@/components/source-badge";
 import { AchievementsBoard } from "@/components/achievements-board";
@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default function AchievementsPage() {
   const completed = safe(() => getCompletedAchievementIds()) ?? [];
+  const bound = safe(() => getCharacterBoundAchievements()) ?? [];
   const populated = safe(() => hasData()) ?? false;
   const source = safe(() => getDataSource());
   const isSample = source?.kind === "sample";
@@ -54,9 +55,11 @@ export default function AchievementsPage() {
       <p className="mb-2 shrink-0 text-xs text-fg-subtle">
         {isSample
           ? "Sample data. A logout with the Snapshot addon replaces this with your clears."
-          : "A check is account-wide, including Maelstrom Arena."}
+          : bound.length > 0
+            ? "As your last save has it. A tick is the account's; where the game keeps an achievement for each character (Maelstrom Arena's clears), a count says how many of yours have it."
+            : "As your last save has it. A tick means the account has it, or at least one character where the game keeps an achievement for each character (Maelstrom Arena's clears)."}
       </p>
-      <AchievementsBoard completedIds={completed} />
+      <AchievementsBoard completedIds={completed} bound={bound} />
     </>
   );
 
