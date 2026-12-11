@@ -120,6 +120,9 @@ func (in *installer) launchExisting(root string) error {
 // quiet is the in-window update: the browser is already open and reloads
 // itself, so finishing must not open a second window.
 func (in *installer) launchExistingMode(root string, quiet bool) error {
+	if storeData != "" {
+		return in.launchStore(root, quiet)
+	}
 	log, err := openLog(root)
 	if err != nil {
 		return err
@@ -216,14 +219,14 @@ func (in *installer) launch(root string, log *os.File, quiet bool) error {
 		fmt.Println("[launcher] the app stopped — Nirnside is closed.")
 		os.Exit(0)
 	}); err != nil {
-		logPath := filepath.Join(root, "nirnside-installer.log")
+		logPath := filepath.Join(writableRoot(root), "nirnside-installer.log")
 		if tail := strings.TrimSpace(tailFile(logPath, 1800)); tail != "" {
 			return fmt.Errorf("%w\n\nLast lines from %s:\n%s", err, logPath, tail)
 		}
 		return fmt.Errorf("%w\nThe start log is %s", err, logPath)
 	}
 	in.markReady()
-	if bundle {
+	if bundle && storeData == "" {
 		go cleanupLegacyInstall(root)
 	}
 	if !quiet {

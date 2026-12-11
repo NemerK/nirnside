@@ -93,16 +93,17 @@ Not legal advice. Nobody here is a lawyer.
   | Unsigned, as now | Free | Always; and nothing carried over between releases while the file changed with every merge | |
 
   **Proposed, both free:**
-  1. *The Store is the download.* Package Nirnside as an MSIX and publish
-     it. The Store rule that changes how Nirnside works: a Store app is
-     updated only through the Store, and may not fetch and run new code
-     itself. So the Store build carries the app inside the package instead
-     of downloading it, and an update is a submission Microsoft checks
-     (hours to a few days) rather than every merge. The owner registers at
-     storedeveloper.microsoft.com and verifies his identity; the name the
-     Store shows as publisher is chosen there. To settle before building:
-     where `data/` lives (a package's own folder is removed with the app),
-     and how an install made from `Nirnside.exe` moves over.
+  1. *The Store is the download.* **Built (December 2026):** the package,
+     the launcher's Store mode and a workflow that installs the package on
+     Windows and starts it ([store.md](store.md)). The Store rule that
+     changes how Nirnside works: a Store app is updated only through the
+     Store, and may not fetch and run new code itself. So the Store build
+     carries the app inside the package instead of downloading it, and an
+     update is a submission Microsoft checks (hours to a few days) rather
+     than every merge. Where `data/` lives, and how an install made from
+     `Nirnside.exe` carries over, were measured and are in store.md. Left
+     to the owner: registering at storedeveloper.microsoft.com (an
+     identity check), reserving the name, and submitting.
   2. *The direct download stays, and gets signed if SignPath agrees.*
      Ready in the repository: the licence, the code signing policy
      ([code-signing.md](code-signing.md)) with roles, privacy and removal,

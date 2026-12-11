@@ -8,6 +8,12 @@ export interface UpdateInfo {
   sha: string | null;
   at: string | null;
   skipped: boolean;
+  /**
+   * Installed from the Microsoft Store (the launcher says so: installer/store.go).
+   * The Store updates such an install, so Nirnside neither looks for an
+   * update nor offers one.
+   */
+  store: boolean;
 }
 
 const DEFAULT_REPO = "NemerK/nirnside";
@@ -18,7 +24,8 @@ const DEFAULT_REF = "main";
  * The account database is never part of an update.
  */
 export function getUpdateInfo(): UpdateInfo {
-  const skipped = process.env.NIRNSIDE_SKIP_UPDATE === "1";
+  const store = process.env.NIRNSIDE_STORE === "1";
+  const skipped = store || process.env.NIRNSIDE_SKIP_UPDATE === "1";
   let repo = process.env.NIRNSIDE_UPDATE_REPO || DEFAULT_REPO;
   let fallbackRef = process.env.NIRNSIDE_UPDATE_REF || DEFAULT_REF;
   const channelFile = join(process.cwd(), "nirnside-channel.json");
@@ -57,5 +64,5 @@ export function getUpdateInfo(): UpdateInfo {
     }
   }
 
-  return { repo, ref, source, sha, at, skipped };
+  return { repo, ref, source, sha, at, skipped, store };
 }
