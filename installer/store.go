@@ -20,10 +20,12 @@ import (
  *     update of the app, none of itself. A new version is a new package.
  *   - The package's own folder cannot be written to. Player data and the
  *     log go to %LOCALAPPDATA%\Nirnside, the same place a direct install
- *     uses. For a packaged app Windows keeps what is written there in the
- *     package's own storage and shows it merged with what is already in the
- *     real folder, so a player who used Nirnside.exe before finds their
- *     data, and removing the Store app removes what it wrote.
+ *     uses. What Windows does with that for a packaged app was measured by
+ *     installing the package on a Windows runner (docs/store.md): where the
+ *     folder does not exist, Windows keeps it in the package's own storage,
+ *     and it goes when the app is removed; where a direct install already
+ *     made it, the Store build reads and writes that same folder, so the
+ *     player finds their account as they left it.
  *
  * It is the same Nirnside.exe as the direct download. What makes it the
  * Store build is the file store.json beside it, which only the package has.

@@ -650,6 +650,17 @@ Write these once; a new look lays them out.
   itself, and never puts an older one over a newer one, since Minion may
   have updated it first (`addonAction`). Player data
   lives in `data/` outside the bundle and is never shipped.
+- **The Microsoft Store build** (`docs/store.md`). The same launcher and
+  app in one package, which Microsoft signs: the one free download
+  Windows does not warn about. The *Store package* workflow builds it on
+  Windows and installs and starts it there before it counts as built. In
+  that build the launcher downloads nothing and the app does not look for
+  updates (`installer/store.go`, `NIRNSIDE_STORE`): a Store app is updated
+  only through the Store. **Whatever is added to an update or install
+  path must do nothing in a Store install**, and whatever the app writes
+  goes under its data folder, never beside its own files, which a package
+  cannot write to. `Nirnside.exe` itself is the same file, byte for byte,
+  until `installer/` changes (`docs/code-signing.md`).
 
 ---
 
@@ -697,3 +708,5 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
 | Launcher | `installer/` (Go) |
 | Release | `.github/workflows/pack-zip.yml`, `scripts/make-bundle.mjs` |
+| The Microsoft Store build, and what the owner does to publish it | `docs/store.md`, `store/`, `installer/store.go`, `.github/workflows/store-package.yml` |
+| Signing, checking a download, removing Nirnside | `docs/code-signing.md` |

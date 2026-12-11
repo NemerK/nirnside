@@ -27,6 +27,10 @@ built from this repository.
 Nothing is built on a maintainer's computer. Only `Nirnside.exe` is a
 program Windows judges, and only it is signed.
 
+The Microsoft Store build ([store.md](store.md)) is the same launcher and
+app in one package, made by the *Store package* workflow. Microsoft signs
+that package; no certificate of the project's is involved.
+
 `Nirnside.exe` is the same file, byte for byte, until the launcher's own
 source changes: it is stamped with the last commit under `installer/` and
 built by one pinned Go toolchain with `-trimpath`. Anyone can build it
@@ -68,7 +72,12 @@ tab naming the signer.
 
 ## Removing Nirnside
 
-Nirnside adds nothing to the Windows registry and installs no service.
+Installed from the Microsoft Store: remove it like any app (Settings,
+Apps). If you never used `Nirnside.exe`, that removes your data too; the
+addons in step 4 below are still yours to delete.
+
+Installed with `Nirnside.exe`: Nirnside adds nothing to the Windows
+registry and installs no service.
 
 1. Close Nirnside.
 2. Delete the folder `%LOCALAPPDATA%\Nirnside`. Your database is in its
