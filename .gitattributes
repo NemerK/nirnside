@@ -1,0 +1,7 @@
+# The launcher embeds launcher.html as it is on disk. A Windows checkout
+# that turned its line ends into CRLF built a different Nirnside.exe from
+# the same source (the Store package workflow, December 2026). These stay
+# LF everywhere, so the file is the same wherever it is built.
+installer/*.html text eol=lf
+installer/*.go text eol=lf
+installer/go.mod text eol=lf
