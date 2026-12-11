@@ -13,7 +13,7 @@
 //   runtime/node.exe    Node.js, as nodejs.org publishes it
 //   Assets/             the pictures (store/Assets)
 //   AppxManifest.xml
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const args = new Map();
@@ -63,6 +63,23 @@ cpSync(node, join(out, "runtime", "node.exe"));
 // (.next/node_modules/better-sqlite3-<hash>). A package holds no links, and
 // the packer leaves them out without a word, so the link becomes the folder.
 cpSync(bundle, join(out, "app"), { recursive: true, dereference: true });
+// On Windows the link is a junction, which the copy above carries over as a
+// link all the same. Whatever is still a link is replaced by what it points to.
+function fillLinks(dir, from) {
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    const here = join(dir, ent.name);
+    const there = join(from, ent.name);
+    if (lstatSync(here).isSymbolicLink()) {
+      const target = realpathSync(there);
+      rmSync(here, { recursive: true, force: true });
+      cpSync(target, here, { recursive: true, dereference: true });
+      console.log(`link filled in: ${here}`);
+    } else if (ent.isDirectory()) {
+      fillLinks(here, there);
+    }
+  }
+}
+fillLinks(join(out, "app"), bundle);
 cpSync(join(root, "store", "Assets"), join(out, "Assets"), { recursive: true });
 
 const build = JSON.parse(readFileSync(join(bundle, "nirnside-build.json"), "utf8"));
@@ -100,7 +117,7 @@ function walk(dir) {
   }
 }
 walk(out);
-if (!readdirSync(join(out, "app", ".next", "node_modules"), { withFileTypes: true }).every((e) => e.isDirectory())) {
+if (readdirSync(join(out, "app", ".next", "node_modules")).some((name) => lstatSync(join(out, "app", ".next", "node_modules", name)).isSymbolicLink())) {
   console.error("a link was left in app/.next/node_modules: the package would miss the module behind it");
   process.exit(1);
 }
