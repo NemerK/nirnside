@@ -112,48 +112,48 @@ jobs:
 
           # One install, start, look and removal. Returns $true when something was wrong.
           function Try-Install($label) {
-            ""
-            "=== $label"
+            Write-Host ""
+            Write-Host "=== $label"
             $fail = $false
-            Add-AppxPackage -Path $msix
+            Add-AppxPackage -Path $msix | Out-Null
             $pkg = Get-AppxPackage -Name "Nirnside.Test"
             if (-not $pkg) { throw "the package did not install" }
-            "Installed: $($pkg.PackageFullName)"
+            Write-Host "Installed: $($pkg.PackageFullName)"
             $private = "$env:LOCALAPPDATA\Packages\$($pkg.PackageFamilyName)\LocalCache\Local\Nirnside"
 
             # Start it as Windows starts a Store app: by its identity, not by a path.
-            try { Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Nirnside" } catch { "start by identity failed: $($_.Exception.Message)" }
+            try { Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Nirnside" } catch { Write-Host "start by identity failed: $($_.Exception.Message)" }
             $ok = $false
             for ($i = 0; $i -lt 30 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Up }
-            "Started by identity: $ok (launcher processes: $(@(Get-Process -Name Nirnside -ErrorAction SilentlyContinue).Count))"
+            Write-Host "Started by identity: $ok (launcher processes: $(@(Get-Process -Name Nirnside -ErrorAction SilentlyContinue).Count))"
             if (-not $ok) {
-              "Starting it inside the package another way."
-              Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId "Nirnside" -Command "$($pkg.InstallLocation)\Nirnside.exe" -PreventBreakaway
+              Write-Host "Starting it inside the package another way."
+              Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId "Nirnside" -Command "$($pkg.InstallLocation)\Nirnside.exe" -PreventBreakaway | Out-Null
               for ($i = 0; $i -lt 45 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Up }
             }
-            "App answers: $ok"
+            Write-Host "App answers: $ok"
             if (-not $ok) { $fail = $true }
             foreach ($u in @("/", "/characters", "/party", "/setup")) {
-              try { $r = Invoke-WebRequest ("http://127.0.0.1:43219" + $u) -UseBasicParsing -TimeoutSec 90 -MaximumRedirection 5; "$u -> $($r.StatusCode)" } catch { "$u -> FAILED: $($_.Exception.Message)"; $fail = $true }
+              try { $r = Invoke-WebRequest ("http://127.0.0.1:43219" + $u) -UseBasicParsing -TimeoutSec 90 -MaximumRedirection 5; Write-Host "$u -> $($r.StatusCode)" } catch { Write-Host "$u -> FAILED: $($_.Exception.Message)"; $fail = $true }
             }
             try {
               $setup = (Invoke-WebRequest http://127.0.0.1:43219/setup -UseBasicParsing -TimeoutSec 90).Content
-              if ($setup -notmatch "Microsoft Store") { "Setup does not say this copy came from the Store"; $fail = $true } else { "Setup says it came from the Microsoft Store" }
+              if ($setup -notmatch "Microsoft Store") { Write-Host "Setup does not say this copy came from the Store"; $fail = $true } else { Write-Host "Setup says it came from the Microsoft Store" }
             } catch { $fail = $true }
 
             # Where did the data go?
-            "--- the package's own storage: $private"; Files $private
-            "--- the real folder: $real"; Files $real
+            Write-Host "--- the package's own storage: $private"; Files $private | Write-Host
+            Write-Host "--- the real folder: $real"; Files $real | Write-Host
             $script:dbPrivate = Test-Path "$private\data\nirnside.db"
             $script:dbReal = Test-Path "$real\data\nirnside.db"
-            "database in the package's storage: $script:dbPrivate; in the real folder: $script:dbReal"
-            if (-not ($script:dbPrivate -or $script:dbReal)) { "no database was created"; $fail = $true }
-            if ($fail) { foreach ($log in @("$private\nirnside-installer.log", "$real\nirnside-installer.log")) { if (Test-Path $log) { "--- $log"; Get-Content $log -Tail 25 } } }
+            Write-Host "database in the package's storage: $script:dbPrivate; in the real folder: $script:dbReal"
+            if (-not ($script:dbPrivate -or $script:dbReal)) { Write-Host "no database was created"; $fail = $true }
+            if ($fail) { foreach ($log in @("$private\nirnside-installer.log", "$real\nirnside-installer.log")) { if (Test-Path $log) { Write-Host "--- $log"; Get-Content $log -Tail 25 | Write-Host } } }
 
             Get-Process -Name "Nirnside", "node" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*WindowsApps*" } | Stop-Process -Force -ErrorAction SilentlyContinue
             for ($i = 0; $i -lt 10 -and (Up); $i++) { Start-Sleep -Seconds 1 }
-            Remove-AppxPackage -Package $pkg.PackageFullName
-            "Removed. The package's storage still there: $(Test-Path $private)"
+            Remove-AppxPackage -Package $pkg.PackageFullName | Out-Null
+            Write-Host "Removed. The package's storage still there: $(Test-Path $private)"
             return $fail
           }
 
