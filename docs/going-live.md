@@ -76,12 +76,47 @@ Not legal advice. Nobody here is a lawyer.
 - **Agreed:** the code is under the GNU Affero General Public License,
   version 3 (owner, December 2026). Anyone may use, change and share it;
   who shares or hosts a changed Nirnside must publish their changes.
-- An unsigned program gets Windows' SmartScreen warning. **Proposed:** apply
-  to SignPath Foundation (free for open source: an OSI-approved licence, a
-  public repository, an earlier release, two-step sign-in on the accounts;
-  the publisher shown is SignPath Foundation). Microsoft's own service is
-  about $10 a month and may not be open to individuals outside the USA and
-  Canada.
+- **A download Windows trusts, for free** (looked into on 11 December
+  2026; Microsoft's and SignPath's own pages). Two different things stop a
+  download: SmartScreen ("Windows protected your PC"), which asks whether
+  this file or its signer is known, and an antivirus calling the file
+  harmful. A signature answers the first only over time: since 2024 no
+  certificate, at any price, skips the notice for a new signer. The one
+  thing that does is the Microsoft Store.
+
+  | Route | Cost | The notice | Open to the owner |
+  | --- | --- | --- | --- |
+  | Microsoft Store, as an MSIX package. Microsoft signs it | Free; a free individual account, identity checked | None, from the first download | Yes, worldwide |
+  | SignPath Foundation signs `Nirnside.exe` | Free | Named publisher (SignPath Foundation); may still show until the file is known | If accepted: asks for "a certain verifiable reputation", which it does not define. The repository has no stars and a handful of downloads |
+  | Azure Artifact Signing (was Trusted Signing) | About $10 a month | Shows until the signer is known | No: individuals only in the USA and Canada |
+  | A certificate from an authority | From about $25 a year (Certum, open source) to several hundred | Shows until the signer is known | Yes, not free |
+  | Unsigned, as now | Free | Always; and nothing carried over between releases while the file changed with every merge | |
+
+  **Proposed, both free:**
+  1. *The Store is the download.* Package Nirnside as an MSIX and publish
+     it. The Store rule that changes how Nirnside works: a Store app is
+     updated only through the Store, and may not fetch and run new code
+     itself. So the Store build carries the app inside the package instead
+     of downloading it, and an update is a submission Microsoft checks
+     (hours to a few days) rather than every merge. The owner registers at
+     storedeveloper.microsoft.com and verifies his identity; the name the
+     Store shows as publisher is chosen there. To settle before building:
+     where `data/` lives (a package's own folder is removed with the app),
+     and how an install made from `Nirnside.exe` moves over.
+  2. *The direct download stays, and gets signed if SignPath agrees.*
+     Ready in the repository: the licence, the code signing policy
+     ([code-signing.md](code-signing.md)) with roles, privacy and removal,
+     builds only on GitHub's runners, and (December 2026) a launcher that
+     is the same file until its own source changes, so each signing is
+     approved once per launcher and not once per merge. The owner turns
+     on two-step sign-in on GitHub and applies at signpath.org/apply.
+  3. *If an antivirus calls the file harmful* (Go programs that download
+     and start other programs draw this): send it to Microsoft as its
+     developer at microsoft.com/wdsi/filesubmission, which is free. A
+     signature and the Store both make it rarer.
+
+  Not found out: how Tamriel Trade Centre's client is signed. The other
+  ESO tools looked at ship unsigned and say so on their download pages.
 - GitHub Releases already serves the download for free. A small static page
   (GitHub Pages) can hold the download, this notice and PRIVACY.md. A domain
   is about $10 a year for .com and $14 for .app.
