@@ -81,9 +81,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The launcher is stamped with the last commit that changed it (below).
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.22"
+          # One exact toolchain, so the same launcher source gives the same file.
+          go-version: "1.22.12"
       - name: Test installer
         run: go test
         working-directory: installer
@@ -91,12 +95,24 @@ jobs:
         working-directory: installer
         run: |
           mkdir -p ../dist
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w -H=windowsgui -X main.launcherCommit=$(git rev-parse --short HEAD)" -o ../dist/Nirnside.exe .
+          # Nirnside.exe is the same file, byte for byte, until the launcher
+          # itself changes: it is stamped with the last commit under installer/
+          # and built with -trimpath by one pinned toolchain. Windows judges a
+          # download by its hash (and by its signer, once signed), so a file
+          # that changed with every merge never earned any standing; and a
+          # signing service that approves each file by hand is asked only when
+          # there is a new launcher. See docs/code-signing.md.
+          STAMP=$(git log -1 --format=%h -- .)
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -H=windowsgui -X main.launcherCommit=$STAMP" -o ../dist/Nirnside.exe .
+          sha256sum ../dist/Nirnside.exe
 
       # Code signing kills the SmartScreen "Windows protected your PC" warning.
       # Set the repo variable CODE_SIGNING=azure-trusted-signing and the six
-      # secrets below (Azure Trusted Signing, ~$9.99/month; individual accounts
-      # are supported) and every release exe is signed automatically.
+      # secrets below (Azure Artifact Signing, formerly Trusted Signing, about
+      # $9.99 a month) and every release exe is signed automatically. As of
+      # December 2026 Microsoft offers it to individuals only in the USA and
+      # Canada, and to organizations in a longer list of countries; the free
+      # routes are in docs/code-signing.md.
       #   AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET,
       #   TRUSTED_SIGNING_ENDPOINT (e.g. https://eus.codesigning.azure.net),
       #   TRUSTED_SIGNING_ACCOUNT_NAME, TRUSTED_SIGNING_CERT_PROFILE
@@ -155,7 +171,7 @@ jobs:
             **Windows:** download **Nirnside.exe** and double-click it.
             It installs Nirnside on this PC and opens the Nirnside launcher window. You do not install Node.js, Visual Studio, or Python.
 
-            If Windows SmartScreen appears: More info → Run anyway.
+            If Windows SmartScreen appears: More info → Run anyway. The file is not signed yet: see the [Code signing policy](https://github.com/NemerK/nirnside/blob/main/docs/code-signing.md), which also says how to check a download and how to remove Nirnside.
 
             The zip + `start-nirnside.cmd` is for people who already have Node, and for macOS/Linux (`start-nirnside.sh`).
 

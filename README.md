@@ -82,7 +82,9 @@ The project is public: **https://github.com/NemerK/nirnside**
    under a collapsed **Assets** section).
 2. Double-click it. A short wizard puts Nirnside on this PC and opens a
    browser. You do not install Node.js, Visual Studio, or Python.
-3. If Windows SmartScreen appears: **More info → Run anyway**.
+3. If Windows SmartScreen appears: **More info → Run anyway**. The file is
+   not signed yet; the [Code signing policy](docs/code-signing.md) says
+   where that stands and how to check your download.
 4. In ESO: character select → AddOns → enable **Nirnside Snapshot**, then
    log out (or `/reloadui`). Use **Setup** in the app if it does not find
    `Documents\Elder Scrolls Online` by itself.
@@ -90,6 +92,9 @@ The project is public: **https://github.com/NemerK/nirnside**
 That is the whole install. No Nirnside account, no extra server, nothing uploaded.
 Nirnside is free: no price, no ads. [PRIVACY.md](PRIVACY.md) lists what it reads
 and every host it connects to.
+
+To remove Nirnside, see
+[Removing Nirnside](docs/code-signing.md#removing-nirnside).
 
 macOS / Linux, or a zip if you already use Node: download
 <https://github.com/NemerK/nirnside/archive/refs/heads/main.zip>, then
