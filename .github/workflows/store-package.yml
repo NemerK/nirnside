@@ -68,7 +68,7 @@ jobs:
             "Windows SDK: $($sdk.FullName)"
             # The pictures' index: Windows picks scale-200 or targetsize-32 through it.
             $cfg = "$env:RUNNER_TEMP\priconfig.xml"
-            & "$($sdk.FullName)\makepri.exe" createconfig /cf $cfg /dl en-US /pv 10.0.0 /o | Out-Null
+            & "$($sdk.FullName)\makepri.exe" createconfig /cf $cfg /dl en-US /pv 10.0.0 /o
             if ($LASTEXITCODE) { throw "makepri createconfig failed" }
             # One index in the one package: no separate resource packages.
             [xml]$x = Get-Content $cfg
