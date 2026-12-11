@@ -26,6 +26,12 @@ func main() {
 
 	exe, _ := os.Executable()
 	exeDir := filepath.Dir(exe)
+	// A Microsoft Store install carries the app and is updated by the Store:
+	// none of the install and update machinery below applies (store.go).
+	if isStorePackage(exeDir) {
+		runStore(exeDir)
+		return
+	}
 	cleanupSwapArtifacts(exeDir)
 	existing := detectExistingRoot(exeDir)
 	if existing != "" && existing != exeDir {
@@ -81,36 +87,12 @@ func main() {
 		})
 	}
 
-	ln, port, err := listenLocal(43218)
+	launcherURL, err := in.serveLauncher()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		messageBox("Nirnside", err.Error())
 		os.Exit(1)
 	}
-	launcherBase = fmt.Sprintf("http://127.0.0.1:%d", port)
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		data, _ := fs.ReadFile(wizardFS, "launcher.html")
-		page := strings.ReplaceAll(string(data), "{{LAUNCHER_VERSION}}", launcherVersion)
-		page = strings.ReplaceAll(page, "{{LAUNCHER_COMMIT}}", launcherCommit)
-		_, _ = w.Write([]byte(page))
-	})
-	mux.HandleFunc("/api/defaults", in.handleDefaults)
-	mux.HandleFunc("/api/state", in.handleState)
-	mux.HandleFunc("/api/launcher-log", in.handleLauncherLog)
-	mux.HandleFunc("/api/install", in.handleInstall)
-	mux.HandleFunc("/api/apply-update", in.handleApplyUpdate)
-	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 8 * time.Second}
-	go func() { _ = srv.Serve(ln) }()
-
-	launcherURL := fmt.Sprintf("http://127.0.0.1:%d/", port)
-	fmt.Println("Nirnside Launcher", launcherVersion, "("+launcherCommit+")")
 	fmt.Println("Opening the launcher window:", launcherURL)
 	_ = openLauncherWindow(launcherURL)
 
@@ -141,4 +123,40 @@ func main() {
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
+}
+
+// Serve the launcher's own page (the progress window) on a local port and
+// return its address. A Store install has no install or update to offer, so
+// those two routes are left out there.
+func (in *installer) serveLauncher() (string, error) {
+	ln, port, err := listenLocal(43218)
+	if err != nil {
+		return "", err
+	}
+	launcherBase = fmt.Sprintf("http://127.0.0.1:%d", port)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		data, _ := fs.ReadFile(wizardFS, "launcher.html")
+		page := strings.ReplaceAll(string(data), "{{LAUNCHER_VERSION}}", launcherVersion)
+		page = strings.ReplaceAll(page, "{{LAUNCHER_COMMIT}}", launcherCommit)
+		_, _ = w.Write([]byte(page))
+	})
+	mux.HandleFunc("/api/defaults", in.handleDefaults)
+	mux.HandleFunc("/api/state", in.handleState)
+	mux.HandleFunc("/api/launcher-log", in.handleLauncherLog)
+	if storeData == "" {
+		mux.HandleFunc("/api/install", in.handleInstall)
+		mux.HandleFunc("/api/apply-update", in.handleApplyUpdate)
+	}
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 8 * time.Second}
+	go func() { _ = srv.Serve(ln) }()
+
+	fmt.Println("Nirnside Launcher", launcherVersion, "("+launcherCommit+")")
+	return fmt.Sprintf("http://127.0.0.1:%d/", port), nil
 }

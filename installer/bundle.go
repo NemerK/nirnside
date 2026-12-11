@@ -273,21 +273,31 @@ func bundleUpdatePending(root string) bool {
 	return !sameCommit(installedBundleSha(root), man.Sha)
 }
 
-/** Start the ready-built server: <runtime>/node app/server.js, data in <install>/data. */
-func startBundle(log *os.File, root string) (*exec.Cmd, error) {
+/** What the ready-built server is started with: where its data is, and who updates it. */
+func bundleEnv(root string) []string {
 	env := runtimeEnv(root)
 	env = append(env,
 		"PORT="+fmt.Sprint(appPort),
 		"NODE_ENV=production",
-		"NIRNSIDE_DB="+filepath.Join(root, "data", "nirnside.db"),
-		"NIRNSIDE_INSTALL_ROOT="+root,
+		"NIRNSIDE_DB="+filepath.Join(writableRoot(root), "data", "nirnside.db"),
 	)
-	if launcherBase != "" {
-		env = append(env, "NIRNSIDE_LAUNCHER_URL="+launcherBase)
+	if storeData != "" {
+		// The Store updates a Store install; the app is not to look for one or ask the launcher for it.
+		env = append(env, storeEnv()...)
+	} else {
+		env = append(env, "NIRNSIDE_INSTALL_ROOT="+root)
+		if launcherBase != "" {
+			env = append(env, "NIRNSIDE_LAUNCHER_URL="+launcherBase)
+		}
 	}
+	return env
+}
+
+/** Start the ready-built server: <runtime>/node app/server.js, data in <install>/data. */
+func startBundle(log *os.File, root string) (*exec.Cmd, error) {
 	cmd := exec.Command(runtimeNode(root), appServer(root))
 	cmd.Dir = appDir(root)
-	cmd.Env = env
+	cmd.Env = bundleEnv(root)
 	if log != nil {
 		cmd.Stdout = log
 		cmd.Stderr = log

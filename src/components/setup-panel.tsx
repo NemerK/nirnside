@@ -56,6 +56,7 @@ type SetupStatus = {
     sha: string | null;
     at: string | null;
     skipped: boolean;
+    store?: boolean;
   };
 };
 
@@ -490,17 +491,24 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
           <RefreshCw className="h-4 w-4 text-accent" />
           Updates
         </div>
-        <p className="text-sm text-fg-muted">
-          When a newer version is published, an Update button appears at the top of the window. Nirnside downloads it
-          and reloads this window on the new version. Starting from the shortcut still updates too. Your account
-          database in <code className="rounded bg-surface-2 px-1">data/</code> is never overwritten, and nothing is
-          uploaded.
-        </p>
+        {status.update.store ? (
+          <p className="text-sm text-fg-muted">
+            This copy came from the Microsoft Store, which updates it for you. Your account database is kept outside
+            the app and is never overwritten by an update, and nothing is uploaded.
+          </p>
+        ) : (
+          <p className="text-sm text-fg-muted">
+            When a newer version is published, an Update button appears at the top of the window. Nirnside downloads
+            it and reloads this window on the new version. Starting from the shortcut still updates too. Your account
+            database in <code className="rounded bg-surface-2 px-1">data/</code> is never overwritten, and nothing is
+            uploaded.
+          </p>
+        )}
         <p className="mt-2 font-mono text-xs text-fg-subtle">
-          Tracking {status.update.repo}
-          {status.update.source === "git" ? " (git pull of main)" : ` @ ${status.update.ref}`}
+          {status.update.store ? "Microsoft Store" : `Tracking ${status.update.repo}`}
+          {status.update.store ? "" : status.update.source === "git" ? " (git pull of main)" : ` @ ${status.update.ref}`}
           {status.update.sha ? ` · ${status.update.sha.slice(0, 7)}` : ""}
-          {status.update.skipped ? " · updates skipped" : ""}
+          {status.update.skipped && !status.update.store ? " · updates skipped" : ""}
         </p>
       </Card>
 
