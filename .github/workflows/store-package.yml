@@ -73,6 +73,8 @@ jobs:
             # One index in the one package: no separate resource packages.
             [xml]$x = Get-Content $cfg
             foreach ($p in @($x.resources.packaging)) { if ($p) { [void]$x.resources.RemoveChild($p) } }
+            # Only the pictures are resources. The app's own files are just files.
+            $x.resources.index.startIndexAt = "\Assets"
             $x.Save($cfg)
             & "$($sdk.FullName)\makepri.exe" new /pr $layout /cf $cfg /of "$layout\resources.pri" /mn "$layout\AppxManifest.xml" /o
             if ($LASTEXITCODE) { throw "makepri new failed" }
@@ -94,11 +96,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $msix = "$env:RUNNER_TEMP\Nirnside-test.msix"
           $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64" -Directory | Sort-Object Name | Select-Object -Last 1
-
-          # What a player who used Nirnside.exe before already has: data in the real folder.
           $real = "$env:LOCALAPPDATA\Nirnside"
-          New-Item -ItemType Directory -Force "$real\data" | Out-Null
-          Set-Content "$real\data\from-the-direct-install.txt" "kept"
 
           # A certificate for this run only, trusted on this runner only.
           $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Nirnside Test" -KeyUsage DigitalSignature -FriendlyName "Nirnside test" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
@@ -109,57 +107,73 @@ jobs:
           & "$($sdk.FullName)\signtool.exe" sign /fd SHA256 /f "$env:RUNNER_TEMP\test.pfx" /p "test-only" $msix
           if ($LASTEXITCODE) { throw "signtool failed" }
 
-          Add-AppxPackage -Path $msix
-          $pkg = Get-AppxPackage -Name "Nirnside.Test"
-          if (-not $pkg) { throw "the package did not install" }
-          "Installed: $($pkg.PackageFullName)"
-          "At:        $($pkg.InstallLocation)"
-
-          # Start it as Windows starts a Store app: by its identity, not by a path.
-          $started = $false
-          try {
-            Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Nirnside"
-            $started = $true
-          } catch { "shell start failed: $($_.Exception.Message)" }
-
           function Up { try { (Invoke-WebRequest http://127.0.0.1:43219/api/health -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { $false } }
-          $ok = $false
-          for ($i = 0; $i -lt 45 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Up }
-          if (-not $ok) {
-            "Not up after a start by identity; starting it inside the package another way."
-            Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId "Nirnside" -Command "$($pkg.InstallLocation)\Nirnside.exe" -PreventBreakaway
-            for ($i = 0; $i -lt 60 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Up }
+          function Files($dir) { if (Test-Path $dir) { Get-ChildItem $dir -Recurse -File | Select-Object -First 25 | ForEach-Object { "   " + $_.FullName.Substring($dir.Length) + "  " + $_.Length } } else { "   (nothing there)" } }
+
+          # One install, start, look and removal. Returns $true when something was wrong.
+          function Try-Install($label) {
+            ""
+            "=== $label"
+            $fail = $false
+            Add-AppxPackage -Path $msix
+            $pkg = Get-AppxPackage -Name "Nirnside.Test"
+            if (-not $pkg) { throw "the package did not install" }
+            "Installed: $($pkg.PackageFullName)"
+            $private = "$env:LOCALAPPDATA\Packages\$($pkg.PackageFamilyName)\LocalCache\Local\Nirnside"
+
+            # Start it as Windows starts a Store app: by its identity, not by a path.
+            try { Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Nirnside" } catch { "start by identity failed: $($_.Exception.Message)" }
+            $ok = $false
+            for ($i = 0; $i -lt 30 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Up }
+            "Started by identity: $ok (launcher processes: $(@(Get-Process -Name Nirnside -ErrorAction SilentlyContinue).Count))"
+            if (-not $ok) {
+              "Starting it inside the package another way."
+              Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId "Nirnside" -Command "$($pkg.InstallLocation)\Nirnside.exe" -PreventBreakaway
+              for ($i = 0; $i -lt 45 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Up }
+            }
+            "App answers: $ok"
+            if (-not $ok) { $fail = $true }
+            foreach ($u in @("/", "/characters", "/party", "/setup")) {
+              try { $r = Invoke-WebRequest ("http://127.0.0.1:43219" + $u) -UseBasicParsing -TimeoutSec 90 -MaximumRedirection 5; "$u -> $($r.StatusCode)" } catch { "$u -> FAILED: $($_.Exception.Message)"; $fail = $true }
+            }
+            try {
+              $setup = (Invoke-WebRequest http://127.0.0.1:43219/setup -UseBasicParsing -TimeoutSec 90).Content
+              if ($setup -notmatch "Microsoft Store") { "Setup does not say this copy came from the Store"; $fail = $true } else { "Setup says it came from the Microsoft Store" }
+            } catch { $fail = $true }
+
+            # Where did the data go?
+            "--- the package's own storage: $private"; Files $private
+            "--- the real folder: $real"; Files $real
+            $script:dbPrivate = Test-Path "$private\data\nirnside.db"
+            $script:dbReal = Test-Path "$real\data\nirnside.db"
+            "database in the package's storage: $script:dbPrivate; in the real folder: $script:dbReal"
+            if (-not ($script:dbPrivate -or $script:dbReal)) { "no database was created"; $fail = $true }
+            if ($fail) { foreach ($log in @("$private\nirnside-installer.log", "$real\nirnside-installer.log")) { if (Test-Path $log) { "--- $log"; Get-Content $log -Tail 25 } } }
+
+            Get-Process -Name "Nirnside", "node" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*WindowsApps*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+            for ($i = 0; $i -lt 10 -and (Up); $i++) { Start-Sleep -Seconds 1 }
+            Remove-AppxPackage -Package $pkg.PackageFullName
+            "Removed. The package's storage still there: $(Test-Path $private)"
+            return $fail
           }
 
-          $fail = -not $ok
-          "App answers: $ok"
-          foreach ($u in @("/", "/characters", "/party", "/setup")) {
-            try { $r = Invoke-WebRequest ("http://127.0.0.1:43219" + $u) -UseBasicParsing -TimeoutSec 90 -MaximumRedirection 5; "$u -> $($r.StatusCode)" } catch { "$u -> FAILED: $($_.Exception.Message)"; $fail = $true }
-          }
-          try {
-            $setup = (Invoke-WebRequest http://127.0.0.1:43219/setup -UseBasicParsing -TimeoutSec 90).Content
-            if ($setup -notmatch "Microsoft Store") { "Setup does not say this copy came from the Store"; $fail = $true } else { "Setup says it came from the Microsoft Store" }
-          } catch { $fail = $true }
+          # 1. A player who never had Nirnside: nothing in the real folder.
+          if (Test-Path $real) { Remove-Item $real -Recurse -Force }
+          $bad = Try-Install "A new player: no Nirnside folder on this computer"
+          $newPlayerPrivate = $script:dbPrivate; $newPlayerReal = $script:dbReal
 
-          # Where did the data go? Windows keeps a packaged app's writes to AppData in the package's own storage.
-          $private = "$env:LOCALAPPDATA\Packages\$($pkg.PackageFamilyName)\LocalCache\Local\Nirnside"
-          "--- the package's own storage: $private"
-          if (Test-Path $private) { Get-ChildItem $private -Recurse -File | Select-Object -First 30 | ForEach-Object { "   " + $_.FullName.Substring($private.Length) + "  " + $_.Length } } else { "   (nothing there)" }
-          "--- the real folder: $real"
-          Get-ChildItem $real -Recurse -File | Select-Object -First 30 | ForEach-Object { "   " + $_.FullName.Substring($real.Length) + "  " + $_.Length }
-          $dbPrivate = Test-Path "$private\data\nirnside.db"
-          $dbReal = Test-Path "$real\data\nirnside.db"
-          "database in the package's storage: $dbPrivate; in the real folder: $dbReal"
-          if (-not ($dbPrivate -or $dbReal)) { "no database was created"; $fail = $true }
+          # 2. A player who used Nirnside.exe before: the real folder holds their data.
+          if (Test-Path $real) { Remove-Item $real -Recurse -Force }
+          New-Item -ItemType Directory -Force "$real\data" | Out-Null
+          Set-Content "$real\data\from-the-direct-install.txt" "kept"
+          $bad2 = Try-Install "A player who used Nirnside.exe before: the Nirnside folder is already there"
+          "The direct install's file is still there: $(Test-Path "$real\data\from-the-direct-install.txt")"
 
-          # The launcher's own log, from wherever it landed.
-          foreach ($log in @("$private\nirnside-installer.log", "$real\nirnside-installer.log")) { if (Test-Path $log) { "--- $log"; Get-Content $log -Tail 40 } }
-
-          Get-Process -Name "Nirnside", "node" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*WindowsApps*" -or $_.Path -like "*Nirnside*" } | Stop-Process -Force -ErrorAction SilentlyContinue
-          Start-Sleep -Seconds 2
-          Remove-AppxPackage -Package $pkg.PackageFullName
-          "Removed. The package's storage still there: $(Test-Path $private). The real folder's file still there: $(Test-Path "$real\data\from-the-direct-install.txt")"
-          if ($fail) { exit 1 }
+          ""
+          "=== What this run found"
+          "New player:      database in the package's storage: $newPlayerPrivate; in the real folder: $newPlayerReal"
+          "Earlier install: database in the package's storage: $script:dbPrivate; in the real folder: $script:dbReal"
+          if ($bad -or $bad2) { exit 1 }
 
       - name: Keep the package for the Store
         if: ${{ vars.STORE_IDENTITY_NAME != '' }}

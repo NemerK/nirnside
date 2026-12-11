@@ -59,7 +59,10 @@ mkdirSync(join(out, "runtime"), { recursive: true });
 
 cpSync(exe, join(out, "Nirnside.exe"));
 cpSync(node, join(out, "runtime", "node.exe"));
-cpSync(bundle, join(out, "app"), { recursive: true });
+// The built app links its native module under a hashed name
+// (.next/node_modules/better-sqlite3-<hash>). A package holds no links, and
+// the packer leaves them out without a word, so the link becomes the folder.
+cpSync(bundle, join(out, "app"), { recursive: true, dereference: true });
 cpSync(join(root, "store", "Assets"), join(out, "Assets"), { recursive: true });
 
 const build = JSON.parse(readFileSync(join(bundle, "nirnside-build.json"), "utf8"));
@@ -97,4 +100,8 @@ function walk(dir) {
   }
 }
 walk(out);
+if (!readdirSync(join(out, "app", ".next", "node_modules"), { withFileTypes: true }).every((e) => e.isDirectory())) {
+  console.error("a link was left in app/.next/node_modules: the package would miss the module behind it");
+  process.exit(1);
+}
 console.log(`store layout: ${files} files, ${(bytes / 1e6).toFixed(1)} MB, version ${version}, identity ${name} (${publisher})`);

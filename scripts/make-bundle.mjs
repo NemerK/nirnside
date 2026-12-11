@@ -24,7 +24,7 @@ mkdirSync(out, { recursive: true });
 // The traced server, minus anything that must never ship: the git history and
 // any player data that happened to be on the build machine.
 cpSync(standalone, out, { recursive: true });
-for (const junk of [".git", "data", ".cursor", ".github", "installer", "src"]) {
+for (const junk of [".git", "data", ".cursor", ".github", "installer", "src", "store"]) {
   rmSync(join(out, junk), { recursive: true, force: true });
 }
 
