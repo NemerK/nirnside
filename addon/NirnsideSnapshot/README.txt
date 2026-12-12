@@ -17,8 +17,9 @@ What it reads
 
 Your plan in the Skills window (off until you turn it on)
   Type /nirnplan. The skill-line targets you set in the app's Planner then
-  show beside the game's own ranks: mandatory in violet, extra in blue,
-  green with a tick once reached. The app writes them to Plan.lua in this
+  show in the Skills window: a slim bar under the game's own, running over
+  the whole line, with a mark at the mandatory rank (violet) and one at
+  the extra rank (blue), green once reached. The app writes them to Plan.lua in this
   add-on's folder; the game reads that at login or /reloadui, so a change
   made in the app shows after /reloadui. Nothing the game drew is changed,
   and the marks are put away in combat. /nirnplan again turns them off.

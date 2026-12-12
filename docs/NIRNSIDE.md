@@ -95,7 +95,8 @@ in the Skills window (`PlanMarks.lua`; see "The plan in the game" in §7).
 The file is written again whenever a target, a role or the roster changes
 (`planChanged` in `db/plan-changed.ts`), into every `AddOns` folder that
 has the addon. It names a line as that character's own save names it,
-because a save carries a line's name and not its id.
+because a save carries a line's name and not its id, and gives the line's
+last rank where Nirnside knows it.
 
 Other addons: Nirnside Snapshot declares `## OptionalDependsOn:
 WizardsWardrobe`, so it loads after Wizard's Wardrobe and copies the
@@ -430,15 +431,22 @@ including a server. Database access lives in `src/lib/db/`.
   interface for anyone). `PlanMarks.lua` in the Snapshot addon draws this
   character's targets in the Skills window, held against the rank the
   game gives at that moment (a plan beside the state, principle 7):
-  - *keyboard, the selected line's header:* "Mandatory 4" in violet and
-    "Extra 7" in blue to the right of the bar, each green with a tick once
-    reached;
+  - *keyboard, the selected line's header:* **the plan's own bar, under
+    the game's** (owner, December 2026: it should be on the bar, not small
+    at the side). The game's bar is only the way to the next rank, so a
+    target has no true place on it; the plan's bar is the whole line, from
+    0 to its last rank, drawn as the Planner's `ThresholdBar` draws a
+    step: filled in violet up to a solid mark at the mandatory rank, in
+    blue from there towards a broken mark at the extra rank, green once
+    nothing is left. Its key stands to the right, "Mandatory 4" and
+    "Extra 7", each green with a tick once reached. The line's last rank
+    comes with the plan (the third number of a line in `Plan.lua`);
   - *keyboard, the list of lines:* the ranks still to reach, small, left
     of the name ("4 +7": the plus marks the extra rank, so it is never
     color alone); nothing once the line is there;
-  - *gamepad:* one line above the bar in the selected line's footer. The
-    gamepad's list rows are left alone: they size themselves to what is in
-    them.
+  - *gamepad:* the same bar under the bar in the selected line's footer,
+    and its key in one line above. The gamepad's list rows are left alone:
+    they size themselves to what is in them.
 
   Its rules are in the file's header and in the rules file (§4): labels of
   its own only, `SecurePostHook` only, everything in `pcall`, put away in

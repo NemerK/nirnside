@@ -13,13 +13,20 @@
 -- What is drawn, and where (read from the game's own interface code,
 -- esoui 12.1.7, API 101051):
 --   Keyboard, the selected line's header (ZO_Skills_SkillLineInfo_Keyboard,
---     400 wide: rank, name, a 315 wide bar): two short lines in the empty
---     space to the bar's right, "Mandatory 4" and "Extra 7".
+--     400 wide and 65 high: rank, name, a 315 wide bar that ends 11 above
+--     the header's foot): the plan's own bar in those 11, under the game's
+--     bar and as wide. The game's bar is the way to the next rank; this one
+--     is the whole line, from 0 to its last rank, filled to the rank now,
+--     with a solid mark at the mandatory rank and a broken one at the extra
+--     rank. Its key stands to the bar's right, "Mandatory 4" and "Extra 7".
+--     (Numbers under the marks would lie on the list's first heading, which
+--     starts 5 under the header.)
 --   Keyboard, the list of lines (ZO_SkillsNavigationEntry, a label 226 wide
 --     set in 74 from the left): the ranks still to reach, small, in the
 --     empty space left of the name: "4 +7" (the plus marks the extra rank).
 --   Gamepad, the footer of the selected line (ZO_GamepadXPBarFooter: name,
---     rank, a 200 wide bar): one line above the bar.
+--     rank, a 200 wide bar): the same bar under the game's, and its key in
+--     one line above it.
 --   The gamepad's list of lines is left alone: its rows size themselves to
 --     what is in them and a name can fill the whole row.
 --
@@ -47,6 +54,12 @@ local COLOR_EXTRA = "73B8F2"
 local COLOR_DONE = "6FD9A8"
 local CHECK_ICON = "EsoUI/Art/Miscellaneous/check_icon_32.dds"
 
+-- The plan's bar: how high, how far under the game's bar, how wide a mark.
+local TRACK_HEIGHT = 8
+local TRACK_GAP = 3
+local MARK_WIDTH = 3
+local MARK_OVER = 2
+
 local state = {
   hooked = false,
   planRead = false,
@@ -55,6 +68,8 @@ local state = {
   navMarks = {}, -- the game's list entry -> our label on it
   header = nil,
   footer = nil,
+  headerTrack = nil,
+  footerTrack = nil,
 }
 
 local function safe(fn, ...)
@@ -122,7 +137,9 @@ local function targetsOf(data)
     or (type(data.IsProgressionAccountWide) == "function" and data:IsProgressionAccountWide())
     or (type(data.IsClassSkillLine) == "function" and data:IsClassSkillLine())
   local rank = known and (tonumber(data:GetCurrentRank()) or 0) or 0
-  return mandatory, extra, rank
+  -- The line's last rank, where the app knew it: the end of the plan's bar.
+  local last = tonumber(line[3]) or 0
+  return mandatory, extra, rank, last
 end
 
 local function tick()
@@ -176,6 +193,114 @@ local function show(label, text)
   end
 end
 
+-- The plan's bar ---------------------------------------------------------
+
+local function colorOf(hex)
+  return tonumber(string.sub(hex, 1, 2), 16) / 255, tonumber(string.sub(hex, 3, 4), 16) / 255, tonumber(string.sub(hex, 5, 6), 16) / 255
+end
+
+local function makePiece(name, parent)
+  local piece = WINDOW_MANAGER:CreateControl(name, parent, CT_TEXTURE)
+  piece:SetMouseEnabled(false)
+  piece:SetHidden(true)
+  if type(piece.SetExcludeFromResizeToFitExtents) == "function" then piece:SetExcludeFromResizeToFitExtents(true) end
+  return piece
+end
+
+-- A bar of our own under one of the game's bars, as wide as it.
+local function makeTrack(name, parent, bar)
+  local frame = WINDOW_MANAGER:CreateControl(name, parent, CT_CONTROL)
+  frame:SetMouseEnabled(false)
+  frame:SetHidden(true)
+  if type(frame.SetExcludeFromResizeToFitExtents) == "function" then frame:SetExcludeFromResizeToFitExtents(true) end
+  frame:SetAnchor(TOPLEFT, bar, BOTTOMLEFT, 0, TRACK_GAP)
+  frame:SetAnchor(TOPRIGHT, bar, BOTTOMRIGHT, 0, TRACK_GAP)
+  frame:SetHeight(TRACK_HEIGHT)
+  local track = { frame = frame, bar = bar }
+  track.ground = makePiece(name .. "Ground", frame)
+  track.ground:SetAnchorFill(frame)
+  track.ground:SetColor(0, 0, 0, 0.6)
+  track.ground:SetHidden(false)
+  track.first = makePiece(name .. "First", frame)
+  track.second = makePiece(name .. "Second", frame)
+  track.mandatory = makePiece(name .. "Mandatory", frame)
+  track.extraTop = makePiece(name .. "ExtraTop", frame)
+  track.extraBottom = makePiece(name .. "ExtraBottom", frame)
+  return track
+end
+
+-- One stretch of the bar, from one place to another, in one colour.
+local function stretch(piece, frame, from, to, hex)
+  if to <= from then
+    piece:SetHidden(true)
+    return
+  end
+  piece:ClearAnchors()
+  piece:SetAnchor(TOPLEFT, frame, TOPLEFT, from, 0)
+  piece:SetDimensions(to - from, TRACK_HEIGHT)
+  local r, g, b = colorOf(hex)
+  piece:SetColor(r, g, b, 1)
+  piece:SetHidden(false)
+end
+
+-- A mark standing at one place: from `top` down for `height`.
+local function stand(piece, frame, at, top, height, hex)
+  piece:ClearAnchors()
+  piece:SetAnchor(TOPLEFT, frame, TOPLEFT, at, top)
+  piece:SetDimensions(MARK_WIDTH, height)
+  local r, g, b = colorOf(hex)
+  piece:SetColor(r, g, b, 1)
+  piece:SetHidden(false)
+end
+
+-- Draws the plan's bar as the Planner draws a step: filled in the mandatory
+-- colour up to the solid mark, in the extra colour from there towards the
+-- broken mark, and green once nothing is left.
+local function drawTrack(track, mandatory, extra, rank, last)
+  local width = tonumber(track.bar:GetWidth()) or 0
+  if width < 20 then
+    track.frame:SetHidden(true)
+    return
+  end
+  -- The bar ends at the line's last rank; where that is not known, at the
+  -- furthest rank spoken of.
+  local span = math.max(last, mandatory, extra, rank, 1)
+  local function place(r)
+    return math.floor(width * math.min(math.max(r, 0), span) / span + 0.5)
+  end
+  local function markAt(r)
+    return math.max(0, math.min(place(r) - 1, width - MARK_WIDTH))
+  end
+  local done = (mandatory <= 0 or rank >= mandatory) and (extra <= 0 or rank >= extra)
+  if done then
+    stretch(track.first, track.frame, 0, place(rank), COLOR_DONE)
+    track.second:SetHidden(true)
+  elseif mandatory > 0 then
+    stretch(track.first, track.frame, 0, place(math.min(rank, mandatory)), COLOR_MANDATORY)
+    stretch(track.second, track.frame, place(mandatory), place(rank), COLOR_EXTRA)
+  else
+    track.first:SetHidden(true)
+    stretch(track.second, track.frame, 0, place(rank), COLOR_EXTRA)
+  end
+  local tall = TRACK_HEIGHT + 2 * MARK_OVER
+  if mandatory > 0 then
+    stand(track.mandatory, track.frame, markAt(mandatory), -MARK_OVER, tall, rank >= mandatory and COLOR_DONE or COLOR_MANDATORY)
+  else
+    track.mandatory:SetHidden(true)
+  end
+  if extra > 0 then
+    -- Broken in two, so the extra mark is not told from the mandatory one by colour alone.
+    local hex = rank >= extra and COLOR_DONE or COLOR_EXTRA
+    local piece = math.floor(tall / 2) - 1
+    stand(track.extraTop, track.frame, markAt(extra), -MARK_OVER, piece, hex)
+    stand(track.extraBottom, track.frame, markAt(extra), -MARK_OVER + tall - piece, piece, hex)
+  else
+    track.extraTop:SetHidden(true)
+    track.extraBottom:SetHidden(true)
+  end
+  track.frame:SetHidden(false)
+end
+
 -- Keyboard ---------------------------------------------------------------
 
 local function keyboardHeader(info)
@@ -206,12 +331,19 @@ local function drawKeyboard()
 
   local info = window.skillInfo
   if info then
-    local text = nil
+    local text, mandatory, extra, rank, last = nil, nil, nil, nil, nil
     if not quiet and not info:IsHidden() and type(window.GetSelectedSkillLineData) == "function" then
-      local mandatory, extra, rank = targetsOf(window:GetSelectedSkillLineData())
+      mandatory, extra, rank, last = targetsOf(window:GetSelectedSkillLineData())
       if mandatory then text = fullText(mandatory, extra, rank, "\n") end
     end
     if text or state.header then show(keyboardHeader(info), text) end
+    local bar = info.xpBar and type(info.xpBar.GetControl) == "function" and info.xpBar:GetControl()
+    if text and bar then
+      state.headerTrack = state.headerTrack or makeTrack(NAME .. "HeaderBar", info, bar)
+      drawTrack(state.headerTrack, mandatory, extra, rank, last)
+    elseif state.headerTrack then
+      state.headerTrack.frame:SetHidden(true)
+    end
   end
 
   -- An entry's control is handed from line to line as the list is rebuilt:
@@ -249,15 +381,21 @@ local function drawGamepad(skillLineData, xpBar, nameControl)
   local skills = GAMEPAD_SKILLS
   local info = type(skills) == "table" and skills.skillInfo
   if not info or not info.xpBar or xpBar ~= info.xpBar then return end
-  local text = nil
+  local text, mandatory, extra, rank, last = nil, nil, nil, nil, nil
   if isOn() and not inCombat() then
-    local mandatory, extra, rank = targetsOf(skillLineData)
+    mandatory, extra, rank, last = targetsOf(skillLineData)
     if mandatory then text = fullText(mandatory, extra, rank, "   ") end
   end
   if not text and not state.footer then return end
   local bar = type(info.xpBar.GetControl) == "function" and info.xpBar:GetControl()
   if not bar then return end
   show(gamepadFooter(info, bar), text)
+  if text then
+    state.footerTrack = state.footerTrack or makeTrack(NAME .. "FooterBar", info, bar)
+    drawTrack(state.footerTrack, mandatory, extra, rank, last)
+  elseif state.footerTrack then
+    state.footerTrack.frame:SetHidden(true)
+  end
 end
 
 local function redrawGamepad()

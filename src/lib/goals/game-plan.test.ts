@@ -5,21 +5,21 @@ import { join } from "node:path";
 import { parseLua } from "../snapshot/lua-parser";
 import { GAME_PLAN_FILE, GAME_PLAN_GLOBAL, GAME_PLAN_VERSION, gamePlanLua, gamePlanOf, gamePlanSize, luaString } from "./game-plan";
 
-const step = (name: string, mandatory: number | null, extra: number | null, domain: "skillline" | "ability" | "script" = "skillline") => ({ domain, name, mandatory, extra });
+const step = (name: string, mandatory: number | null, extra: number | null, domain: "skillline" | "ability" | "script" = "skillline", cap: number | null = null) => ({ domain, name, mandatory, extra, cap });
 
 test("gives each character the lines a target governs, with both ranks", () => {
   const plan = gamePlanOf({
     region: "EU",
     characters: [
-      { id: "200", lines: ["Scrying", "Excavation"], steps: [step("Scrying", null, 7), step("Excavation", 4, 7)] },
+      { id: "200", lines: ["Scrying", "Excavation"], steps: [step("Scrying", null, 7, "skillline", 10), step("Excavation", 4, 7, "skillline", 10)] },
       { id: "100", lines: ["Scrying"], steps: [step("Scrying", 10, null)] },
     ],
   });
   assert.deepEqual(plan, {
     region: "EU",
     characters: {
-      "100": { Scrying: [10, 0] },
-      "200": { Excavation: [4, 7], Scrying: [0, 7] },
+      "100": { Scrying: [10, 0, 0] },
+      "200": { Excavation: [4, 7, 10], Scrying: [0, 7, 10] },
     },
   });
   assert.deepEqual(gamePlanSize(plan), { characters: 2, lines: 3 });
@@ -51,7 +51,15 @@ test("counts an extra rank only above the mandatory one, and whole ranks only", 
     region: "EU",
     characters: [{ id: "1", lines: [], steps: [step("Scrying", 7, 7), step("Excavation", 7, 4), step("Soul Magic", 3.9, 6.2), step("Legerdemain", -2, Number.NaN)] }],
   });
-  assert.deepEqual(plan.characters["1"], { Excavation: [7, 0], Scrying: [7, 0], "Soul Magic": [3, 6] });
+  assert.deepEqual(plan.characters["1"], { Excavation: [7, 0, 0], Scrying: [7, 0, 0], "Soul Magic": [3, 6, 0] });
+});
+
+test("gives a line's last rank only where it can be the line's", () => {
+  const plan = gamePlanOf({
+    region: "EU",
+    characters: [{ id: "1", lines: [], steps: [step("Scrying", 4, 7, "skillline", 10), step("Bow", 42, 50, "skillline", 50), step("Odd", 4, 7, "skillline", 6), step("None", 4, null)] }],
+  });
+  assert.deepEqual(plan.characters["1"], { Bow: [42, 50, 50], None: [4, 0, 0], Odd: [4, 7, 0], Scrying: [4, 7, 10] });
 });
 
 test("the file's text reads back as the same plan", () => {
