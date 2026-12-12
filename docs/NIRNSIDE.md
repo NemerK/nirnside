@@ -456,7 +456,13 @@ including a server. Database access lives in `src/lib/db/`.
   in one line of chat what is loaded and drawn and the last mistake it
   caught: nobody can watch this file run but the player, so that line is
   how a fault is found. Whatever it draws that is not text says where it
-  stands in the game's drawing order (layer and level). Where each mark stands was
+  stands in the game's drawing order (layer and level). **It does not
+  count on being the only addon in the window**: the header is followed
+  through the game's global function that fills it
+  (`ZO_SkillLineInfo_Keyboard_Refresh`), the window's opening through its
+  scene's callback, and the window's own functions only as a third way,
+  because another addon's function put on the window itself is called in
+  place of anything hooked on its class afterwards. Where each mark stands was
   worked out from the game's interface files (cited in the header) and
   run against stand-ins (`scripts/addon-checks/plan-marks.lua`); a change to it is checked the same way and then
   seen in the game before the default is ever turned on.

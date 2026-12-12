@@ -37,6 +37,20 @@ work and delete it here.
 
 ## Open questions
 
+- **Why the header never showed, as far as the owner's screenshot tells**
+  (12 December 2026, Snapshot 0.9.70). His Skills window showed the
+  list's marks ("7", "+10") and nothing by the header: no words, no bar.
+  So "it showed" for 0.9.68 was the list's marks, and the header had never
+  been drawn. His window has another addon in it (a figure written on the
+  game's bar, two tick boxes above). The reading that fits: that addon put
+  its own `RefreshSkillLineInfo` on `SKILLS_WINDOW` itself, which is then
+  called in place of the class's function that 0.9.68 to 0.9.70 hooked, so
+  picking a line never reached the marks, while the window's opening did.
+  0.9.71 follows the header through the game's global
+  `ZO_SkillLineInfo_Keyboard_Refresh` and the opening through the scene's
+  callback, and `/nirnplan check` now counts how often each way of
+  watching has spoken and says what the header holds. Not confirmed in
+  the game; which addon it is, is not known.
 - **0.9.69's bar did not show for the owner** (12 December 2026). His
   save shows he reloaded after the addon was updated, so the new file ran:
   the words showed as before and no bar. The cause is not known. 0.9.70

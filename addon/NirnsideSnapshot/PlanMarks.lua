@@ -37,6 +37,14 @@
 --   * It watches the game's windows only through SecurePostHook, the game's
 --     own way to run after one of its functions: the game's function runs
 --     first and untouched. Without SecurePostHook it does nothing at all.
+--   * It does not count on being the only addon there. Another addon that
+--     has put its own function on the Skills window itself (not on its
+--     class) is called in place of anything hooked on the class later, so
+--     0.9.70's header never heard of a line being picked while the list's
+--     marks, drawn when the window opened, were fine. The header is now
+--     followed through the game's global function that fills it
+--     (ZO_SkillLineInfo_Keyboard_Refresh, which every caller looks up by
+--     name), and the window's opening through its scene's own callback.
 --   * Everything runs inside pcall: a mistake here leaves a mark undrawn
 --     and never an error on screen. The last one is kept, and
 --     /nirnplan check says it, with what is loaded and what is drawn:
@@ -53,7 +61,7 @@
 
 local NAME = "NirnsidePlanMarks"
 local ADDON_NAME = "NirnsideSnapshot"
-local VERSION = "0.9.70" -- the addon's own, said by /nirnplan check
+local VERSION = "0.9.71" -- the addon's own, said by /nirnplan check
 local PLAN_VERSION = 1
 
 -- Nirnside's Planner colours, lightened to read on the game's dark panels.
@@ -80,6 +88,8 @@ local state = {
   footerTrack = nil,
   broken = {}, -- a bar that could not be made is not tried again this session
   lastError = nil,
+  heard = { header = 0, window = 0, opened = 0 }, -- how often each way of watching has spoken
+  headerNote = "not looked at yet", -- what the header last showed, for /nirnplan check
 }
 
 local function safe(fn, ...)
@@ -360,22 +370,44 @@ local function keyboardNavMark(entry)
   return label
 end
 
-local function drawKeyboard()
+-- The selected line's header. `data` is the line the game has just put
+-- there, when the game said so; otherwise the line the game left on the
+-- header's bar. A header the game has hidden hides what is ours with it.
+local function drawHeader(window, data, quiet)
+  local info = window.skillInfo
+  if not info then
+    state.headerNote = "this Skills window has no header to draw by"
+    return
+  end
+  local bar = info.xpBar and type(info.xpBar.GetControl) == "function" and info.xpBar:GetControl()
+  if data == nil and bar and not info:IsHidden() then data = bar.skillLineData end
+  local text, mandatory, extra, rank, last = nil, nil, nil, nil, nil
+  if not quiet and data then
+    mandatory, extra, rank, last = targetsOf(data)
+    if mandatory then text = fullText(mandatory, extra, rank, "\n") end
+  end
+  if text or state.header then show(keyboardHeader(info), text) end
+  showTrack("headerTrack", NAME .. "HeaderBar", info, bar, text and mandatory, extra, rank, last)
+
+  local name = type(data) == "table" and type(data.GetName) == "function" and zo_strformat("<<1>>", data:GetName())
+  if not name then
+    state.headerNote = "no skill line in it"
+  elseif quiet then
+    state.headerNote = name .. ", marks put away"
+  elseif not mandatory then
+    state.headerNote = name .. ", no target"
+  else
+    state.headerNote = name .. " at rank " .. rank .. ", mandatory " .. mandatory .. ", extra " .. extra .. ", last rank " .. last .. (bar and "" or ", and no bar of the game's to draw under")
+  end
+end
+
+local function drawKeyboard(data)
   local window = SKILLS_WINDOW
   if type(window) ~= "table" or not window.control or window.control:IsHidden() then return end
   local quiet = not isOn() or inCombat()
 
-  local info = window.skillInfo
-  if info then
-    local text, mandatory, extra, rank, last = nil, nil, nil, nil, nil
-    if not quiet and not info:IsHidden() and type(window.GetSelectedSkillLineData) == "function" then
-      mandatory, extra, rank, last = targetsOf(window:GetSelectedSkillLineData())
-      if mandatory then text = fullText(mandatory, extra, rank, "\n") end
-    end
-    if text or state.header then show(keyboardHeader(info), text) end
-    local bar = info.xpBar and type(info.xpBar.GetControl) == "function" and info.xpBar:GetControl()
-    showTrack("headerTrack", NAME .. "HeaderBar", info, bar, text and mandatory, extra, rank, last)
-  end
+  -- On its own, so that the list's marks do not wait on the header.
+  safe(drawHeader, window, data, quiet)
 
   -- An entry's control is handed from line to line as the list is rebuilt:
   -- every mark is put away first, then set for the line it stands by now.
@@ -447,15 +479,45 @@ local function hook()
   if state.hooked then return true end
   if type(SecurePostHook) ~= "function" then return false end
   state.hooked = true
+  -- The keyboard window is watched three ways, each on its own, because any
+  -- one of them can be taken by another addon (see the header).
   safe(function()
-    -- The keyboard window: the header is set again whenever the selected
-    -- line changes or is updated, the list rebuilt, or the window shown.
+    -- The game fills a skill line's header through this global function;
+    -- every caller looks it up by name, so no other hook can stand in front.
+    if type(ZO_SkillLineInfo_Keyboard_Refresh) == "function" then
+      SecurePostHook(_G, "ZO_SkillLineInfo_Keyboard_Refresh", function(header, skillLineData)
+        local window = SKILLS_WINDOW
+        if type(window) == "table" and header ~= nil and header == window.skillInfo then
+          state.heard.header = state.heard.header + 1
+          safe(drawKeyboard, skillLineData)
+        end
+      end)
+    end
+  end)
+  safe(function()
+    -- The window's own refresh and showing: these also speak when the header
+    -- is put away (the subclassing entry) or the list is rebuilt.
     if type(ZO_SkillsManager) == "table" then
       local function after(window)
-        if window == SKILLS_WINDOW then safe(drawKeyboard) end
+        if window == SKILLS_WINDOW then
+          state.heard.window = state.heard.window + 1
+          safe(drawKeyboard)
+        end
       end
       if type(ZO_SkillsManager.RefreshSkillLineInfo) == "function" then SecurePostHook(ZO_SkillsManager, "RefreshSkillLineInfo", after) end
       if type(ZO_SkillsManager.OnShown) == "function" then SecurePostHook(ZO_SkillsManager, "OnShown", after) end
+    end
+  end)
+  safe(function()
+    -- The window opening, by its scene's own callback: no hook at all.
+    local scene = KEYBOARD_SKILLS_SCENE
+    if type(scene) == "table" and type(scene.RegisterCallback) == "function" and SCENE_SHOWN ~= nil then
+      scene:RegisterCallback("StateChange", function(_, newState)
+        if newState == SCENE_SHOWN or newState == SCENE_SHOWING then
+          state.heard.opened = state.heard.opened + 1
+          safe(drawKeyboard)
+        end
+      end)
     end
   end)
   safe(function()
@@ -498,13 +560,20 @@ local function check()
       .. ", " .. n(frame:GetWidth()) .. " by " .. n(frame:GetHeight())
       .. " (the game's bar: " .. n(under:GetLeft()) .. " to " .. n(under:GetRight()) .. ", ends at " .. n(under:GetBottom()) .. ")"
   end
+  -- Drawn afresh first, so the lines speak of now. Two lines: chat cuts long ones.
+  redraw()
+  local heard = state.heard
   say("Plan marks " .. VERSION
     .. ": " .. (isOn() and "on" or "off")
     .. "; targets for this character: " .. (plan and countLines(plan) or 0)
     .. "; watching the Skills window: " .. (state.hooked and "yes" or "no")
-    .. "; bar under the keyboard header: " .. bar("headerTrack")
-    .. "; bar under the gamepad footer: " .. bar("footerTrack")
+    .. " (header filled " .. heard.header .. ", window refreshed " .. heard.window .. ", opened " .. heard.opened .. ")"
     .. "; last problem: " .. (state.lastError or "none") .. ".")
+  local window = SKILLS_WINDOW
+  local open = type(window) == "table" and window.control and not window.control:IsHidden()
+  say("Keyboard header: " .. (open and state.headerNote or "the Skills window is closed (open it, pick a line, then /nirnplan check)")
+    .. "; bar under it: " .. bar("headerTrack")
+    .. "; bar under the gamepad footer: " .. bar("footerTrack") .. ".")
 end
 
 local function command(argument)
