@@ -441,12 +441,12 @@ including a server. Database access lives in `src/lib/db/`.
     nothing is left. Its key stands to the right, "Mandatory 4" and
     "Extra 7", each green with a tick once reached. The line's last rank
     comes with the plan (the third number of a line in `Plan.lua`);
-  - *keyboard, the list of lines:* the ranks still to reach, small, left
-    of the name ("4 +7": the plus marks the extra rank, so it is never
-    color alone); nothing once the line is there;
   - *gamepad:* the same bar under the bar in the selected line's footer,
-    and its key in one line above. The gamepad's list rows are left alone:
-    they size themselves to what is in them.
+    and its key in one line above;
+  - *the lists of lines are left alone*, keyboard and gamepad. The
+    keyboard's list carried small numbers left of each name at first; the
+    owner saw them beside the bar and wanted the bar alone (December
+    2026). Do not bring them back.
 
   Its rules are in the file's header and in the rules file (§4): labels of
   its own only, `SecurePostHook` only, everything in `pcall`, put away in
@@ -464,8 +464,10 @@ including a server. Database access lives in `src/lib/db/`.
   because another addon's function put on the window itself is called in
   place of anything hooked on its class afterwards. Where each mark stands was
   worked out from the game's interface files (cited in the header) and
-  run against stand-ins (`scripts/addon-checks/plan-marks.lua`); a change to it is checked the same way and then
-  seen in the game before the default is ever turned on.
+  run against stand-ins (`scripts/addon-checks/plan-marks.lua`); a change
+  to it is checked the same way and then seen in the game before the
+  default is ever turned on. The owner has seen the keyboard's bar in the
+  game (0.9.71); the gamepad's has not been seen by anyone.
 - **The plan reads the same on every page** (owner, December 2026: the
   plan must be connected to the roster). One loader reads it
   (`loadPlan`, and `characterPlan` for one character, in

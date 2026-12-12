@@ -37,6 +37,15 @@ work and delete it here.
 
 ## Open questions
 
+- **The plan's bar works in the game on keyboard** (owner, 12 December
+  2026, Snapshot 0.9.71: "seems to be working"). So following the header
+  through `ZO_SkillLineInfo_Keyboard_Refresh` was what it needed, and the
+  bar draws where it was worked out to. 0.9.72 takes the small numbers
+  out of the list of lines, which he did not want beside the bar. Still
+  open: the marks are off by default (`/nirnplan`); the gamepad footer's
+  bar has never been seen; he has not sent a picture of the bar, so its
+  look (height, the broken mark, the key's place) is only his word that it
+  works.
 - **Why the header never showed, as far as the owner's screenshot tells**
   (12 December 2026, Snapshot 0.9.70). His Skills window showed the
   list's marks ("7", "+10") and nothing by the header: no words, no bar.

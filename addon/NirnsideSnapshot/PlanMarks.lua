@@ -21,14 +21,12 @@
 --     rank. Its key stands to the bar's right, "Mandatory 4" and "Extra 7".
 --     (Numbers under the marks would lie on the list's first heading, which
 --     starts 5 under the header.)
---   Keyboard, the list of lines (ZO_SkillsNavigationEntry, a label 226 wide
---     set in 74 from the left): the ranks still to reach, small, in the
---     empty space left of the name: "4 +7" (the plus marks the extra rank).
 --   Gamepad, the footer of the selected line (ZO_GamepadXPBarFooter: name,
 --     rank, a 200 wide bar): the same bar under the game's, and its key in
 --     one line above it.
---   The gamepad's list of lines is left alone: its rows size themselves to
---     what is in them and a name can fill the whole row.
+--   The lists of lines are left alone, keyboard and gamepad. The keyboard's
+--     carried small numbers left of each name until 0.9.71; the owner saw
+--     them beside the bar and wanted the bar alone.
 --
 -- The rules this file holds to, so that it cannot spoil the game's windows:
 --   * It changes nothing the game drew. Every mark is a label of its own,
@@ -40,8 +38,8 @@
 --   * It does not count on being the only addon there. Another addon that
 --     has put its own function on the Skills window itself (not on its
 --     class) is called in place of anything hooked on the class later, so
---     0.9.70's header never heard of a line being picked while the list's
---     marks, drawn when the window opened, were fine. The header is now
+--     0.9.70's header never heard of a line being picked, while what was
+--     drawn when the window opened was fine. The header is now
 --     followed through the game's global function that fills it
 --     (ZO_SkillLineInfo_Keyboard_Refresh, which every caller looks up by
 --     name), and the window's opening through its scene's own callback.
@@ -61,7 +59,7 @@
 
 local NAME = "NirnsidePlanMarks"
 local ADDON_NAME = "NirnsideSnapshot"
-local VERSION = "0.9.71" -- the addon's own, said by /nirnplan check
+local VERSION = "0.9.72" -- the addon's own, said by /nirnplan check
 local PLAN_VERSION = 1
 
 -- Nirnside's Planner colours, lightened to read on the game's dark panels.
@@ -81,7 +79,6 @@ local state = {
   planRead = false,
   plan = nil, -- this character's lines: name -> { mandatory, extra }
   names = {}, -- skill line id -> the name the save would give it
-  navMarks = {}, -- the game's list entry -> our label on it
   header = nil,
   footer = nil,
   headerTrack = nil,
@@ -184,15 +181,6 @@ local function fullText(mandatory, extra, rank, between)
   if extra > 0 then parts[#parts + 1] = part("Extra", extra, rank, COLOR_EXTRA) end
   if #parts == 0 then return nil end
   return table.concat(parts, between)
-end
-
--- Only what is still to reach: "4 +7". Nothing once the line is there.
-local function shortText(mandatory, extra, rank)
-  local parts = {}
-  if mandatory > 0 and rank < mandatory then parts[#parts + 1] = "|c" .. COLOR_MANDATORY .. mandatory .. "|r" end
-  if extra > 0 and rank < extra then parts[#parts + 1] = "|c" .. COLOR_EXTRA .. "+" .. extra .. "|r" end
-  if #parts == 0 then return nil end
-  return table.concat(parts, " ")
 end
 
 local function makeLabel(name, parent, font)
@@ -328,7 +316,7 @@ end
 
 -- The plan's bar under one of the game's bars: made the first time there is
 -- something to draw, drawn, or put away. On its own inside pcall, so a bar
--- that cannot be drawn never takes the words or the list's marks with it.
+-- that cannot be drawn never takes the words beside it with it.
 local function showTrack(key, name, parent, bar, mandatory, extra, rank, last)
   local track = state[key]
   if not mandatory or not bar then
@@ -356,17 +344,6 @@ local function keyboardHeader(info)
   label:SetAnchor(LEFT, info, RIGHT, 16, 0)
   label:SetHorizontalAlignment(TEXT_ALIGN_LEFT)
   state.header = label
-  return label
-end
-
-local function keyboardNavMark(entry)
-  local label = state.navMarks[entry]
-  if label then return label end
-  label = makeLabel(entry:GetName() .. NAME, entry, "ZoFontGameSmall")
-  -- Left of the name and of the game's own 24 wide status icon.
-  label:SetAnchor(RIGHT, entry, LEFT, -28, 0)
-  label:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
-  state.navMarks[entry] = label
   return label
 end
 
@@ -404,25 +381,9 @@ end
 local function drawKeyboard(data)
   local window = SKILLS_WINDOW
   if type(window) ~= "table" or not window.control or window.control:IsHidden() then return end
-  local quiet = not isOn() or inCombat()
-
-  -- On its own, so that the list's marks do not wait on the header.
-  safe(drawHeader, window, data, quiet)
-
-  -- An entry's control is handed from line to line as the list is rebuilt:
-  -- every mark is put away first, then set for the line it stands by now.
-  for _, label in pairs(state.navMarks) do label:SetHidden(true) end
-  if quiet or type(window.skillLineIdToNode) ~= "table" then return end
-  for _, node in pairs(window.skillLineIdToNode) do
-    if type(node) == "table" and type(node.GetControl) == "function" and type(node.GetData) == "function" then
-      local entry = node:GetControl()
-      local mandatory, extra, rank = targetsOf(node:GetData())
-      if entry and mandatory then
-        local text = shortText(mandatory, extra, rank)
-        if text then show(keyboardNavMark(entry), text) end
-      end
-    end
-  end
+  -- The selected line's header is all that is drawn here: the list of lines
+  -- is the game's alone.
+  safe(drawHeader, window, data, not isOn() or inCombat())
 end
 
 -- Gamepad ----------------------------------------------------------------
