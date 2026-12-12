@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { knownBySomeone, nameList, scribeIndex, type Scribe } from "./scribing";
+import { knownBySomeone, nameList, scribeIndex, standings, type Scribe } from "./scribing";
 
 // Three characters who each hold a piece of one combination, and one who holds it all.
 const scribe = (id: string, scripts: string[], grimoires: string[]): Scribe => ({ id, name: id, className: "Templar", scripts, grimoires });
@@ -41,6 +41,16 @@ describe("scribeIndex", () => {
     assert.deepEqual(ada.whoCanScribe("Wield Soul", combo), []);
     assert.equal(knownBySomeone(ada, combo), 1);
     assert.deepEqual(scribeIndex(roster, null).scribes.length, 5);
+  });
+
+  it("lists everyone against one script, those still without it first", () => {
+    const index = scribeIndex(roster);
+    const heroism = standings(roster, (s) => index.knows(s, "Heroism"));
+    assert.deepEqual(heroism.map((s) => `${s.scribe.name}:${s.has}`), ["Ada:false", "Bo:false", "Cy:true", "Di:true", "Eve:true"]);
+    // A grimoire, the same way: Cy and Eve have not bought Wield Soul.
+    const wield = standings(roster, (s) => index.owns(s, "Wield Soul"));
+    assert.deepEqual(wield.map((s) => s.scribe.name), ["Cy", "Eve", "Ada", "Bo", "Di"]);
+    assert.deepEqual(standings([], () => true), []);
   });
 
   it("names who, shortly", () => {

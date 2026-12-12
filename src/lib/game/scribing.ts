@@ -75,6 +75,23 @@ export function scribeIndex(all: Scribe[], only?: string | null): ScribeIndex {
   };
 }
 
+/** One character against one script or grimoire. */
+export interface ScribeStanding {
+  scribe: Scribe;
+  has: boolean;
+}
+
+/**
+ * Every character against one thing, for the window that opens on a script
+ * or a grimoire: who has it and who does not. Those without it come first,
+ * since they are the ones with something left to do; inside each group the
+ * roster's order is kept.
+ */
+export function standings(scribes: Scribe[], has: (scribe: Scribe) => boolean): ScribeStanding[] {
+  const all = scribes.map((scribe) => ({ scribe, has: has(scribe) }));
+  return [...all.filter((s) => !s.has), ...all.filter((s) => s.has)];
+}
+
 /** How many scripts of a list at least one character knows. */
 export function knownBySomeone(index: ScribeIndex, scripts: string[]): number {
   return scripts.filter((n) => index.whoKnows(n).length > 0).length;

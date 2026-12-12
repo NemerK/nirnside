@@ -358,7 +358,11 @@ including a server. Database access lives in `src/lib/db/`.
   character's own** (`game/scribing.ts`), so the Scribing page says how
   many characters know a script and who, can be read for one picked
   character, and counts a combination only for a character who has the
-  grimoire and all of its scripts.
+  grimoire and all of its scripts. Clicking a script or the grimoire
+  opens its window (owner, December 2026; `ScribingWindow`): what it does
+  in the game's words, then every character against it, **those who do
+  not have it first** (`standings`), each with the tick box after the
+  name. A script is put into the combination from that window.
 - **Collections is the account; the Library is the game.** Collections
   shows the player's own Collections window as the game does: the set
   collection, outfit styles, collectibles (what the game hides until

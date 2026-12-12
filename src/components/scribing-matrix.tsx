@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { HaveMark } from "@/components/have";
 import { EsoText } from "@/components/eso-text";
 import { GameIcon } from "@/components/game-icon";
+import { ScribingWindow } from "@/components/scribing-window";
 import { SortHeader, useSort } from "@/components/sort-header";
 import { PageScroll, StickyMenu } from "@/components/ui";
 import { plannerGrimoireIcon, plannerScriptIcon } from "@/lib/icons/planner-icons";
@@ -20,6 +21,9 @@ export interface ScriptLite {
   slot?: "focus" | "signature" | "affix";
   icon?: string | null;
 }
+type Slot = "focus" | "signature" | "affix";
+const SLOT_WORDS: Record<Slot, string> = { focus: "Focus script", signature: "Signature script", affix: "Affix script" };
+
 export interface GrimoireLite {
   id: string;
   name: string;
@@ -36,6 +40,10 @@ export interface GrimoireLite {
  * (game/scribing.ts), so every mark here is about named characters: with
  * nobody picked a script says how many of them know it, and a combination
  * how many could scribe it; with a character picked, the page is theirs.
+ *
+ * Clicking a script or the grimoire opens its window (ScribingWindow): what
+ * it does and every character against it, those without it first. A script
+ * is put into the combination from that window.
  */
 export function ScribingMatrix({
   grimoires,
@@ -54,6 +62,9 @@ export function ScribingMatrix({
   const saved = scribes.length > 0;
   const [who, setWho] = useState(initialWho);
   const index = useMemo(() => scribeIndex(scribes, who || null), [scribes, who]);
+  // The window on a script or grimoire is about everyone, whoever the page is read for.
+  const everyone = useMemo(() => scribeIndex(scribes), [scribes]);
+  const [open, setOpen] = useState<{ kind: "grimoire" } | { kind: "script"; slot: Slot; script: ScriptLite } | null>(null);
   const one = who ? (index.scribes[0] ?? null) : null;
   const pick = (id: string) => {
     setWho(id);
@@ -70,6 +81,9 @@ export function ScribingMatrix({
   const [sig, setSig] = useState<string>("");
   const [affix, setAffix] = useState<string>("");
   const [knownOnly, setKnownOnly] = useState(false);
+
+  const chosen: Record<Slot, string> = { focus, signature: sig, affix };
+  const choose: Record<Slot, (id: string) => void> = { focus: setFocus, signature: setSig, affix: setAffix };
 
   const linked = !!grim && (grim.focus.length > 0 || grim.signature.length > 0 || grim.affix.length > 0);
   const ofSlot = (slot: "focus" | "signature" | "affix", linkedList: ScriptLite[]) =>
@@ -179,9 +193,16 @@ export function ScribingMatrix({
       <PageScroll>
       <div className="mb-5 rounded-xl border border-border bg-surface/70 p-4">
         <div className="flex items-center gap-2 text-fg">
-          <GameIcon name={grim.name} icon={grim.icon ?? plannerGrimoireIcon(grim.name)} size={28} bare />
-          <span className="font-medium">{grim.name}</span>
-          <span className="text-sm text-fg-muted">· {grim.skillLine}</span>
+          <button
+            type="button"
+            onClick={() => setOpen({ kind: "grimoire" })}
+            title="What it does, and who has bought it"
+            className="-m-1 flex items-center gap-2 rounded-lg p-1 text-left hover:bg-surface-2"
+          >
+            <GameIcon name={grim.name} icon={grim.icon ?? plannerGrimoireIcon(grim.name)} size={28} bare />
+            <span className="font-medium">{grim.name}</span>
+            <span className="text-sm text-fg-muted">· {grim.skillLine}</span>
+          </button>
           {saved ? (
             <span className="ml-auto inline-flex items-center gap-1.5 text-sm text-fg-muted" title={one ? undefined : owners.length > 0 ? `Bought by ${nameList(owners)}` : "No character has bought this grimoire"}>
               <HaveMark state={one ? (owners.length > 0 ? "all" : "none") : haveState(owners.length, scribes.length)} have={owners.length} total={scribes.length} size={16} title={one ? (owners.length > 0 ? `${one.name} has this grimoire` : `${one.name} has not bought this grimoire`) : `Bought on ${owners.length} of ${scribes.length} characters`} />
@@ -203,10 +224,41 @@ export function ScribingMatrix({
 
       {/* Builder */}
       <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <ScriptPicker title="Focus Script" scripts={focusList} value={focus} onChange={setFocus} index={index} one={one} />
-        <ScriptPicker title="Signature Script" scripts={sigList} value={sig} onChange={setSig} index={index} one={one} />
-        <ScriptPicker title="Affix Script" scripts={affixList} value={affix} onChange={setAffix} index={index} one={one} />
+        <ScriptPicker title="Focus Script" scripts={focusList} value={focus} onOpen={(script) => setOpen({ kind: "script", slot: "focus", script })} index={index} one={one} />
+        <ScriptPicker title="Signature Script" scripts={sigList} value={sig} onOpen={(script) => setOpen({ kind: "script", slot: "signature", script })} index={index} one={one} />
+        <ScriptPicker title="Affix Script" scripts={affixList} value={affix} onOpen={(script) => setOpen({ kind: "script", slot: "affix", script })} index={index} one={one} />
       </div>
+
+      {open?.kind === "grimoire" ? (
+        <ScribingWindow
+          name={grim.name}
+          kind={`Grimoire · ${grim.skillLine}`}
+          icon={grim.icon ?? plannerGrimoireIcon(grim.name)}
+          text={grim.description}
+          scribes={scribes}
+          has={(c) => everyone.owns(c, grim.name)}
+          words={{ without: "Not bought yet", with: "Bought", yes: "has bought it", no: "has not bought it" }}
+          reading={who || null}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
+      {open?.kind === "script" ? (
+        <ScribingWindow
+          name={open.script.name}
+          kind={SLOT_WORDS[open.slot]}
+          icon={open.script.icon ?? plannerScriptIcon(open.script.name)}
+          text={open.script.effect}
+          scribes={scribes}
+          has={(c) => everyone.knows(c, open.script.name)}
+          words={{ without: "Not learned yet", with: "Learned", yes: "knows it", no: "has not learned it" }}
+          reading={who || null}
+          action={{
+            label: chosen[open.slot] === open.script.id ? "Take out of the combination" : "Use in the combination",
+            run: () => choose[open.slot](chosen[open.slot] === open.script.id ? "" : open.script.id),
+          }}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
 
       {(selF || selS || selA) && (
         <div className="mb-6 rounded-xl border border-accent/40 bg-accent-soft p-4">
@@ -322,14 +374,16 @@ function ScriptPicker({
   title,
   scripts,
   value,
-  onChange,
+  onOpen,
   index,
   one,
 }: {
   title: string;
   scripts: ScriptLite[];
+  /** The script of this kind in the combination, if one is. */
   value: string;
-  onChange: (v: string) => void;
+  /** Open a script's window. */
+  onOpen: (script: ScriptLite) => void;
   index: ScribeIndex;
   /** The character picked, or null when the page is read for everyone. */
   one: Scribe | null;
@@ -365,8 +419,8 @@ function ScriptPicker({
           return (
             <button
               key={s.id}
-              onClick={() => onChange(value === s.id ? "" : s.id)}
-              title={say}
+              onClick={() => onOpen(s)}
+              title={`${say}. Click for what it does and who has it.`}
               className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors ${
                 value === s.id ? "border-accent bg-accent-soft text-accent" : `border-border hover:bg-surface-2 ${none ? "text-fg-muted" : "text-fg"}`
               }`}
