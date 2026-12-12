@@ -452,7 +452,11 @@ including a server. Database access lives in `src/lib/db/`.
   its own only, `SecurePostHook` only, everything in `pcall`, put away in
   combat, nothing with the window closed, no hook and no control without a
   plan for this character. **Off until the player types `/nirnplan`**; the
-  Planner says so once the game has the plan. Where each mark stands was
+  Planner says so once the game has the plan. **`/nirnplan check`** says
+  in one line of chat what is loaded and drawn and the last mistake it
+  caught: nobody can watch this file run but the player, so that line is
+  how a fault is found. Whatever it draws that is not text says where it
+  stands in the game's drawing order (layer and level). Where each mark stands was
   worked out from the game's interface files (cited in the header) and
   run against stand-ins (`scripts/addon-checks/plan-marks.lua`); a change to it is checked the same way and then
   seen in the game before the default is ever turned on.

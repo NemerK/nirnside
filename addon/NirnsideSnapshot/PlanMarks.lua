@@ -38,7 +38,14 @@
 --     own way to run after one of its functions: the game's function runs
 --     first and untouched. Without SecurePostHook it does nothing at all.
 --   * Everything runs inside pcall: a mistake here leaves a mark undrawn
---     and never an error on screen.
+--     and never an error on screen. The last one is kept, and
+--     /nirnplan check says it, with what is loaded and what is drawn:
+--     nobody can watch this file run but the player.
+--   * What it draws says where it stands in the game's drawing order. The
+--     game sorts everything on screen by tier, then layer, then level, and
+--     a block of colour left at the default lies under the window's own
+--     background (0.9.69's bar did: its words showed and its bar did not).
+--     The game's bar gives its own ground level 1 for the same reason.
 --   * In combat it hides its marks and does nothing else; they come back
 --     when combat ends. With the Skills window closed it does nothing.
 --   * No plan for this character, or marks off: no hook is set and no
@@ -46,6 +53,7 @@
 
 local NAME = "NirnsidePlanMarks"
 local ADDON_NAME = "NirnsideSnapshot"
+local VERSION = "0.9.70" -- the addon's own, said by /nirnplan check
 local PLAN_VERSION = 1
 
 -- Nirnside's Planner colours, lightened to read on the game's dark panels.
@@ -70,11 +78,14 @@ local state = {
   footer = nil,
   headerTrack = nil,
   footerTrack = nil,
+  broken = {}, -- a bar that could not be made is not tried again this session
+  lastError = nil,
 }
 
 local function safe(fn, ...)
   local ok, result = pcall(fn, ...)
   if ok then return result end
+  state.lastError = tostring(result)
   return nil
 end
 
@@ -199,10 +210,14 @@ local function colorOf(hex)
   return tonumber(string.sub(hex, 1, 2), 16) / 255, tonumber(string.sub(hex, 3, 4), 16) / 255, tonumber(string.sub(hex, 5, 6), 16) / 255
 end
 
-local function makePiece(name, parent)
+local function makePiece(name, parent, level)
   local piece = WINDOW_MANAGER:CreateControl(name, parent, CT_TEXTURE)
   piece:SetMouseEnabled(false)
   piece:SetHidden(true)
+  -- With the game's controls, above its backgrounds; ground, then what is
+  -- filled, then the marks.
+  if DL_CONTROLS ~= nil and type(piece.SetDrawLayer) == "function" then piece:SetDrawLayer(DL_CONTROLS) end
+  if type(piece.SetDrawLevel) == "function" then piece:SetDrawLevel(level) end
   if type(piece.SetExcludeFromResizeToFitExtents) == "function" then piece:SetExcludeFromResizeToFitExtents(true) end
   return piece
 end
@@ -217,15 +232,15 @@ local function makeTrack(name, parent, bar)
   frame:SetAnchor(TOPRIGHT, bar, BOTTOMRIGHT, 0, TRACK_GAP)
   frame:SetHeight(TRACK_HEIGHT)
   local track = { frame = frame, bar = bar }
-  track.ground = makePiece(name .. "Ground", frame)
+  track.ground = makePiece(name .. "Ground", frame, 1)
   track.ground:SetAnchorFill(frame)
   track.ground:SetColor(0, 0, 0, 0.6)
   track.ground:SetHidden(false)
-  track.first = makePiece(name .. "First", frame)
-  track.second = makePiece(name .. "Second", frame)
-  track.mandatory = makePiece(name .. "Mandatory", frame)
-  track.extraTop = makePiece(name .. "ExtraTop", frame)
-  track.extraBottom = makePiece(name .. "ExtraBottom", frame)
+  track.first = makePiece(name .. "First", frame, 2)
+  track.second = makePiece(name .. "Second", frame, 2)
+  track.mandatory = makePiece(name .. "Mandatory", frame, 3)
+  track.extraTop = makePiece(name .. "ExtraTop", frame, 3)
+  track.extraBottom = makePiece(name .. "ExtraBottom", frame, 3)
   return track
 end
 
@@ -301,6 +316,27 @@ local function drawTrack(track, mandatory, extra, rank, last)
   track.frame:SetHidden(false)
 end
 
+-- The plan's bar under one of the game's bars: made the first time there is
+-- something to draw, drawn, or put away. On its own inside pcall, so a bar
+-- that cannot be drawn never takes the words or the list's marks with it.
+local function showTrack(key, name, parent, bar, mandatory, extra, rank, last)
+  local track = state[key]
+  if not mandatory or not bar then
+    if track then track.frame:SetHidden(true) end
+    return
+  end
+  if not track then
+    if state.broken[key] then return end
+    track = safe(makeTrack, name, parent, bar)
+    if not track then
+      state.broken[key] = true
+      return
+    end
+    state[key] = track
+  end
+  safe(drawTrack, track, mandatory, extra, rank, last)
+end
+
 -- Keyboard ---------------------------------------------------------------
 
 local function keyboardHeader(info)
@@ -338,12 +374,7 @@ local function drawKeyboard()
     end
     if text or state.header then show(keyboardHeader(info), text) end
     local bar = info.xpBar and type(info.xpBar.GetControl) == "function" and info.xpBar:GetControl()
-    if text and bar then
-      state.headerTrack = state.headerTrack or makeTrack(NAME .. "HeaderBar", info, bar)
-      drawTrack(state.headerTrack, mandatory, extra, rank, last)
-    elseif state.headerTrack then
-      state.headerTrack.frame:SetHidden(true)
-    end
+    showTrack("headerTrack", NAME .. "HeaderBar", info, bar, text and mandatory, extra, rank, last)
   end
 
   -- An entry's control is handed from line to line as the list is rebuilt:
@@ -390,12 +421,7 @@ local function drawGamepad(skillLineData, xpBar, nameControl)
   local bar = type(info.xpBar.GetControl) == "function" and info.xpBar:GetControl()
   if not bar then return end
   show(gamepadFooter(info, bar), text)
-  if text then
-    state.footerTrack = state.footerTrack or makeTrack(NAME .. "FooterBar", info, bar)
-    drawTrack(state.footerTrack, mandatory, extra, rank, last)
-  elseif state.footerTrack then
-    state.footerTrack.frame:SetHidden(true)
-  end
+  showTrack("footerTrack", NAME .. "FooterBar", info, bar, text and mandatory, extra, rank, last)
 end
 
 local function redrawGamepad()
@@ -456,9 +482,38 @@ local function say(text)
   end
 end
 
+-- What is loaded and what is drawn, in one line of chat: the player is the
+-- only one who can see this file run.
+local function check()
+  local plan = readPlan()
+  local function bar(key)
+    local track = state[key]
+    if state.broken[key] then return "could not be made" end
+    if not track then return "not made yet" end
+    if track.frame:IsHidden() then return "made, put away" end
+    -- Where it stands on screen, beside where the game's bar ends.
+    local function n(value) return tostring(math.floor((tonumber(value) or -1) + 0.5)) end
+    local frame, under = track.frame, track.bar
+    return "showing at " .. n(frame:GetLeft()) .. "," .. n(frame:GetTop())
+      .. ", " .. n(frame:GetWidth()) .. " by " .. n(frame:GetHeight())
+      .. " (the game's bar: " .. n(under:GetLeft()) .. " to " .. n(under:GetRight()) .. ", ends at " .. n(under:GetBottom()) .. ")"
+  end
+  say("Plan marks " .. VERSION
+    .. ": " .. (isOn() and "on" or "off")
+    .. "; targets for this character: " .. (plan and countLines(plan) or 0)
+    .. "; watching the Skills window: " .. (state.hooked and "yes" or "no")
+    .. "; bar under the keyboard header: " .. bar("headerTrack")
+    .. "; bar under the gamepad footer: " .. bar("footerTrack")
+    .. "; last problem: " .. (state.lastError or "none") .. ".")
+end
+
 local function command(argument)
   if type(Nirnside_PlanSetting) ~= "function" then return end
   local word = string.lower(tostring(argument or "")):match("^%s*(.-)%s*$")
+  if word == "check" then
+    check()
+    return
+  end
   local want
   if word == "on" then
     want = true

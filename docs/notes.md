@@ -37,6 +37,17 @@ work and delete it here.
 
 ## Open questions
 
+- **0.9.69's bar did not show for the owner** (12 December 2026). His
+  save shows he reloaded after the addon was updated, so the new file ran:
+  the words showed as before and no bar. The cause is not known. 0.9.70
+  gives every piece of the bar a drawing layer and level (the leading
+  guess: a block of colour at the defaults lying under the window's
+  background), draws the bar on its own inside `pcall` so that it cannot
+  take the words or the list's marks with it, and adds `/nirnplan check`.
+  If the bar is still missing, that line says whether it was made, where
+  it stands on screen and the last mistake caught. Ruled out from the
+  game's own code: a texture with a colour and no file does draw as a
+  plain block when made from Lua (`ZO_SceneGraph:AddDebugTextureToNode`).
 - **The plan's bar has not been seen in the game** (Snapshot 0.9.69, 12
   December 2026). The owner turned 0.9.68's marks on and they showed (so
   the hooks hold and a line is found by its name), then asked for the
@@ -44,9 +55,7 @@ work and delete it here.
   Its place comes from the same interface files (the header's bar ends 11
   above the header's foot, and the list's first heading starts 5 under
   it, so the bar is 8 high, 3 under the game's, with no numbers under
-  it). Not seen: whether a texture with a colour and no file draws as a
-  plain block when made from Lua (the game's own XML does it), and how
-  the bar sits under the gamepad's footer bar.
+  it). Not seen: how the bar sits under the gamepad's footer bar.
 - **The plan's marks, as first written** (Snapshot 0.9.68,
   12 December 2026). Where each label stands was worked out from the
   game's interface files and the code was run against stand-ins
