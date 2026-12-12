@@ -10,7 +10,7 @@ unpack = table.unpack or unpack
 local known = {}
 setmetatable(_G, { __index = function(_, k) if not known[k] then error("the addon touched a global the game was not asked for: " .. tostring(k), 2) end end })
 local function def(k, v) known[k] = true; rawset(_G, k, v) end
-for _, k in ipairs({ "NirnsidePlan", "Nirnside_PlanSetting", "SKILLS_WINDOW", "GAMEPAD_SKILLS", "ZO_SkillsManager", "ZO_GamepadSkillLineXpBar_Setup", "SecurePostHook", "IsUnitInCombat", "zo_iconFormatInheritColor", "CHAT_ROUTER", "d", "EVENT_PLAYER_COMBAT_STATE" }) do known[k] = true end
+for _, k in ipairs({ "NirnsidePlan", "Nirnside_PlanSetting", "SKILLS_WINDOW", "GAMEPAD_SKILLS", "ZO_SkillsManager", "ZO_GamepadSkillLineXpBar_Setup", "ZO_SkillLineInfo_Keyboard_Refresh", "KEYBOARD_SKILLS_SCENE", "SCENE_SHOWN", "SCENE_SHOWING", "SecurePostHook", "IsUnitInCombat", "zo_iconFormatInheritColor", "CHAT_ROUTER", "d", "EVENT_PLAYER_COMBAT_STATE" }) do known[k] = true end
 
 def("EVENT_ADD_ON_LOADED", 1); def("EVENT_PLAYER_ACTIVATED", 2); def("EVENT_PLAYER_COMBAT_STATE", 3)
 def("CT_LABEL", 1); def("CT_TEXTURE", 2); def("CT_CONTROL", 3); def("DL_CONTROLS", 1)
@@ -98,15 +98,40 @@ local LINES = {
 }
 
 -- The keyboard window.
+-- As the game does it (zo_skills.lua, skillscomponents_keyboard.lua): the
+-- window's refresh shows the header and fills it through a global function,
+-- which leaves the line on the header's bar; the subclassing entry and
+-- Class Mastery hide the header instead.
 local Manager = {}; Manager.__index = Manager
-function Manager:RefreshSkillLineInfo() self.refreshed = (self.refreshed or 0) + 1; return "the game's own answer" end
-function Manager:OnShown() end
+local headerBar = control("HeaderBar"); headerBar.width = 315
+local function gameFill(header, data) header.xpBar:GetControl().skillLineData = data end
+local function gameRefresh(self)
+  local data = self.selected
+  if data and not data.isSubclassingNode and not (data.IsClassMastery and data:IsClassMastery()) then
+    self.skillInfo.hidden = false
+    ZO_SkillLineInfo_Keyboard_Refresh(self.skillInfo, data)
+  else
+    self.skillInfo.hidden = true
+  end
+  return "the game's own answer"
+end
 function Manager:GetSelectedSkillLineData() return self.selected end
 def("ZO_SkillsManager", Manager)
-local headerBar = control("HeaderBar"); headerBar.width = 315
 local window = setmetatable({ control = control("ZO_Skills", true), skillInfo = control("ZO_SkillsSkillInfo"), skillLineIdToNode = {} }, Manager)
 window.skillInfo.xpBar = { GetControl = function() return headerBar end }
 def("SKILLS_WINDOW", window)
+def("SCENE_SHOWING", "showing"); def("SCENE_SHOWN", "shown")
+local sceneCallbacks = {}
+def("KEYBOARD_SKILLS_SCENE", { RegisterCallback = function(_, name, fn) sceneCallbacks[#sceneCallbacks + 1] = fn end })
+local function openWindow() window.control.hidden = false; window:OnShown(); for _, fn in ipairs(sceneCallbacks) do fn("hidden", "showing"); fn("showing", "shown") end end
+-- A new session of the game: its own functions back as the game wrote them.
+local function game()
+  Manager.RefreshSkillLineInfo = gameRefresh; Manager.OnShown = function() end
+  rawset(window, "RefreshSkillLineInfo", nil); rawset(window, "OnShown", nil)
+  rawset(_G, "ZO_SkillLineInfo_Keyboard_Refresh", gameFill)
+  sceneCallbacks = {}; headerBar.skillLineData = nil
+end
+game()
 local entries = {}
 local function node(i, data)
   entries[i] = entries[i] or control("Entry" .. i)
@@ -168,7 +193,7 @@ local PLAN = { version = 1, region = "EU", characters = {
 
 print("== 1. marks off (the default): nothing is hooked, nothing is made")
 load(PLAN)
-window.control.hidden = false; window.selected = LINES.scrying; build({ "scrying", "excavation" }); window:RefreshSkillLineInfo(); window:OnShown()
+window.selected = LINES.scrying; build({ "scrying", "excavation" }); openWindow(); window:RefreshSkillLineInfo()
 print("hooks", #hooks, "| controls made", next(made) == nil and 0 or "some", "| still on PLAYER_ACTIVATED", handlers["NirnsidePlanMarks|2"] ~= nil)
 
 print("== 2. /nirnplan with the Skills window open")
@@ -182,7 +207,7 @@ print("bar:   ", bar("NirnsidePlanMarksHeaderBar"), "| under the game's bar:", t
 
 local ground, first, mark = made["NirnsidePlanMarksHeaderBarGround"], made["NirnsidePlanMarksHeaderBarFirst"], made["NirnsidePlanMarksHeaderBarExtraTop"]
 print("drawing order: layer", ground.layer, first.layer, mark.layer, "| levels: ground", ground.level, "fill", first.level, "mark", mark.level)
-SLASH_COMMANDS["/nirnplan"]("check"); print("check:", said[#said])
+SLASH_COMMANDS["/nirnplan"]("check"); print("check:", said[#said - 1]); print("      ", said[#said])
 
 print("== 3. each line selected in turn")
 build({ "scrying", "excavation", "soul", "bow", "psijic", "mastery", "legerdemain" })
@@ -231,15 +256,15 @@ SLASH_COMMANDS["/nirnplan"]("off"); print("said:", said[#said]); print("header:"
 SLASH_COMMANDS["/nirnplan"](" ON "); print("header:", label("NirnsidePlanMarksHeader"), "| footer:", label("NirnsidePlanMarksFooter"), "| hooks still", #hooks)
 
 print("== 10. next session, marks on: hooked at load, drawn when the window opens")
-hooks = {}; made = {}; entries = {}; Manager.RefreshSkillLineInfo = function(self) return "the game's own answer" end; Manager.OnShown = function() end
+hooks = {}; made = {}; entries = {}; game()
 window.control.hidden = true; load(PLAN)
 print("hooks:", table.concat(hooks, ", "), "| controls made yet:", next(made) ~= nil)
-window.control.hidden = false; build({ "scrying", "excavation" }); window.selected = LINES.excavation; window:OnShown()
+build({ "scrying", "excavation" }); window.selected = LINES.excavation; headerBar.skillLineData = LINES.excavation; openWindow()
 print("header:", tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / ")); print("bar:   ", bar("NirnsidePlanMarksHeaderBar")); print("list:  ", nav())
 
 print("== 11. plans that are not for this character or this game")
 local function try(what, plan, me, world)
-  hooks = {}; made = {}; entries = {}; said = {}; Manager.RefreshSkillLineInfo = function() end; Manager.OnShown = function() end
+  hooks = {}; made = {}; entries = {}; said = {}; game()
   rawset(_G, "ME", me or "100"); rawset(_G, "WORLD", world or "EU Megaserver")
   load(plan); SLASH_COMMANDS["/nirnplan"]("on")
   print(string.format("%-34s hooks %d | %s", what, #hooks, said[#said]))
@@ -252,15 +277,34 @@ try("a broken file", { version = 1, region = "EU", characters = "oops" })
 try("this character, second on the list", PLAN, "200")
 
 print("== 11b. a game that cannot make the bar: the words and the list's marks still show, and it is not tried again")
-hooks = {}; made = {}; entries = {}; said = {}; Manager.RefreshSkillLineInfo = function() return "the game's own answer" end; Manager.OnShown = function() end
+hooks = {}; made = {}; entries = {}; said = {}; game()
 rawset(_G, "ME", "100"); rawset(_G, "WORLD", "EU Megaserver"); refuse = 2
 load(PLAN); window.control.hidden = false; build({ "scrying", "excavation" }); window.selected = LINES.excavation
 SLASH_COMMANDS["/nirnplan"]("on")
 local before = asked
 for _ = 1, 50 do window:RefreshSkillLineInfo() end
 print("header:", tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / ")); print("list:  ", nav()); print("controls asked for during 50 more refreshes:", asked - before)
-SLASH_COMMANDS["/nirnplan"]("check"); print("check:", said[#said])
+SLASH_COMMANDS["/nirnplan"]("check"); print("check:", said[#said - 1]); print("      ", said[#said])
 refuse = nil
+
+print("== 11c. another addon has put its own functions on the Skills window itself, before ours")
+-- As an addon does with ZO_PostHook on SKILLS_WINDOW: the window now has its
+-- own entry, which calls the function its class had at that moment. A hook
+-- set on the class afterwards is never reached through the window.
+hooks = {}; made = {}; entries = {}; said = {}; game()
+for _, fname in ipairs({ "RefreshSkillLineInfo", "OnShown" }) do
+  local original = Manager[fname]
+  rawset(window, fname, function(...) local r = { original(...) }; return unpack(r) end)
+end
+window.control.hidden = true; load(PLAN)
+build({ "scrying", "excavation", "legerdemain" }); window.selected = LINES.legerdemain; openWindow()
+print("opened on a line with no target: header", label("NirnsidePlanMarksHeader"), "| list:", nav())
+for _, key in ipairs({ "excavation", "scrying", "legerdemain", "excavation" }) do
+  window.selected = LINES[key]; window:RefreshSkillLineInfo()
+  print(string.format("picked %-12s header: %-58s bar: %s", key, tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / "), bar("NirnsidePlanMarksHeaderBar")))
+end
+SLASH_COMMANDS["/nirnplan"]("check"); print("check:", said[#said - 1]); print("      ", said[#said])
+window.control.hidden = true; SLASH_COMMANDS["/nirnplan"]("check"); print("closed:", said[#said]); window.control.hidden = false
 
 print("== 12. a game without SecurePostHook, and one without the setting")
 rawset(_G, "SecurePostHook", nil); try("no SecurePostHook", PLAN)
