@@ -64,6 +64,7 @@ This addon is the in-game half. It writes your account to a file on your compute
 [*]Never in combat, never on a timer, never when changing zones.
 [*]Reads only your own account through the game's add-on API. No guild banks, no house banks, nothing about other players.
 [*]If Wizard's Wardrobe is installed, it also notes the setups you have open, so Nirnside can tell you whether a setup's gear is on that character.
+[*]Optional, off until you type /nirnplan: shows the skill-line targets you set in the app's Planner in the Skills window, beside the game's own ranks (keyboard and gamepad). It adds small labels of its own and changes nothing the game drew.
 [/LIST]
 
 [B]Privacy[/B]

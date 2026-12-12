@@ -74,6 +74,11 @@ the product owner. Do not relax them without explicit approval.
 - Never store or request ESO passwords or credentials. Never inject into, hook, read the
   memory of, or sniff packets from the ESO process. The **only** sanctioned data path is
   the game writing its own `SavedVariables`, which we parse from disk.
+- **One thing goes the other way: the plan** (owner, 12 December 2026). Nirnside writes
+  the Planner's skill-line targets to one file in its own addon's folder
+  (`AddOns/NirnsideSnapshot/Plan.lua`), which the game loads with the addon at login or
+  /reloadui. Only that file, only Nirnside's own folder, only the player's own targets,
+  never SavedVariables. Nothing else is handed to the game without the owner's word.
 - Guild banks: **not collected at all.** House banks: **not collected.**
 
 ## 4. Never harm the game / never interrupt play
@@ -85,6 +90,13 @@ the product owner. Do not relax them without explicit approval.
   AFK-only** addon/mode that is never loaded during normal play.
 - Only read/write what actually changed. Data that doesn't change every session must not
   be re-scanned or re-written every session (hash / dirty-check first).
+- **What the addon draws in the game** (owner, 12 December 2026: the plan's marks in the
+  Skills window, and not to spoil the interface for anyone). It changes nothing the game
+  drew: every mark is a control of its own that the mouse passes through. It watches the
+  game's windows only through `SecurePostHook`, with every step inside `pcall`. In combat
+  it hides its marks and does nothing else; with the window closed it does nothing. It is
+  off until the player turns it on (`/nirnplan`). Anything else drawn in game needs the
+  owner's word first.
 
 ## 5. Scope guardrails (current)
 - Platform: **PC**. Region: **EU first** (schema keeps NA/megaserver as a flag).

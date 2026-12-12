@@ -1,13 +1,15 @@
 ## Title: Nirnside Snapshot
 ## Author: Nirnside
-## Version: 0.9.67
+## Version: 0.9.68
 ## APIVersion: 101051
-## AddOnVersion: 67
+## AddOnVersion: 68
 ## SavedVariables: NirnsideData
 ## OptionalDependsOn: WizardsWardrobe
-## Description: The in-game half of Nirnside, a free app that shows your own account outside the game. You need the app too (Windows, Nirnside.exe): github.com/NemerK/nirnside. This addon writes your account and characters to a file on your computer at logout, ReloadUI, or /nirnside. Never on zone changes. Never during combat. Never uploads anything. Reads Wizard's Wardrobe setups if that addon is installed.
+## Description: The in-game half of Nirnside, a free app that shows your own account outside the game. You need the app too (Windows, Nirnside.exe): github.com/NemerK/nirnside. This addon writes your account and characters to a file on your computer at logout, ReloadUI, or /nirnside. Never on zone changes. Never during combat. Never uploads anything. Reads Wizard's Wardrobe setups if that addon is installed. /nirnplan shows the targets you set in the app's Planner in the Skills window.
 
 ; This Add-on is not created by, affiliated with or sponsored by ZeniMax Media Inc. or its affiliates. The Elder Scrolls® and related logos are registered trademarks or trademarks of ZeniMax Media Inc. in the United States and/or other countries. All rights reserved.
 ; The Add-on Terms of Use: https://account.elderscrollsonline.com/add-on-terms
 
 NirnsideSnapshot.lua
+Plan.lua
+PlanMarks.lua

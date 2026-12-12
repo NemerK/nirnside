@@ -34,6 +34,12 @@ not contact GitHub.
 ## What Nirnside writes outside its own folder
 
 - Its two addons, into ESO's `AddOns` folder.
+- Your Planner's skill-line targets, as one small file inside its own addon
+  folder (`AddOns\NirnsideSnapshot\Plan.lua`), so the addon can show them
+  in the game's Skills window when you turn that on with `/nirnplan`. It
+  holds, for each of your characters, the skill lines you set a target on
+  and the ranks you asked for, and nothing else. The game reads it; it is
+  not sent anywhere.
 - Your own save file, back into `SavedVariables`, only when you click "Put
   the kept save back" in Setup. That is offered when the game has left the
   file unreadable or has lost characters from it. What goes back is a file

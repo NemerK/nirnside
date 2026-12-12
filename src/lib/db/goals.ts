@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "./index";
 import { getRole } from "./roles";
+import { planChanged } from "./plan-changed";
 import { CLASSES } from "../game/classes";
 import type { Goal, GoalDomain, GoalScope, GoalTier } from "../goals/types";
 import { TIERS } from "../goals/types";
@@ -232,6 +233,7 @@ export function createGoal(input: {
        VALUES (@id, @domain, @tier, @scope, @characterId, @scopeKey, @target, @targetRank, @extraRank, @note, @createdAt)`,
     )
     .run(goal);
+  planChanged("target");
   return goal;
 }
 
@@ -268,9 +270,11 @@ export function updateGoal(
   db()
     .prepare("UPDATE goals SET targetRank = ?, extraRank = ?, note = ?, tier = ? WHERE id = ?")
     .run(targetRank, extraRank, note, tier, id);
+  planChanged("target");
   return { ...existing, targetRank, extraRank, note, tier };
 }
 
 export function deleteGoal(id: string): void {
   db().prepare("DELETE FROM goals WHERE id = ?").run(id);
+  planChanged("target");
 }

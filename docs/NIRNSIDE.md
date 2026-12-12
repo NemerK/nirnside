@@ -43,7 +43,8 @@ ESO client ──(public API)──▶ Nirnside addons ──(SavedVariables .lu
 
 1. **The addons** (`addon/`) run inside the game and read ESO's public API:
    - `NirnsideSnapshot` reads the account and characters at logout or
-     `/reloadui`;
+     `/reloadui`; it also draws the plan in the Skills window when asked
+     to (`/nirnplan`, below);
    - `NirnsideCatalog` reads the game's catalog, only when the player types
      `/nirncatalog`, AFK. Optional since December 2026: Nirnside ships its
      own scan (see "The catalog Nirnside publishes" in §3).
@@ -83,6 +84,18 @@ ESO client ──(public API)──▶ Nirnside addons ──(SavedVariables .lu
 6. **Open windows keep themselves current.** The importer watches the
    file, so a logout or `/reloadui` is imported within seconds, and every
    open window redraws from it with no reload (see "Live" in §7's table).
+
+**One thing goes the other way: the plan** (owner, December 2026). The
+Planner's skill-line targets are written to `Plan.lua` in the Snapshot
+addon's own folder (`goals/game-plan.ts` makes the text,
+`party/game-plan.ts` writes it: whole or not at all, and only when it
+would differ). The game loads it with the addon, so the game has the plan
+**as of its last login or /reloadui**. With `/nirnplan` the addon draws it
+in the Skills window (`PlanMarks.lua`; see "The plan in the game" in §7).
+The file is written again whenever a target, a role or the roster changes
+(`planChanged` in `db/plan-changed.ts`), into every `AddOns` folder that
+has the addon. It names a line as that character's own save names it,
+because a save carries a line's name and not its id.
 
 Other addons: Nirnside Snapshot declares `## OptionalDependsOn:
 WizardsWardrobe`, so it loads after Wizard's Wardrobe and copies the
@@ -211,6 +224,8 @@ These come from the owner and apply to every change.
 8. **Never harm play.** Addon work happens only at logout, reload or on
    request, never in combat. Guard every API call (`safe`, `pcall`) so a
    missing function or constant on some client just leaves a field out.
+   What the addon draws (the plan's marks) changes nothing the game drew,
+   is put away in combat, and is off until the player asks for it.
 
 ---
 
@@ -409,6 +424,30 @@ including a server. Database access lives in `src/lib/db/`.
   opens a window with all of their steps; a character's Skills rail draws
   the same bar on the lines a target covers. Never call a step done at
   the mandatory rank while an extra rank is still ahead.
+- **The plan in the game** (owner, December 2026: a target set here
+  should show in the game's own interface, mandatory and extra in their
+  own colors, both where both are set; and nothing may spoil the
+  interface for anyone). `PlanMarks.lua` in the Snapshot addon draws this
+  character's targets in the Skills window, held against the rank the
+  game gives at that moment (a plan beside the state, principle 7):
+  - *keyboard, the selected line's header:* "Mandatory 4" in violet and
+    "Extra 7" in blue to the right of the bar, each green with a tick once
+    reached;
+  - *keyboard, the list of lines:* the ranks still to reach, small, left
+    of the name ("4 +7": the plus marks the extra rank, so it is never
+    color alone); nothing once the line is there;
+  - *gamepad:* one line above the bar in the selected line's footer. The
+    gamepad's list rows are left alone: they size themselves to what is in
+    them.
+
+  Its rules are in the file's header and in the rules file (§4): labels of
+  its own only, `SecurePostHook` only, everything in `pcall`, put away in
+  combat, nothing with the window closed, no hook and no control without a
+  plan for this character. **Off until the player types `/nirnplan`**; the
+  Planner says so once the game has the plan. Where each mark stands was
+  worked out from the game's interface files (cited in the header) and
+  run against stand-ins (`scripts/addon-checks/plan-marks.lua`); a change to it is checked the same way and then
+  seen in the game before the default is ever turned on.
 - **The plan reads the same on every page** (owner, December 2026: the
   plan must be connected to the roster). One loader reads it
   (`loadPlan`, and `characterPlan` for one character, in
@@ -710,6 +749,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
+| The plan in the game | `src/lib/goals/game-plan.ts`, `src/lib/party/game-plan.ts`, `src/lib/db/plan-changed.ts`, `addon/NirnsideSnapshot/PlanMarks.lua` |
 | Launcher | `installer/` (Go) |
 | Release | `.github/workflows/pack-zip.yml`, `scripts/make-bundle.mjs` |
 | The Microsoft Store build, and what the owner does to publish it | `docs/store.md`, `store/`, `installer/store.go`, `.github/workflows/store-package.yml` |

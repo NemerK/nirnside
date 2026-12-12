@@ -5206,6 +5206,15 @@ function Nirnside_OfferAppOnce()
   end)
 end
 
+-- Whether the plan is drawn in the Skills window (PlanMarks.lua): kept with
+-- the account's data, off until the player turns it on with /nirnplan.
+-- Called with true or false it sets the answer; it always returns it.
+function Nirnside_PlanSetting(value)
+  if not sv then return false end
+  if value ~= nil then sv.planMarks = (value == true) end
+  return sv.planMarks == true
+end
+
 local function onAddOnLoaded(_, name)
   if name ~= ADDON_NAME then return end
   EVENT_MANAGER:UnregisterForEvent(ADDON_NAME, EVENT_ADD_ON_LOADED)
