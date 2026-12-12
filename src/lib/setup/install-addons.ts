@@ -1,7 +1,8 @@
 import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { esoRoots, envFolders } from "../snapshot/locate";
 import { addonAction, readManifestVersions, type AddonManifest } from "./addon-versions";
+import { GAME_PLAN_FILE } from "../goals/game-plan";
 
 /**
  * Zero-touch addon installation. When Nirnside runs on the same PC as ESO, we
@@ -101,7 +102,12 @@ export function installAddons(): AddonInstallResult {
         }
         // The same version is copied again too: a matching Version: line used
         // to skip, which left missing files (e.g. Bindings.xml).
-        cpSync(src, dest, { recursive: true });
+        // The plan the app wrote for the game stays: the addon ships an empty
+        // one only so the file is always there (goals/game-plan.ts).
+        cpSync(src, dest, {
+          recursive: true,
+          filter: (from, to) => !(basename(from) === GAME_PLAN_FILE && existsSync(to)),
+        });
         if (action === "install") result.installed.push(`${addon} ${srcVer ?? "?"} -> ${dir}`);
         else if (action === "repair") result.upToDate.push(`${addon} ${srcVer ?? "?"} -> ${dir}`);
         else result.updated.push(`${addon} ${installed?.version ?? "?"} → ${srcVer ?? "?"} -> ${dir}`);

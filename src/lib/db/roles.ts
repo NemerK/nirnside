@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "./index";
+import { planChanged } from "./plan-changed";
 import { ROLE_COLOR_RE, type Role, type RoleAssignments } from "../roles/types";
 
 export function ensureRoleTables() {
@@ -100,6 +101,7 @@ export function updateRole(id: string, patch: { name?: string; color?: string })
 
 export function deleteRole(id: string): void {
   db().prepare("DELETE FROM roles WHERE id = ?").run(id);
+  planChanged("role");
 }
 
 export function setCharacterRole(characterId: string, roleId: string, assigned: boolean): void {
@@ -108,14 +110,17 @@ export function setCharacterRole(characterId: string, roleId: string, assigned: 
   const conn = db();
   if (!assigned) {
     conn.prepare("DELETE FROM character_roles WHERE characterId = ? AND roleId = ?").run(id, roleId);
+    planChanged("role");
     return;
   }
   if (!getRole(roleId)) throw new Error("That role is gone.");
   conn.prepare("INSERT OR IGNORE INTO character_roles (characterId, roleId) VALUES (?, ?)").run(id, roleId);
+  planChanged("role");
 }
 
 export function clearCharacterRoles(characterId: string): void {
   const id = characterId.trim();
   if (!id) throw new Error("Missing character.");
   db().prepare("DELETE FROM character_roles WHERE characterId = ?").run(id);
+  planChanged("role");
 }

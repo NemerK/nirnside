@@ -1,0 +1,209 @@
+-- A check of addon/NirnsideSnapshot/PlanMarks.lua against stand-ins for the
+-- game's Skills windows. The game cannot be run here, so this is how a
+-- change to the marks is checked before anyone sees it in game: it prints
+-- what each label would say in each case, and stops on any global the
+-- addon touches that the stand-ins do not hold.
+--
+-- Run it from the repository's root, with any Lua from 5.1 on:
+--   lua -e "ADDON='addon/NirnsideSnapshot/PlanMarks.lua'" scripts/addon-checks/plan-marks.lua
+unpack = table.unpack or unpack
+local known = {}
+setmetatable(_G, { __index = function(_, k) if not known[k] then error("the addon touched a global the game was not asked for: " .. tostring(k), 2) end end })
+local function def(k, v) known[k] = true; rawset(_G, k, v) end
+for _, k in ipairs({ "NirnsidePlan", "Nirnside_PlanSetting", "SKILLS_WINDOW", "GAMEPAD_SKILLS", "ZO_SkillsManager", "ZO_GamepadSkillLineXpBar_Setup", "SecurePostHook", "IsUnitInCombat", "zo_iconFormatInheritColor", "CHAT_ROUTER", "d", "EVENT_PLAYER_COMBAT_STATE" }) do known[k] = true end
+
+def("EVENT_ADD_ON_LOADED", 1); def("EVENT_PLAYER_ACTIVATED", 2); def("EVENT_PLAYER_COMBAT_STATE", 3)
+def("CT_LABEL", 1); def("LEFT", "LEFT"); def("RIGHT", "RIGHT"); def("TOPRIGHT", "TOPRIGHT"); def("BOTTOMRIGHT", "BOTTOMRIGHT")
+def("TEXT_ALIGN_LEFT", "left"); def("TEXT_ALIGN_RIGHT", "right")
+local handlers, said, made, calls = {}, {}, {}, 0
+def("EVENT_MANAGER", {
+  RegisterForEvent = function(_, name, event, fn) handlers[name .. "|" .. event] = fn end,
+  UnregisterForEvent = function(_, name, event) handlers[name .. "|" .. event] = nil end,
+})
+def("SLASH_COMMANDS", {})
+def("CHAT_ROUTER", { AddSystemMessage = function(_, text) said[#said + 1] = text end })
+def("zo_strformat", function(_, v) return (tostring(v):gsub("%^.*$", "")) end)
+def("zo_iconFormatInheritColor", function(path, w, h) return "<tick>" end)
+def("GetWorldName", function() return WORLD end); def("WORLD", "EU Megaserver")
+def("GetCurrentCharacterId", function() return ME end); def("ME", "100")
+local fighting = false
+def("IsUnitInCombat", function() return fighting end)
+
+-- Controls: only what a label is asked to do, and every call is counted.
+local function control(name, hidden)
+  local c = { name = name, hidden = hidden or false, text = nil, anchors = {} }
+  function c:GetName() return self.name end
+  function c:IsHidden() return self.hidden end
+  function c:SetHidden(h) calls = calls + 1; self.hidden = h end
+  function c:SetText(t) calls = calls + 1; self.text = t end
+  function c:SetFont(f) self.font = f end
+  function c:SetMouseEnabled(m) self.mouse = m end
+  function c:SetExcludeFromResizeToFitExtents(e) self.excluded = e end
+  function c:SetAnchor(point, to, toPoint, x, y) self.anchors[#self.anchors + 1] = point .. ">" .. to.name .. "." .. toPoint .. " " .. x .. "," .. y end
+  function c:SetHorizontalAlignment(a) self.align = a end
+  return c
+end
+def("WINDOW_MANAGER", { CreateControl = function(_, name, parent, kind)
+  assert(not made[name], "a control was made twice: " .. name)
+  local c = control(name, false); c.parent = parent; made[name] = c
+  return c
+end })
+
+-- The game's hook: the original runs first, untouched, then the addon's function.
+local hooks = {}
+def("SecurePostHook", function(tbl, fname, fn)
+  local original = assert(rawget(tbl, fname), "hooked a function that is not on that table: " .. fname)
+  hooks[#hooks + 1] = fname
+  rawset(tbl, fname, function(...) local r = { original(...) }; fn(...); return unpack(r) end)
+end)
+
+-- Skill lines.
+local function line(id, name, rank, opts)
+  opts = opts or {}
+  local l = { id = id, name = name, rank = rank }
+  function l:GetId() return self.id end
+  function l:GetName() return self.name end
+  function l:GetCurrentRank() return self.rank end
+  function l:IsAvailable() return opts.unknown ~= true end
+  function l:IsProgressionAccountWide() return false end
+  function l:IsClassSkillLine() return false end
+  function l:IsClassMastery() return opts.mastery == true end
+  return l
+end
+local LINES = {
+  scrying = line(1, "Scrying^n", 0),
+  excavation = line(2, "Excavation", 5),
+  soul = line(3, "Soul Magic", 6),
+  bow = line(4, "Bow", 50),
+  psijic = line(5, "Psijic Order", 1, { unknown = true }),
+  mastery = line(6, "Class Mastery", 0, { mastery = true }),
+  legerdemain = line(7, "Legerdemain", 3),
+}
+
+-- The keyboard window.
+local Manager = {}; Manager.__index = Manager
+function Manager:RefreshSkillLineInfo() self.refreshed = (self.refreshed or 0) + 1; return "the game's own answer" end
+function Manager:OnShown() end
+function Manager:GetSelectedSkillLineData() return self.selected end
+def("ZO_SkillsManager", Manager)
+local window = setmetatable({ control = control("ZO_Skills", true), skillInfo = control("ZO_SkillsSkillInfo"), skillLineIdToNode = {} }, Manager)
+def("SKILLS_WINDOW", window)
+local entries = {}
+local function node(i, data)
+  entries[i] = entries[i] or control("Entry" .. i)
+  local n = { control = entries[i], data = data }
+  function n:GetControl() return self.control end
+  function n:GetData() return self.data end
+  return n
+end
+local function build(order)
+  window.skillLineIdToNode = {}
+  for i, key in ipairs(order) do window.skillLineIdToNode[LINES[key].id] = node(i, LINES[key]) end
+end
+
+-- The gamepad screen.
+local footerBar = control("FooterBar")
+local footer = control("ZO_GamepadSkillsTopLevelSkillInfo", true)
+footer.xpBar = { GetControl = function() return footerBar end }
+footer.name = control("FooterName")
+def("GAMEPAD_SKILLS", { skillInfo = footer, categoryList = { GetTargetData = function() return { skillLineData = GP_TARGET } end } })
+def("GP_TARGET", LINES.scrying)
+local gpCalls = 0
+def("ZO_GamepadSkillLineXpBar_Setup", function() gpCalls = gpCalls + 1 end)
+
+-- The setting the snapshot file keeps.
+local setting = nil
+def("Nirnside_PlanSetting", function(v) if v ~= nil then setting = (v == true) end return setting == true end)
+
+local function label(name) local c = made[name]; if not c then return "(never made)" end return c.hidden and "(hidden)" or c.text end
+local function nav() local out = {} for i = 1, #entries do local c = made["Entry" .. i .. "NirnsidePlanMarks"]; out[#out + 1] = "Entry" .. i .. "=" .. ((c and not c.hidden) and c.text or "-") end return table.concat(out, "  ") end
+local function load(plan)
+  handlers = {}; rawset(_G, "NirnsidePlan", plan)
+  assert(loadfile(ADDON))()
+  handlers["NirnsidePlanMarks|1"](1, "Another")
+  handlers["NirnsidePlanMarks|1"](1, "NirnsideSnapshot")
+  local h = handlers["NirnsidePlanMarks|2"]; if h then h(2, true) end
+end
+local PLAN = { version = 1, region = "EU", characters = {
+  ["100"] = { Scrying = { 0, 7 }, Excavation = { 4, 7 }, ["Soul Magic"] = { 6, 0 }, Bow = { 42, 50 }, ["Psijic Order"] = { 3, 0 }, ["Class Mastery"] = { 1, 0 } },
+  ["200"] = { Scrying = { 10, 0 } },
+} }
+
+print("== 1. marks off (the default): nothing is hooked, nothing is made")
+load(PLAN)
+window.control.hidden = false; window.selected = LINES.scrying; build({ "scrying", "excavation" }); window:RefreshSkillLineInfo(); window:OnShown()
+print("hooks", #hooks, "| controls made", next(made) == nil and 0 or "some", "| still on PLAYER_ACTIVATED", handlers["NirnsidePlanMarks|2"] ~= nil)
+
+print("== 2. /nirnplan with the Skills window open")
+SLASH_COMMANDS["/nirnplan"]("")
+print("said:", said[#said])
+print("hooks:", table.concat(hooks, ", "))
+print("header:", label("NirnsidePlanMarksHeader"), "| anchor", made["NirnsidePlanMarksHeader"].anchors[1], "| mouse", made["NirnsidePlanMarksHeader"].mouse, "| left out of sizing", made["NirnsidePlanMarksHeader"].excluded)
+print("list:  ", nav(), "| anchor", made["Entry1NirnsidePlanMarks"].anchors[1])
+
+print("== 3. each line selected in turn")
+build({ "scrying", "excavation", "soul", "bow", "psijic", "mastery", "legerdemain" })
+for _, key in ipairs({ "excavation", "soul", "bow", "psijic", "mastery", "legerdemain" }) do
+  window.selected = LINES[key]; local answer = window:RefreshSkillLineInfo()
+  print(string.format("%-12s rank %-3d header: %s", key, LINES[key].rank, tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / ")), answer == "the game's own answer" and "" or "THE GAME'S ANSWER WAS LOST")
+end
+print("list:  ", nav())
+
+print("== 4. the list is rebuilt in another order: marks follow the lines, not the controls")
+build({ "legerdemain", "bow", "scrying" }); window.selected = { isSubclassingNode = true }; window:RefreshSkillLineInfo()
+print("list:  ", nav()); print("header:", label("NirnsidePlanMarksHeader"))
+
+print("== 5. a rank gained: the mark follows the game's rank, not the save's")
+LINES.scrying.rank = 7; window.selected = LINES.scrying; window:RefreshSkillLineInfo()
+print("header:", label("NirnsidePlanMarksHeader")); print("list:  ", nav())
+LINES.scrying.rank = 0
+
+print("== 6. combat: marks are put away and nothing else is done; they return after")
+fighting = true; window:RefreshSkillLineInfo()
+print("header:", label("NirnsidePlanMarksHeader"), "| list:", nav())
+fighting = false; handlers["NirnsidePlanMarks|3"](3, false)
+print("header:", label("NirnsidePlanMarksHeader"), "| list:", nav())
+
+print("== 7. the window closed: a refresh costs nothing")
+window.control.hidden = true; local before = calls
+for _ = 1, 1000 do window:RefreshSkillLineInfo() end
+print("control calls during 1000 refreshes with the window closed:", calls - before)
+window.control.hidden = false
+
+print("== 8. gamepad: the footer of the selected line, and only that bar")
+footer.hidden = false
+ZO_GamepadSkillLineXpBar_Setup(LINES.excavation, { other = true }, nil, false)
+print("after a row's own bar:", label("NirnsidePlanMarksFooter"))
+ZO_GamepadSkillLineXpBar_Setup(LINES.excavation, footer.xpBar, footer.name, true)
+print("footer:", label("NirnsidePlanMarksFooter"), "| anchor", made["NirnsidePlanMarksFooter"].anchors[1], "| the game's function ran", gpCalls, "times")
+ZO_GamepadSkillLineXpBar_Setup(LINES.legerdemain, footer.xpBar, footer.name, true)
+print("a line with no target:", label("NirnsidePlanMarksFooter"))
+
+print("== 9. /nirnplan off, then on")
+SLASH_COMMANDS["/nirnplan"]("off"); print("said:", said[#said]); print("header:", label("NirnsidePlanMarksHeader"), "| list:", nav(), "| footer:", label("NirnsidePlanMarksFooter"))
+SLASH_COMMANDS["/nirnplan"](" ON "); print("header:", label("NirnsidePlanMarksHeader"), "| footer:", label("NirnsidePlanMarksFooter"), "| hooks still", #hooks)
+
+print("== 10. next session, marks on: hooked at load, drawn when the window opens")
+hooks = {}; made = {}; entries = {}; Manager.RefreshSkillLineInfo = function(self) return "the game's own answer" end; Manager.OnShown = function() end
+window.control.hidden = true; load(PLAN)
+print("hooks:", table.concat(hooks, ", "), "| controls made yet:", next(made) ~= nil)
+window.control.hidden = false; build({ "scrying", "excavation" }); window.selected = LINES.excavation; window:OnShown()
+print("header:", tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / ")); print("list:  ", nav())
+
+print("== 11. plans that are not for this character or this game")
+local function try(what, plan, me, world)
+  hooks = {}; made = {}; entries = {}; said = {}; Manager.RefreshSkillLineInfo = function() end; Manager.OnShown = function() end
+  rawset(_G, "ME", me or "100"); rawset(_G, "WORLD", world or "EU Megaserver")
+  load(plan); SLASH_COMMANDS["/nirnplan"]("on")
+  print(string.format("%-34s hooks %d | %s", what, #hooks, said[#said]))
+end
+try("no plan file written yet", nil)
+try("another character", PLAN, "300")
+try("the other megaserver", PLAN, "100", "NA Megaserver")
+try("a newer format", { version = 2, region = "EU", characters = PLAN.characters })
+try("a broken file", { version = 1, region = "EU", characters = "oops" })
+try("this character, second on the list", PLAN, "200")
+
+print("== 12. a game without SecurePostHook, and one without the setting")
+rawset(_G, "SecurePostHook", nil); try("no SecurePostHook", PLAN)
+rawset(_G, "Nirnside_PlanSetting", nil); said = {}; load(PLAN); SLASH_COMMANDS["/nirnplan"]("on"); print("no setting function: said", #said, "| controls", next(made) ~= nil)

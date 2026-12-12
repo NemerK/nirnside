@@ -18,6 +18,7 @@ import {
 import { importSnapshot } from "../db/import";
 import { getDb, getMeta, setMeta } from "../db";
 import { bumpLive } from "../db/live";
+import { planChanged } from "../db/plan-changed";
 import { isBundledSampleAccount } from "./load";
 import { loadReferenceCatalog, loadPublishedCatalog, loadCatalogFromLua } from "../catalog/load";
 import { installAddons } from "../setup/install-addons";
@@ -177,6 +178,8 @@ function doImport(src: SnapshotSource, reason: string) {
     }
     // Open windows redraw themselves from the new save.
     bumpLive(`import:${reason}`);
+    // A save can bring other characters, or lines under other names: the game gets the plan again.
+    planChanged(`import:${reason}`);
     console.log(
       `[nirnside] (${reason}) imported ${snap.displayName} from ${src.label} — ` +
         `${result.characters} chars, ${result.items} items, ${result.sets} sets`,
@@ -329,6 +332,8 @@ export function rescanNow(reason = "rescan"): DataSourceStatus | null {
   forgetIncomingChosenFile();
   autoSetup();
   loadCatalog();
+  // The addon folder may be new, or put back by an update: the plan goes into it again.
+  planChanged(reason);
 
   const found = locateRealSnapshot();
   if (found) {

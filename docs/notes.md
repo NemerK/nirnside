@@ -37,6 +37,22 @@ work and delete it here.
 
 ## Open questions
 
+- **The plan's marks have not been seen in the game** (Snapshot 0.9.68,
+  12 December 2026). Where each label stands was worked out from the
+  game's interface files and the code was run against stand-ins
+  (`scripts/addon-checks/plan-marks.lua`, which says how to run it), under
+  Lua 5.1 and 5.4. Not checked: how it looks, on keyboard or
+  gamepad; that a line's name made from `ZO_SkillLineData:GetName()` is
+  the one the snapshot saved from `GetSkillLineInfo` (it should be: both
+  are the line's own name); other addons that draw in the same places.
+  So the marks are **off by default** and the owner turns them on with
+  `/nirnplan` to look. Turning the default on is a later change, after
+  that. Also open: the gamepad's list rows carry no mark (they size
+  themselves to their contents and a name can fill the row); Atlas's
+  older planner does not say the plan is in the game; a target is matched
+  by the line's name because a save carries no line id (adding the id to
+  the save would let a plan survive a change of game language).
+
 - **Which scripts a grimoire accepts, and which combinations are valid.**
   No scan carries it: the catalog addon lists the scripts but writes every
   grimoire without its three lists, so the Library's Scribing page shows
