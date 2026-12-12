@@ -37,14 +37,24 @@ work and delete it here.
 
 ## Open questions
 
-- **The plan's marks have not been seen in the game** (Snapshot 0.9.68,
+- **The plan's bar has not been seen in the game** (Snapshot 0.9.69, 12
+  December 2026). The owner turned 0.9.68's marks on and they showed (so
+  the hooks hold and a line is found by its name), then asked for the
+  plan on the bar itself: 0.9.69 adds the plan's own bar under the game's.
+  Its place comes from the same interface files (the header's bar ends 11
+  above the header's foot, and the list's first heading starts 5 under
+  it, so the bar is 8 high, 3 under the game's, with no numbers under
+  it). Not seen: whether a texture with a colour and no file draws as a
+  plain block when made from Lua (the game's own XML does it), and how
+  the bar sits under the gamepad's footer bar.
+- **The plan's marks, as first written** (Snapshot 0.9.68,
   12 December 2026). Where each label stands was worked out from the
   game's interface files and the code was run against stand-ins
   (`scripts/addon-checks/plan-marks.lua`, which says how to run it), under
   Lua 5.1 and 5.4. Not checked: how it looks, on keyboard or
-  gamepad; that a line's name made from `ZO_SkillLineData:GetName()` is
-  the one the snapshot saved from `GetSkillLineInfo` (it should be: both
-  are the line's own name); other addons that draw in the same places.
+  gamepad; other addons that draw in the same places. (That a line's name made
+  from `ZO_SkillLineData:GetName()` is the one the snapshot saved was
+  borne out when the owner's marks showed.)
   So the marks are **off by default** and the owner turns them on with
   `/nirnplan` to look. Turning the default on is a later change, after
   that. Also open: the gamepad's list rows carry no mark (they size

@@ -13,7 +13,8 @@ local function def(k, v) known[k] = true; rawset(_G, k, v) end
 for _, k in ipairs({ "NirnsidePlan", "Nirnside_PlanSetting", "SKILLS_WINDOW", "GAMEPAD_SKILLS", "ZO_SkillsManager", "ZO_GamepadSkillLineXpBar_Setup", "SecurePostHook", "IsUnitInCombat", "zo_iconFormatInheritColor", "CHAT_ROUTER", "d", "EVENT_PLAYER_COMBAT_STATE" }) do known[k] = true end
 
 def("EVENT_ADD_ON_LOADED", 1); def("EVENT_PLAYER_ACTIVATED", 2); def("EVENT_PLAYER_COMBAT_STATE", 3)
-def("CT_LABEL", 1); def("LEFT", "LEFT"); def("RIGHT", "RIGHT"); def("TOPRIGHT", "TOPRIGHT"); def("BOTTOMRIGHT", "BOTTOMRIGHT")
+def("CT_LABEL", 1); def("CT_TEXTURE", 2); def("CT_CONTROL", 3)
+for _, point in ipairs({ "LEFT", "RIGHT", "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do def(point, point) end
 def("TEXT_ALIGN_LEFT", "left"); def("TEXT_ALIGN_RIGHT", "right")
 local handlers, said, made, calls = {}, {}, {}, 0
 def("EVENT_MANAGER", {
@@ -39,7 +40,13 @@ local function control(name, hidden)
   function c:SetFont(f) self.font = f end
   function c:SetMouseEnabled(m) self.mouse = m end
   function c:SetExcludeFromResizeToFitExtents(e) self.excluded = e end
-  function c:SetAnchor(point, to, toPoint, x, y) self.anchors[#self.anchors + 1] = point .. ">" .. to.name .. "." .. toPoint .. " " .. x .. "," .. y end
+  function c:SetAnchor(point, to, toPoint, x, y) self.anchors[#self.anchors + 1] = point .. ">" .. to.name .. "." .. toPoint .. " " .. x .. "," .. y; self.x = x; self.y = y end
+  function c:ClearAnchors() self.anchors = {} end
+  function c:SetAnchorFill(to) self.fills = to.name end
+  function c:SetDimensions(w, h) calls = calls + 1; self.w = w; self.h = h end
+  function c:SetHeight(h) self.h = h end
+  function c:GetWidth() return self.width end
+  function c:SetColor(r, g, b, a) assert(a ~= nil, "a colour without its alpha"); self.color = string.format("%02X%02X%02X", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5)) end
   function c:SetHorizontalAlignment(a) self.align = a end
   return c
 end
@@ -86,7 +93,9 @@ function Manager:RefreshSkillLineInfo() self.refreshed = (self.refreshed or 0) +
 function Manager:OnShown() end
 function Manager:GetSelectedSkillLineData() return self.selected end
 def("ZO_SkillsManager", Manager)
+local headerBar = control("HeaderBar"); headerBar.width = 315
 local window = setmetatable({ control = control("ZO_Skills", true), skillInfo = control("ZO_SkillsSkillInfo"), skillLineIdToNode = {} }, Manager)
+window.skillInfo.xpBar = { GetControl = function() return headerBar end }
 def("SKILLS_WINDOW", window)
 local entries = {}
 local function node(i, data)
@@ -102,7 +111,7 @@ local function build(order)
 end
 
 -- The gamepad screen.
-local footerBar = control("FooterBar")
+local footerBar = control("FooterBar"); footerBar.width = 200
 local footer = control("ZO_GamepadSkillsTopLevelSkillInfo", true)
 footer.xpBar = { GetControl = function() return footerBar end }
 footer.name = control("FooterName")
@@ -117,6 +126,24 @@ def("Nirnside_PlanSetting", function(v) if v ~= nil then setting = (v == true) e
 
 local function label(name) local c = made[name]; if not c then return "(never made)" end return c.hidden and "(hidden)" or c.text end
 local function nav() local out = {} for i = 1, #entries do local c = made["Entry" .. i .. "NirnsidePlanMarks"]; out[#out + 1] = "Entry" .. i .. "=" .. ((c and not c.hidden) and c.text or "-") end return table.concat(out, "  ") end
+-- The plan's bar, in words: what is filled, and where each mark stands.
+local COLORS = { B9A6F7 = "violet", ["73B8F2"] = "blue", ["6FD9A8"] = "green" }
+local function bar(name)
+  local frame = made[name]
+  if not frame then return "(never made)" end
+  if frame.hidden then return "(hidden)" end
+  local out = {}
+  local function fill(key)
+    local p = made[name .. key]
+    if p and not p.hidden then out[#out + 1] = string.format("%s %d-%d", COLORS[p.color] or p.color, p.x, p.x + p.w) end
+  end
+  fill("First"); fill("Second")
+  if #out == 0 then out[1] = "empty" end
+  local m, top, bottom = made[name .. "Mandatory"], made[name .. "ExtraTop"], made[name .. "ExtraBottom"]
+  if m and not m.hidden then out[#out + 1] = string.format("| solid %s mark at %d", COLORS[m.color], m.x) end
+  if top and not top.hidden then out[#out + 1] = string.format("| broken %s mark at %d (%s)", COLORS[top.color], top.x, (bottom and not bottom.hidden and bottom.x == top.x and bottom.y > top.y + top.h) and "two pieces" or "NOT TWO PIECES") end
+  return table.concat(out, " ")
+end
 local function load(plan)
   handlers = {}; rawset(_G, "NirnsidePlan", plan)
   assert(loadfile(ADDON))()
@@ -125,7 +152,7 @@ local function load(plan)
   local h = handlers["NirnsidePlanMarks|2"]; if h then h(2, true) end
 end
 local PLAN = { version = 1, region = "EU", characters = {
-  ["100"] = { Scrying = { 0, 7 }, Excavation = { 4, 7 }, ["Soul Magic"] = { 6, 0 }, Bow = { 42, 50 }, ["Psijic Order"] = { 3, 0 }, ["Class Mastery"] = { 1, 0 } },
+  ["100"] = { Scrying = { 0, 7, 10 }, Excavation = { 4, 7, 10 }, ["Soul Magic"] = { 6, 0, 6 }, Bow = { 42, 50, 50 }, ["Psijic Order"] = { 3, 0 }, ["Class Mastery"] = { 1, 0 } },
   ["200"] = { Scrying = { 10, 0 } },
 } }
 
@@ -140,29 +167,34 @@ print("said:", said[#said])
 print("hooks:", table.concat(hooks, ", "))
 print("header:", label("NirnsidePlanMarksHeader"), "| anchor", made["NirnsidePlanMarksHeader"].anchors[1], "| mouse", made["NirnsidePlanMarksHeader"].mouse, "| left out of sizing", made["NirnsidePlanMarksHeader"].excluded)
 print("list:  ", nav(), "| anchor", made["Entry1NirnsidePlanMarks"].anchors[1])
+local hb = made["NirnsidePlanMarksHeaderBar"]
+print("bar:   ", bar("NirnsidePlanMarksHeaderBar"), "| under the game's bar:", table.concat(hb.anchors, " + "), "| high", hb.h, "| mouse", hb.mouse, "| left out of sizing", hb.excluded)
 
 print("== 3. each line selected in turn")
 build({ "scrying", "excavation", "soul", "bow", "psijic", "mastery", "legerdemain" })
 for _, key in ipairs({ "excavation", "soul", "bow", "psijic", "mastery", "legerdemain" }) do
   window.selected = LINES[key]; local answer = window:RefreshSkillLineInfo()
   print(string.format("%-12s rank %-3d header: %s", key, LINES[key].rank, tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / ")), answer == "the game's own answer" and "" or "THE GAME'S ANSWER WAS LOST")
+  print(string.format("%-12s          bar:    %s", "", bar("NirnsidePlanMarksHeaderBar")))
 end
 print("list:  ", nav())
 
 print("== 4. the list is rebuilt in another order: marks follow the lines, not the controls")
 build({ "legerdemain", "bow", "scrying" }); window.selected = { isSubclassingNode = true }; window:RefreshSkillLineInfo()
-print("list:  ", nav()); print("header:", label("NirnsidePlanMarksHeader"))
+print("list:  ", nav()); print("header:", label("NirnsidePlanMarksHeader"), "| bar:", bar("NirnsidePlanMarksHeaderBar"))
 
 print("== 5. a rank gained: the mark follows the game's rank, not the save's")
 LINES.scrying.rank = 7; window.selected = LINES.scrying; window:RefreshSkillLineInfo()
-print("header:", label("NirnsidePlanMarksHeader")); print("list:  ", nav())
+print("header:", label("NirnsidePlanMarksHeader")); print("bar:   ", bar("NirnsidePlanMarksHeaderBar")); print("list:  ", nav())
+for _, r in ipairs({ 2, 5, 10 }) do LINES.excavation.rank = r; window.selected = LINES.excavation; window:RefreshSkillLineInfo(); print("excavation at rank " .. r .. ":", bar("NirnsidePlanMarksHeaderBar")) end
+LINES.excavation.rank = 5; window.selected = LINES.scrying
 LINES.scrying.rank = 0
 
 print("== 6. combat: marks are put away and nothing else is done; they return after")
 fighting = true; window:RefreshSkillLineInfo()
-print("header:", label("NirnsidePlanMarksHeader"), "| list:", nav())
+print("header:", label("NirnsidePlanMarksHeader"), "| bar:", bar("NirnsidePlanMarksHeaderBar"), "| list:", nav())
 fighting = false; handlers["NirnsidePlanMarks|3"](3, false)
-print("header:", label("NirnsidePlanMarksHeader"), "| list:", nav())
+print("header:", label("NirnsidePlanMarksHeader"), "| bar:", bar("NirnsidePlanMarksHeaderBar"), "| list:", nav())
 
 print("== 7. the window closed: a refresh costs nothing")
 window.control.hidden = true; local before = calls
@@ -176,11 +208,12 @@ ZO_GamepadSkillLineXpBar_Setup(LINES.excavation, { other = true }, nil, false)
 print("after a row's own bar:", label("NirnsidePlanMarksFooter"))
 ZO_GamepadSkillLineXpBar_Setup(LINES.excavation, footer.xpBar, footer.name, true)
 print("footer:", label("NirnsidePlanMarksFooter"), "| anchor", made["NirnsidePlanMarksFooter"].anchors[1], "| the game's function ran", gpCalls, "times")
+print("bar:   ", bar("NirnsidePlanMarksFooterBar"), "| under the game's bar:", table.concat(made["NirnsidePlanMarksFooterBar"].anchors, " + "))
 ZO_GamepadSkillLineXpBar_Setup(LINES.legerdemain, footer.xpBar, footer.name, true)
-print("a line with no target:", label("NirnsidePlanMarksFooter"))
+print("a line with no target:", label("NirnsidePlanMarksFooter"), "| bar:", bar("NirnsidePlanMarksFooterBar"))
 
 print("== 9. /nirnplan off, then on")
-SLASH_COMMANDS["/nirnplan"]("off"); print("said:", said[#said]); print("header:", label("NirnsidePlanMarksHeader"), "| list:", nav(), "| footer:", label("NirnsidePlanMarksFooter"))
+SLASH_COMMANDS["/nirnplan"]("off"); print("said:", said[#said]); print("header:", label("NirnsidePlanMarksHeader"), "| bar:", bar("NirnsidePlanMarksHeaderBar"), "| list:", nav(), "| footer:", label("NirnsidePlanMarksFooter"), "| its bar:", bar("NirnsidePlanMarksFooterBar"))
 SLASH_COMMANDS["/nirnplan"](" ON "); print("header:", label("NirnsidePlanMarksHeader"), "| footer:", label("NirnsidePlanMarksFooter"), "| hooks still", #hooks)
 
 print("== 10. next session, marks on: hooked at load, drawn when the window opens")
@@ -188,7 +221,7 @@ hooks = {}; made = {}; entries = {}; Manager.RefreshSkillLineInfo = function(sel
 window.control.hidden = true; load(PLAN)
 print("hooks:", table.concat(hooks, ", "), "| controls made yet:", next(made) ~= nil)
 window.control.hidden = false; build({ "scrying", "excavation" }); window.selected = LINES.excavation; window:OnShown()
-print("header:", tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / ")); print("list:  ", nav())
+print("header:", tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / ")); print("bar:   ", bar("NirnsidePlanMarksHeaderBar")); print("list:  ", nav())
 
 print("== 11. plans that are not for this character or this game")
 local function try(what, plan, me, world)
