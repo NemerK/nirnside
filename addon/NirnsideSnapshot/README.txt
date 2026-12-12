@@ -23,6 +23,7 @@ Your plan in the Skills window (off until you turn it on)
   add-on's folder; the game reads that at login or /reloadui, so a change
   made in the app shows after /reloadui. Nothing the game drew is changed,
   and the marks are put away in combat. /nirnplan again turns them off.
+  /nirnplan check says in chat what is loaded and what is drawn.
 
 Where it goes
   SavedVariables\NirnsideSnapshot.lua on your computer. Nothing is uploaded:

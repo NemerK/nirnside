@@ -13,7 +13,7 @@ local function def(k, v) known[k] = true; rawset(_G, k, v) end
 for _, k in ipairs({ "NirnsidePlan", "Nirnside_PlanSetting", "SKILLS_WINDOW", "GAMEPAD_SKILLS", "ZO_SkillsManager", "ZO_GamepadSkillLineXpBar_Setup", "SecurePostHook", "IsUnitInCombat", "zo_iconFormatInheritColor", "CHAT_ROUTER", "d", "EVENT_PLAYER_COMBAT_STATE" }) do known[k] = true end
 
 def("EVENT_ADD_ON_LOADED", 1); def("EVENT_PLAYER_ACTIVATED", 2); def("EVENT_PLAYER_COMBAT_STATE", 3)
-def("CT_LABEL", 1); def("CT_TEXTURE", 2); def("CT_CONTROL", 3)
+def("CT_LABEL", 1); def("CT_TEXTURE", 2); def("CT_CONTROL", 3); def("DL_CONTROLS", 1)
 for _, point in ipairs({ "LEFT", "RIGHT", "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do def(point, point) end
 def("TEXT_ALIGN_LEFT", "left"); def("TEXT_ALIGN_RIGHT", "right")
 local handlers, said, made, calls = {}, {}, {}, 0
@@ -45,12 +45,22 @@ local function control(name, hidden)
   function c:SetAnchorFill(to) self.fills = to.name end
   function c:SetDimensions(w, h) calls = calls + 1; self.w = w; self.h = h end
   function c:SetHeight(h) self.h = h end
-  function c:GetWidth() return self.width end
+  function c:GetWidth() return self.width or self.w or 315 end
+  function c:GetHeight() return self.h or 20 end
+  function c:GetLeft() return 432 end
+  function c:GetRight() return 432 + self:GetWidth() end
+  function c:GetTop() return 250 end
+  function c:GetBottom() return 250 + self:GetHeight() end
+  function c:SetDrawLayer(l) self.layer = l end
+  function c:SetDrawLevel(l) self.level = l end
   function c:SetColor(r, g, b, a) assert(a ~= nil, "a colour without its alpha"); self.color = string.format("%02X%02X%02X", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5)) end
   function c:SetHorizontalAlignment(a) self.align = a end
   return c
 end
+local refuse, asked = nil, 0
 def("WINDOW_MANAGER", { CreateControl = function(_, name, parent, kind)
+  asked = asked + 1
+  if kind == refuse then error("this game makes no such control") end
   assert(not made[name], "a control was made twice: " .. name)
   local c = control(name, false); c.parent = parent; made[name] = c
   return c
@@ -170,6 +180,10 @@ print("list:  ", nav(), "| anchor", made["Entry1NirnsidePlanMarks"].anchors[1])
 local hb = made["NirnsidePlanMarksHeaderBar"]
 print("bar:   ", bar("NirnsidePlanMarksHeaderBar"), "| under the game's bar:", table.concat(hb.anchors, " + "), "| high", hb.h, "| mouse", hb.mouse, "| left out of sizing", hb.excluded)
 
+local ground, first, mark = made["NirnsidePlanMarksHeaderBarGround"], made["NirnsidePlanMarksHeaderBarFirst"], made["NirnsidePlanMarksHeaderBarExtraTop"]
+print("drawing order: layer", ground.layer, first.layer, mark.layer, "| levels: ground", ground.level, "fill", first.level, "mark", mark.level)
+SLASH_COMMANDS["/nirnplan"]("check"); print("check:", said[#said])
+
 print("== 3. each line selected in turn")
 build({ "scrying", "excavation", "soul", "bow", "psijic", "mastery", "legerdemain" })
 for _, key in ipairs({ "excavation", "soul", "bow", "psijic", "mastery", "legerdemain" }) do
@@ -236,6 +250,17 @@ try("the other megaserver", PLAN, "100", "NA Megaserver")
 try("a newer format", { version = 2, region = "EU", characters = PLAN.characters })
 try("a broken file", { version = 1, region = "EU", characters = "oops" })
 try("this character, second on the list", PLAN, "200")
+
+print("== 11b. a game that cannot make the bar: the words and the list's marks still show, and it is not tried again")
+hooks = {}; made = {}; entries = {}; said = {}; Manager.RefreshSkillLineInfo = function() return "the game's own answer" end; Manager.OnShown = function() end
+rawset(_G, "ME", "100"); rawset(_G, "WORLD", "EU Megaserver"); refuse = 2
+load(PLAN); window.control.hidden = false; build({ "scrying", "excavation" }); window.selected = LINES.excavation
+SLASH_COMMANDS["/nirnplan"]("on")
+local before = asked
+for _ = 1, 50 do window:RefreshSkillLineInfo() end
+print("header:", tostring(label("NirnsidePlanMarksHeader")):gsub("\n", " / ")); print("list:  ", nav()); print("controls asked for during 50 more refreshes:", asked - before)
+SLASH_COMMANDS["/nirnplan"]("check"); print("check:", said[#said])
+refuse = nil
 
 print("== 12. a game without SecurePostHook, and one without the setting")
 rawset(_G, "SecurePostHook", nil); try("no SecurePostHook", PLAN)

@@ -109,4 +109,7 @@ test("the addon loads the plan before the file that draws it, and ships with non
   const marks = readFileSync(join(folder, "PlanMarks.lua"), "utf8");
   assert.ok(marks.includes(`local plan = ${GAME_PLAN_GLOBAL}\n`));
   assert.ok(marks.includes(`local PLAN_VERSION = ${GAME_PLAN_VERSION}\n`));
+  // The version /nirnplan check says is the addon's own.
+  const version = readFileSync(join(folder, "NirnsideSnapshot.txt"), "utf8").match(/^## Version: (.+)$/m)?.[1].trim();
+  assert.ok(version && marks.includes(`local VERSION = "${version}"`));
 });
