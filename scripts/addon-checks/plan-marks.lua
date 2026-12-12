@@ -160,7 +160,7 @@ local setting = nil
 def("Nirnside_PlanSetting", function(v) if v ~= nil then setting = (v == true) end return setting == true end)
 
 local function label(name) local c = made[name]; if not c then return "(never made)" end return c.hidden and "(hidden)" or c.text end
-local function nav() local out = {} for i = 1, #entries do local c = made["Entry" .. i .. "NirnsidePlanMarks"]; out[#out + 1] = "Entry" .. i .. "=" .. ((c and not c.hidden) and c.text or "-") end return table.concat(out, "  ") end
+local function nav() local n = 0 for name in pairs(made) do if string.find(name, "^Entry") then n = n + 1 end end return n == 0 and "untouched" or (n .. " CONTROLS MADE ON THE LIST") end
 -- The plan's bar, in words: what is filled, and where each mark stands.
 local COLORS = { B9A6F7 = "violet", ["73B8F2"] = "blue", ["6FD9A8"] = "green" }
 local function bar(name)
@@ -201,7 +201,7 @@ SLASH_COMMANDS["/nirnplan"]("")
 print("said:", said[#said])
 print("hooks:", table.concat(hooks, ", "))
 print("header:", label("NirnsidePlanMarksHeader"), "| anchor", made["NirnsidePlanMarksHeader"].anchors[1], "| mouse", made["NirnsidePlanMarksHeader"].mouse, "| left out of sizing", made["NirnsidePlanMarksHeader"].excluded)
-print("list:  ", nav(), "| anchor", made["Entry1NirnsidePlanMarks"].anchors[1])
+print("list:  ", nav())
 local hb = made["NirnsidePlanMarksHeaderBar"]
 print("bar:   ", bar("NirnsidePlanMarksHeaderBar"), "| under the game's bar:", table.concat(hb.anchors, " + "), "| high", hb.h, "| mouse", hb.mouse, "| left out of sizing", hb.excluded)
 
@@ -218,7 +218,7 @@ for _, key in ipairs({ "excavation", "soul", "bow", "psijic", "mastery", "legerd
 end
 print("list:  ", nav())
 
-print("== 4. the list is rebuilt in another order: marks follow the lines, not the controls")
+print("== 4. the list is rebuilt and the subclassing entry picked: the header is put away, the list untouched")
 build({ "legerdemain", "bow", "scrying" }); window.selected = { isSubclassingNode = true }; window:RefreshSkillLineInfo()
 print("list:  ", nav()); print("header:", label("NirnsidePlanMarksHeader"), "| bar:", bar("NirnsidePlanMarksHeaderBar"))
 
@@ -276,7 +276,7 @@ try("a newer format", { version = 2, region = "EU", characters = PLAN.characters
 try("a broken file", { version = 1, region = "EU", characters = "oops" })
 try("this character, second on the list", PLAN, "200")
 
-print("== 11b. a game that cannot make the bar: the words and the list's marks still show, and it is not tried again")
+print("== 11b. a game that cannot make the bar: the words beside it still show, and it is not tried again")
 hooks = {}; made = {}; entries = {}; said = {}; game()
 rawset(_G, "ME", "100"); rawset(_G, "WORLD", "EU Megaserver"); refuse = 2
 load(PLAN); window.control.hidden = false; build({ "scrying", "excavation" }); window.selected = LINES.excavation
