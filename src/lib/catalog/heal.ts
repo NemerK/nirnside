@@ -23,12 +23,49 @@ const rank = (s: string) => SOURCE_RANK[s as CatalogSource] ?? 1;
  * repairs a database written by an older version. Idempotent: a clean
  * catalog is left as it is.
  */
-export function healCatalog(db: Database): { folded: number; dropped: number; relabelled: number; cleaned: number; recapped: number } {
+export function healCatalog(db: Database): { folded: number; dropped: number; relabelled: number; cleaned: number; recapped: number; strays: number } {
   const ids = foldIds(db);
   const relabelled = correctConstellations(db);
   const cleaned = dropBlankIngredients(db);
   const recapped = correctLineCaps(db);
-  return { ...ids, relabelled, cleaned, recapped };
+  const strays = dropMorphStrays(db);
+  return { ...ids, relabelled, cleaned, recapped, strays };
+}
+
+/**
+ * Remove a skill filed under a morph's name. An older scan named a skill
+ * by the form the scanning character had taken ("Cruxweaver Armor"), with
+ * no forms under it; a later scan files the same skill under its own name
+ * ("Fatewoven Armor") and lists that morph among its forms. The catalog
+ * never forgets, so the old row stayed as a second skill in the line: a row
+ * of its own in the Library and in the Planner's abilities.
+ *
+ * Only on the game's own word: a row goes when another skill of the same
+ * line names it as a morph, and it has no morph of its own. Nothing is lost
+ * with it: the morph's text and picture are on the skill that lists it.
+ */
+export function dropMorphStrays(db: Database): number {
+  type Form = { name?: string; isMorph?: boolean };
+  const rows = (db.prepare("SELECT id, category, json FROM catalog WHERE domain = 'skill'").all() as { id: string; category: string | null; json: string }[]).map((r) => {
+    const entry = JSON.parse(r.json) as { name?: string; lineId?: string; morphs?: Form[] };
+    const morphs = (entry.morphs ?? []).filter((m) => m.isMorph && m.name).map((m) => m.name!.trim().toLowerCase());
+    return { id: r.id, line: entry.lineId ?? r.category ?? "", name: (entry.name ?? "").trim().toLowerCase(), morphs };
+  });
+  // Every morph a skill of the line lists, and which skill lists it.
+  const listed = new Map<string, string>();
+  for (const r of rows) for (const m of r.morphs) listed.set(`${r.line}|${m}`, r.id);
+  const del = db.prepare("DELETE FROM catalog WHERE domain = 'skill' AND id = ?");
+  let strays = 0;
+  db.transaction(() => {
+    for (const r of rows) {
+      if (!r.name || r.morphs.length > 0) continue;
+      const parent = listed.get(`${r.line}|${r.name}`);
+      if (!parent || parent === r.id) continue;
+      del.run(r.id);
+      strays += 1;
+    }
+  })();
+  return strays;
 }
 
 /**
