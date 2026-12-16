@@ -296,6 +296,34 @@ The addon (0.9.42) records for each class line whether it is the
 character's own and whether it is equipped, so swapped-out lines come from
 the game.
 
+## Curses: vampire and werewolf (`curses.ts`)
+
+Each curse is a World skill line of its own, "Vampire" or "Werewolf",
+that the game shows only while the curse is on. A cure, or an Armory
+build without the curse, hides the line; its rank, its progress and each
+skill's rank are kept by the game and return with the curse.
+
+- **Sources.** UESP, Online:Vampire (progress is not lost by curing); the
+  official forums on the Armory (swapping back restores the line without
+  wiping progress); the game's interface code for what `GetSkillLineInfo`
+  returns (name, rank, available, id, advised, unlock text, active,
+  discovered).
+- **On or off** is read from the save's lines: a curse line in a save,
+  not marked `cured`, means the curse was on at that save. The addon's
+  `isVampire` and `isWerewolf` read the wrong value until Snapshot 0.9.73
+  and were never true, so the import sets them from the lines.
+- **Kept.** The addon saves a line only while the game shows it, so a
+  cured character's save has no curse line. Nirnside keeps the last
+  reading of each curse line it has seen (`curse_records`) and shows it,
+  dated, as not active.
+- **Not known.** Since Snapshot 0.9.73 the addon also saves a curse line
+  the game no longer shows where the game still says it was discovered,
+  marked `cured`. Whether the game says that for a cured character has
+  not been seen in a save. If it does, a character cured before Nirnside
+  ever saw the curse shows its line too, from the game itself.
+- **Not encoded.** The vampire stage (the addon asks a function the game
+  may not have, and saves 0), and which curse excludes the other.
+
 ## Styles, Mundus, food, companions
 
 - **Motifs.** Per character. Every character knows its own race's motif.

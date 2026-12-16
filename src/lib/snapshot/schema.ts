@@ -222,6 +222,12 @@ export const SkillLine = z.object({
   /** Class lines only: whether it is one of the character's own class lines (IsPlayerClassSkillLine). Newer addons. */
   ownClass: z.boolean().nullable().optional(),
   /**
+   * Vampire and Werewolf only: the game says the line was discovered and is
+   * not available now, so the curse is off and this is its kept progress
+   * (game/curses.ts). Snapshot 0.9.73+.
+   */
+  cured: z.boolean().nullable().optional(),
+  /**
    * U50 Class Mastery skill line (five passives, two Class Mastery Points).
    * Distinct from subclassing "mastered" class lines.
    */

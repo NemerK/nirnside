@@ -64,6 +64,12 @@ export type SkillLineView = {
   owningClass: string | null;
   href: string | null;
   abilities: AbilityView[];
+  /**
+   * Vampire and Werewolf: whether the curse is on as of the last save, and
+   * where the line is shown from what Nirnside kept, when it was read
+   * (`game/curses.ts`). The page sets it; a line that is no curse has none.
+   */
+  curse?: { active: boolean; kept: boolean; asOf: number | null } | null;
 };
 
 export type SkillCategoryView = {

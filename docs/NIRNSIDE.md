@@ -117,7 +117,7 @@ it). Tables fall into three groups:
 | Group | Tables | On import |
 | --- | --- | --- |
 | **The account** (replaced by each scan) | `characters`, `items`, `stickerbook`, `achievements`, `completed_achievements`, `character_completed_achievements`, `meta['account']` | Deleted and rewritten in one transaction, so no stale rows survive |
-| **What Nirnside has learned** | `catalog` (game catalog), `rank_gains` (skill-line ranks that rose between two saves) | Merged: better sources win, gaps fill in, nothing is forgotten |
+| **What Nirnside has learned** | `catalog` (game catalog), `rank_gains` (skill-line ranks that rose between two saves), `curse_records` (the last reading of each Vampire or Werewolf line a character was seen with) | Merged: better sources win, gaps fill in, nothing is forgotten |
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
 | **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, `preferences`, …) | Never touched by an import |
 
@@ -156,9 +156,22 @@ on each record since Snapshot 0.9.65); where it is each character's own,
 the board says how many characters have it and who (`characterBound` in
 `game/pithka.ts`). It is never guessed.
 
+**A curse once seen stays shown** (owner, December 2026). The game shows
+the Vampire and Werewolf lines only while the curse is on, and keeps their
+progress for when it returns; a save carries a line only while the game
+shows it. So each import keeps the last reading of every curse line it
+carries (`curse_records`, `db/curses.ts`), and a character's Skills page
+shows the line from the save with **Active** beside it, or, where the save
+has none, the kept reading with **Not active** and the date it was read
+(`game/curses.ts`, `readCurses`). A kept reading is a past save, shown as
+one, never the game's state. The addon's own vampire and werewolf flags
+were never true before Snapshot 0.9.73, so the import sets them from the
+lines (`withCurseFlags`).
+
 **What is kept belongs to one account.** Nirnside holds one account: its
-@name on one megaserver. The level-ups (`rank_gains`) are the one thing
-about its progress kept across imports, and a save from another account
+@name on one megaserver. The level-ups (`rank_gains`) and the curse
+readings (`curse_records`) are what is kept of its progress across
+imports, and a save from another account
 (another name, or the same name on the other megaserver) forgets them
 first (`sameAccount` in `src/lib/snapshot/same-account.ts`). The catalog
 and what the player set are not touched.
@@ -246,6 +259,7 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Classes | `classes.ts` | Class lines, own, borrowed and swapped-out lines, subclassing rules, Class Mastery |
 | Champion Points | `champion.ts` | Constellations, cap, slots, unslotted slottables |
 | Weapons and armor lines | `weapon-lines.ts` | What each bar's weapons make, which abilities work there |
+| Curses | `curses.ts` | Vampire and Werewolf: which line is a curse, whether a save says it is on, what to keep of it, and what a character shows once cured |
 | Scribing | `scribing.ts` | Who knows a script, who has a grimoire, and who can scribe a combination: each character judged by themselves |
 | Mundus, food | `mundus.ts`, `food.ts` | Blessings with the game's own text, buffs |
 | Collectibles | `collectibles.ts` | The Collections tree and what is unlocked; each collectible's source in the game's words, where the game gives one |

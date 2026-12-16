@@ -204,6 +204,17 @@ function migrate(db: Database.Database) {
     );
     CREATE INDEX IF NOT EXISTS rank_gains_at ON rank_gains (at);
 
+    -- The last reading of each curse line (Vampire, Werewolf) a character
+    -- was seen with (game/curses.ts): what Nirnside has learned, kept across
+    -- imports, so a cured character still shows the line as it was.
+    CREATE TABLE IF NOT EXISTS curse_records (
+      characterId TEXT NOT NULL,
+      curse       TEXT NOT NULL,
+      line        TEXT NOT NULL,
+      seenAt      INTEGER,
+      PRIMARY KEY (characterId, curse)
+    );
+
     -- The raid calendar: nights the player plans to raid, who goes and
     -- which Wizard's Wardrobe setups they bring. The player's own; a
     -- snapshot re-import must not wipe it. The json is the plan

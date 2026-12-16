@@ -1,3 +1,5 @@
+import { linesWithKeptCurses, readCurses } from "@/lib/game/curses";
+import { keptCurses } from "@/lib/db/curses";
 import { getPreferences } from "@/lib/prefs/store";
 import { formFromAddress } from "@/lib/skills/pick";
 import { ThresholdBar } from "@/components/targets/threshold-bar";
@@ -45,7 +47,7 @@ function skillLineHref(name: string, className?: string | null): string | null {
   return row ? `/encyclopedia/skills/${encodeURIComponent(row.entry.id)}` : null;
 }
 
-type RailLine = { name: string; category: string; rank: number; cap: number | null; subclassed: boolean; step?: Step };
+type RailLine = { name: string; category: string; rank: number; cap: number | null; subclassed: boolean; step?: Step; curse?: { active: boolean } };
 
 /** Every skill line of the character, grouped as in game: one click opens any line. */
 function SkillRail({
@@ -106,6 +108,9 @@ function SkillRail({
                       <span className={`truncate ${on ? "text-fg" : done ? "text-fg-muted" : "text-fg"}`}>
                         {l.name}
                         {l.subclassed ? <span className="ml-1 text-[11px] text-info">subclass</span> : null}
+                        {l.curse ? (
+                          <span className={`ml-1 text-[11px] ${l.curse.active ? "text-ok" : "text-fg-subtle"}`}>{l.curse.active ? "active" : "not active"}</span>
+                        ) : null}
                       </span>
                       <span className={`shrink-0 text-[12px] tabular-nums ${done ? "text-ok" : plan ? "text-fg" : "text-fg-subtle"}`} title={plan ? stepLine(plan) : undefined}>
                         {l.rank}
@@ -151,9 +156,20 @@ function SkillsModule({
     const i = SKILL_CATEGORY_ORDER.indexOf(x as (typeof SKILL_CATEGORY_ORDER)[number]);
     return i < 0 ? 99 : i;
   };
-  const railLines: RailLine[] = c.skillLines
+  // A curse once seen stays: where the save no longer has its line, the last reading kept is shown.
+  const curses = readCurses(c.skillLines, safe(() => keptCurses(c.id), []), c.lastSeen);
+  const curseOf = (name: string) => curses.find((s) => s.line.name === name);
+  const skillLines = linesWithKeptCurses(c.skillLines, curses);
+  const railLines: RailLine[] = skillLines
     .filter((l) => !isClassMasteryLineName(l.name))
-    .map((l) => ({ name: l.name, category: l.category, rank: l.rank, cap: reportedLastRank(l.lastRank, l.maxRank) ?? lineCap(l.name), subclassed: !!l.subclassed }));
+    .map((l) => ({
+      name: l.name,
+      category: l.category,
+      rank: l.rank,
+      cap: reportedLastRank(l.lastRank, l.maxRank) ?? lineCap(l.name),
+      subclassed: !!l.subclassed,
+      curse: curseOf(l.name) ? { active: curseOf(l.name)!.active } : undefined,
+    }));
   // The plan for this character, drawn on the lines it covers.
   const capOf = (name: string) => railLines.find((l) => l.name.toLowerCase() === name.trim().toLowerCase())?.cap ?? lineCap(name);
   const steps = characterLineSteps(c, capOf);
@@ -204,7 +220,7 @@ function SkillsModule({
     const d = description?.trim();
     if (d) snapshotSkills.push({ name: n, description: d });
   };
-  for (const line of c.skillLines.filter((l) => l.name === selected?.name)) {
+  for (const line of skillLines.filter((l) => l.name === selected?.name)) {
     for (const a of line.abilities) {
       note(a.name, a.description);
       for (const m of a.morphs ?? []) note(m.name, m.description);
@@ -212,14 +228,16 @@ function SkillsModule({
   }
   const lore = safe(() => catalogAbilityLoreFor(names), new Map() as ReturnType<typeof catalogAbilityLoreFor>);
   const fullBook = presentSkillBook(
-    c.skillLines.filter((l) => l.category === chosen),
+    skillLines.filter((l) => l.category === chosen),
     lore,
     (name) => skillLineHref(name, c.class),
     c.class,
     (name) => safe(() => getSkillLineByName(name)?.entry.className ?? null, null),
   );
   const current = fullBook.find((cg) => cg.lines.some((l) => l.name === selected?.name)) ?? fullBook[0];
-  const lineView = current?.lines.find((l) => l.name === selected?.name) ?? current?.lines[0];
+  const found = current?.lines.find((l) => l.name === selected?.name) ?? current?.lines[0];
+  const curse = found ? curseOf(found.name) : undefined;
+  const lineView = found && curse ? { ...found, curse: { active: curse.active, kept: curse.from === "kept", asOf: curse.asOf } } : found;
   const book = current && lineView ? [{ ...current, lines: [lineView] }] : [];
 
   return (
@@ -233,7 +251,7 @@ function SkillsModule({
             <SkillBook
               key={lineView?.id}
               categories={book}
-              lastSeen={c.lastSeen}
+              lastSeen={curse?.from === "kept" ? curse.asOf : c.lastSeen}
               characterClass={c.class}
               lineOnly
               kept={kept}

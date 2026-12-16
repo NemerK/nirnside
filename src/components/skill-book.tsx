@@ -9,6 +9,7 @@ import { GameIcon } from "@/components/game-icon";
 import { SourceBadge } from "@/components/source-badge";
 import { EsoText } from "@/components/eso-text";
 import { SkillHover } from "@/components/skill-hover";
+import { Ago } from "@/components/live-time";
 import type { AbilitySlotView, AbilityView, SkillCategoryView, SkillLineView } from "@/lib/skills/present";
 import { romanRank } from "@/lib/skills/ability";
 import { CLASS_MASTERY_POINTS } from "@/lib/game/class-mastery";
@@ -517,6 +518,7 @@ export function SkillBook({
                   )}
                   {line.subclassed && <Badge tone="accent">Subclassed</Badge>}
                   {line.classMastery && <Badge tone="accent">Class Mastery</Badge>}
+                  {line.curse ? <Badge tone={line.curse.active ? "ok" : "muted"}>{line.curse.active ? "Active" : "Not active"}</Badge> : null}
                 </div>
                 <span className="text-xs text-fg-subtle">
                   {line.classMastery
@@ -525,6 +527,19 @@ export function SkillBook({
                 </span>
               </div>
             )}
+
+            {line?.curse && !line.curse.active ? (
+              <p className="mb-3 rounded-lg border border-border bg-surface-2/60 px-3 py-2 text-xs text-fg-muted">
+                {line.curse.kept ? (
+                  <>
+                    This character does not have the curse now. What is shown is the line as Nirnside last saw it,{" "}
+                    <Ago at={line.curse.asOf} never="at an earlier save" />: the game keeps this progress for when the curse returns.
+                  </>
+                ) : (
+                  <>This character does not have the curse now. The game keeps this progress for when it returns.</>
+                )}
+              </p>
+            ) : null}
 
             {line && ability && (
               <AbilityDetail

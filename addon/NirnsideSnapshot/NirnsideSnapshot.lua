@@ -664,6 +664,10 @@ end
 
 -- Vampire / werewolf are detected from the World skill lines (persistent state,
 -- not a buff). Stage is best-effort; see rule 2 about surfacing unverified data.
+-- GetSkillLineInfo gives name, rank, available, id, ...: the third value is
+-- whether the line is the character's to use now, which for these two lines
+-- is whether the curse is on. (Until 0.9.73 this read the fourth, the line's
+-- id, so neither flag was ever true; the app reads the lines instead.)
 local function gatherCurse()
   local vampire = { isVampire = false, stage = 0 }
   local werewolf = { isWerewolf = false }
@@ -671,12 +675,12 @@ local function gatherCurse()
     local worldType = SKILL_TYPE_WORLD
     local numLines = GetNumSkillLines(worldType)
     for i = 1, numLines do
-      local name = GetSkillLineInfo(worldType, i)
-      local discovered = select(4, GetSkillLineInfo(worldType, i))
-      if name == GetString(SI_SKILLS_WORLD_VAMPIRE) or name == "Vampire" then
-        vampire.isVampire = discovered == true
-      elseif name == GetString(SI_SKILLS_WORLD_WEREWOLF) or name == "Werewolf" then
-        werewolf.isWerewolf = discovered == true
+      local name, _, available = GetSkillLineInfo(worldType, i)
+      local lineName = zo_strformat("<<1>>", name)
+      if lineName == "Vampire" then
+        vampire.isVampire = available == true
+      elseif lineName == "Werewolf" then
+        werewolf.isWerewolf = available == true
       end
     end
   end)
@@ -1206,10 +1210,18 @@ local function gatherSkills(masteriesOut, classMasteryOut, playerClass)
         -- Other classes' Class Mastery trees share the same display name.
         -- A character only has their own; skip the rest.
         local otherClassMastery = classMasteryLine and traits and traits.isClass and traits.isOwnClass == false
+        -- A curse that is off (cured, or put away by an Armory build): the game
+        -- hides the line and keeps its progress. Where the game still says the
+        -- line was discovered (GetSkillLineInfo's eighth value), it is saved as
+        -- it stands and marked, so the app can go on showing it.
+        local curedCurse = false
+        if not discovered and (lineName == "Vampire" or lineName == "Werewolf") then
+          curedCurse = safe(function() return select(8, GetSkillLineInfo(skillType, lineIndex)) == true end, false) == true
+        end
         -- Class Mastery is greyed-out (still listed) until unlocked, and hidden
         -- while subclassing. Dump this character's line when the game still
         -- lists it so purchased passives can show; skip only when omitted.
-        if (discovered or classMasteryLine) and not otherClassMastery and not isVengeanceLine(skillType, lineIndex, lineName) then
+        if (discovered or classMasteryLine or curedCurse) and not otherClassMastery and not isVengeanceLine(skillType, lineIndex, lineName) then
           local abilities = {}
           local numAbilities = GetNumSkillAbilities(skillType, lineIndex)
           for a = 1, numAbilities do
@@ -1239,6 +1251,7 @@ local function gatherSkills(masteriesOut, classMasteryOut, playerClass)
             active = traits and traits.isClass and (traits.classActive == true) or nil,
             ownClass = traits and traits.isClass and (traits.isOwnClass == true) or nil,
             classMastery = classMasteryLine,
+            cured = curedCurse or nil,
             -- Every class line carries its class (Class Mastery is the character's own).
             className = (classMasteryLine and playerClass) or (traits and traits.className) or nil,
             abilities = abilities,
