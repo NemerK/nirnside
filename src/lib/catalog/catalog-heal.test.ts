@@ -74,7 +74,7 @@ describe("one row per thing in the catalog", () => {
     assert.equal(kind["Hardy"], "passive");
     // No save knows Fighting Finesse: it moves with the five that agree, and keeps its stored type.
     assert.equal(kind["Fighting Finesse"], "passive");
-    assert.deepEqual(heal.healCatalog(db), { folded: 0, dropped: 0, relabelled: 0, cleaned: 0, recapped: 0 });
+    assert.deepEqual(heal.healCatalog(db), { folded: 0, dropped: 0, relabelled: 0, cleaned: 0, recapped: 0, strays: 0 });
   });
 
   it("ships seeds filed under their own ids", () => {
@@ -192,5 +192,32 @@ describe("skill line caps from older scans", () => {
       skillLines: [{ id: "line-legerdemain", name: "Legerdemain", category: "World", source: "ingame", maxRank: 20, lastRank: 20 }],
     });
     assert.equal(entries("skillline").find((e) => e.name === "Legerdemain")?.lastRank, 20);
+  });
+});
+
+describe("a skill an older scan filed under a morph's name", () => {
+  it("goes once another skill of the line lists it as a morph, and nothing else does", () => {
+    const db = dbm.getDb();
+    const skill = (id: string, name: string, lineId: string, morphs: { name: string; isMorph: boolean }[], patch = "API101051") =>
+      db
+        .prepare("INSERT OR REPLACE INTO catalog (domain, id, name, category, subcategory, source, patch, json) VALUES ('skill', ?, ?, ?, 'active', 'ingame', ?, ?)")
+        .run(id, name, lineId, patch, JSON.stringify({ id, name, lineId, type: "active", source: "ingame", morphs }));
+    // As the owner's catalog held it in December 2026: the old scan's row, and the skill itself.
+    skill("sk-cruxweaver-armor", "Cruxweaver Armor", "line-soldier-of-apocrypha", [], "U50");
+    skill("sk-fatewoven-armor", "Fatewoven Armor", "line-soldier-of-apocrypha", [
+      { name: "Fatewoven Armor", isMorph: false },
+      { name: "Cruxweaver Armor", isMorph: true },
+      { name: "Unbreakable Fate", isMorph: true },
+    ]);
+    // A skill with no forms that nothing lists stays: nothing says it is a morph.
+    skill("sk-runeblades", "Runeblades", "line-herald-of-the-tome", []);
+    // The same name in another line is another thing.
+    skill("sk-other-cruxweaver", "Cruxweaver Armor", "line-somewhere-else", []);
+
+    assert.equal(heal.dropMorphStrays(db), 1);
+    const left = entries("skill").map((e) => e.id);
+    assert.equal(left.includes("sk-cruxweaver-armor"), false);
+    for (const id of ["sk-fatewoven-armor", "sk-runeblades", "sk-other-cruxweaver"]) assert.equal(left.includes(id), true, id);
+    assert.equal(heal.dropMorphStrays(db), 0, "a clean catalog is left alone");
   });
 });

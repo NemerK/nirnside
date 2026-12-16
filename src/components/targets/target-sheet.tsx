@@ -277,6 +277,11 @@ export function TargetSheet({
     <>
       <section className="mb-6">
         <h3 className="mb-2 text-sm font-medium text-fg">Who</h3>
+        {ownerClass ? (
+          <p className="mb-2 text-[12px] leading-snug text-fg-subtle">
+            This belongs to the {ownerClass} class, so only your {ownerClass} characters are counted.
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-1.5">
           {scopeButton("Everyone", { scope: "account", characterId: null, scopeKey: null }, audience.scope === "account")}
           {classes.map((cls) =>
@@ -495,6 +500,13 @@ export function TargetSheet({
           setError(null);
           setSaved(0);
           load(audience, s);
+        }}
+        // The editor belongs to what is listed beside it. Left open while another
+        // line was browsed, its "Who" read as that line's (owner, December 2026:
+        // Dual Wield's classes beside an Arcanist line).
+        onBrowse={() => {
+          setMany(null);
+          setSubject(null);
         }}
         onPickMany={(list) => {
           setMany(list);

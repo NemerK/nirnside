@@ -144,6 +144,11 @@ published file (`loadPublishedCatalog`), as source `published`:
   owner's, made with `npm run catalog:publish -- <NirnsideCatalog.lua>`,
   which leaves the scanner's account out and stops if it finds it inside.
 
+A skill an older scan filed under the name of a morph the scanner had
+taken is removed when the catalog is healed (`dropMorphStrays` in
+`catalog/heal.ts`): only where another skill of the same line lists it as
+a morph, and it has none of its own.
+
 **Completed achievements are what the save says** (owner, December 2026:
 Maelstrom tracking must be proper). Most achievements are the account's;
 some are each character's own (a Maelstrom Arena clear), and the game
@@ -472,7 +477,12 @@ including a server. Database access lives in `src/lib/db/`.
   - **not purchased is said as that** (`notPurchased`, `stepWhere`),
     everywhere a step is named, and is never "one rank to go". A rank the
     game remembers on an ability that is not purchased (a respec keeps
-    it) is not progress and is not shown as any.
+    it) is not progress and is not shown as any;
+  - **"Who" is only who can have it.** For a class's line or ability the
+    editor offers that class alone (and says so), never the other
+    classes. The editor belongs to what is listed beside it: opening
+    another tab or another line closes it (`onBrowse`), so one line's
+    "Who" is never read as another's (owner, December 2026).
 - **The plan in the game** (owner, December 2026: a target set here
   should show in the game's own interface, mandatory and extra in their
   own colors, both where both are set; and nothing may spoil the

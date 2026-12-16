@@ -152,6 +152,16 @@ work and delete it here.
     rename, which Windows refuses while another program holds the file
     open; and the folder is often inside OneDrive. Both were only run on
     Linux.
+- **Scribed skills in the catalog.** After the morph strays were removed
+  (December 2026), the owner's catalog still holds names a scribed skill
+  took on the scanning character ("Sundering Soul", "Magical Burst",
+  "Sundering Trample") as skills of their own beside the grimoire. Not
+  looked into: what the game says ties one to its grimoire.
+- **A class's line and "Everyone".** For a class's line the editor offers
+  "Everyone" and "Every <class>", which cover the same characters, since
+  another class is never counted (a line taken by subclassing included:
+  `wrongClass` in goals/progress.ts). Left as two because targets saved
+  under either exist.
 - **The Planner's abilities** (December 2026). Not done: the search box
   over abilities still gives a flat list, one at a time; scripts are still
   picked one at a time, and a script not learned says "Not learned" twice

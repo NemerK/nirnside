@@ -55,6 +55,7 @@ export function TargetPicker({
   goals,
   onPick,
   onPickMany,
+  onBrowse,
   selected = null,
   aside,
 }: {
@@ -63,6 +64,8 @@ export function TargetPicker({
   onPick: (s: TargetSubject) => void;
   /** Several abilities ticked on a line's board, to target together. */
   onPickMany?: (list: TargetSubject[]) => void;
+  /** The player opened another tab or another part of the tree. */
+  onBrowse?: () => void;
   /** The item open in the editor, highlighted in the list. */
   selected?: TargetSubject | null;
   /** The editor, shown beside the list so picking never swaps the window out. */
@@ -142,6 +145,7 @@ export function TargetPicker({
   function choose(node: Node, depth: number) {
     const base = openPath.slice(0, depth);
     setPath([...base, node.id, ...(node.children ? firstLeaf(node.children) : [])]);
+    onBrowse?.();
   }
 
   const isSelected = (c: TargetSubject) =>
@@ -236,6 +240,7 @@ export function TargetPicker({
                 setTab(t);
                 setPath([]);
                 setQ("");
+                if (t !== tab) onBrowse?.();
               }}
               aria-pressed={!term && tab === t}
               className={`rounded-md px-2.5 py-1 text-[13px] ${

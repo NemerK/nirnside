@@ -26,9 +26,9 @@ function pruneExcludedCatalogRows(): void {
   db.prepare(`DELETE FROM catalog WHERE domain IN ('script', 'grimoire') AND source NOT IN ('ingame', 'published')`).run();
   // Every import also heals the catalog (catalog/heal.ts); report what this start repaired.
   const healed = healCatalog(db);
-  if (healed.folded || healed.dropped || healed.relabelled || healed.cleaned || healed.recapped) {
+  if (healed.folded || healed.dropped || healed.relabelled || healed.cleaned || healed.recapped || healed.strays) {
     console.log(
-      `[nirnside] catalog: folded ${healed.folded} duplicate row(s), dropped ${healed.dropped}, corrected ${healed.relabelled} Champion star(s), cleaned ${healed.cleaned} recipe(s), corrected ${healed.recapped} skill line cap(s).`,
+      `[nirnside] catalog: folded ${healed.folded} duplicate row(s), dropped ${healed.dropped}, corrected ${healed.relabelled} Champion star(s), cleaned ${healed.cleaned} recipe(s), corrected ${healed.recapped} skill line cap(s), removed ${healed.strays} skill(s) filed under a morph's name.`,
     );
   }
 }
