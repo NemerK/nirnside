@@ -166,7 +166,14 @@ function preferHit(current: AbilityHit, next: AbilityHit): AbilityHit {
   return (current.rank ?? -1) >= (next.rank ?? -1) ? current : next;
 }
 
-/** Match one ability record. A morph is judged by that slot's rank, never a sibling's. */
+/**
+ * Match one ability record. A morph is judged by that slot's rank, never a
+ * sibling's. The base form is different in one way (owner, December 2026:
+ * the abilities section must work): a target on a skill's base form means
+ * "have this skill", and a character who took a morph of it has it. The game
+ * shows the morph in the base's place, so the base alone would read "not
+ * purchased" for ever. Its rank is still the base slot's own, as saved.
+ */
 function matchAbility(ability: GoalSubjectAbility, target: string): AbilityHit | null {
   const morphs = ability.morphs ?? [];
   const headline = normalizeLineName(ability.name).toLowerCase() === target;
@@ -175,8 +182,9 @@ function matchAbility(ability: GoalSubjectAbility, target: string): AbilityHit |
     // Slot rank wins. If an older snapshot only stored the current form's rank
     // on the headline, use that when this slot is the current form.
     const slotRank = recordedRank(morph.rank);
+    const hadAsMorph = morph.base === true && morphs.some((m) => m.base !== true && m.purchased);
     return {
-      purchased: morph.purchased,
+      purchased: morph.purchased || hadAsMorph,
       rank: slotRank ?? (headline ? recordedRank(ability.rank) : null),
       passive: false,
       crafted: false,
@@ -219,6 +227,16 @@ function rankProgress(hit: AbilityHit, goalRank: number, meta?: AbilityMeta): Li
   if (hit.purchased && rank === 0) return { state: "short", rank: 0, targetRank: target, rankUnknown: true };
   if (!hit.purchased && rank > 0) return { state: "short", rank, targetRank: target, unpurchased: true };
   return { state: "short", rank, targetRank: target };
+}
+
+/**
+ * An ability target on an ability the character has not purchased: the save
+ * says so itself, or gives it no rank at all. (Purchased with no rank told is
+ * an older save's "rank unknown", which is another thing.)
+ */
+export function notPurchased(progress: LineProgress, goal: Pick<Goal, "domain">): boolean {
+  if (goal.domain !== "ability" || progress.state !== "short" || progress.rankUnknown) return false;
+  return progress.unpurchased === true || progress.rank === 0;
 }
 
 /**
@@ -373,7 +391,7 @@ export function toGoalSubject(
         passive?: boolean;
         crafted?: boolean;
         maxRank?: number | null;
-        morphs?: { name?: string; purchased?: boolean; rank?: number | null }[];
+        morphs?: { slot?: number; name?: string; purchased?: boolean; rank?: number | null }[];
       }[];
     }[];
     scribingScripts?: string[];
@@ -402,6 +420,7 @@ export function toGoalSubject(
               name: m.name,
               purchased: morphSlotPurchased(m),
               rank: recordedRank(m.rank),
+              base: m.slot === 0,
             },
           ];
         });

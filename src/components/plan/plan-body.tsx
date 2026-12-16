@@ -52,12 +52,14 @@ function StepRow({ step, icon, href }: { step: Step; icon: string | null | undef
               {step.rank} <span className="text-fg-subtle">→</span>{" "}
               <span style={{ color: step.next === "extra" ? EXTRA : MANDATORY }}>{aim}</span>
             </>
+          ) : step.notPurchased ? (
+            "Not purchased"
           ) : (
             "Not learned"
           )}
         </span>
       </span>
-      <ThresholdBar step={step} className="mt-1.5" />
+      {step.notPurchased ? null : <ThresholdBar step={step} className="mt-1.5" />}
     </>
   );
   return (

@@ -81,12 +81,14 @@ export function buildMatrix(groups: ReviewGroup[]): MatrixRow[] {
 
 const ROMAN = ["", "I", "II", "III", "IV"];
 
-/** What a cell prints: "9/10", "II/IV", "—" for not discovered, "?" when not scanned. */
+/** What a cell prints: "9/10", "II/IV", "—" for not discovered, "○" for an ability not purchased, "?" when not scanned. */
 export function cellText(cell: MatrixCell): string {
   const { mark, goal } = cell;
   if (mark.state === "undiscovered") return "—";
   if (mark.state === "unknown") return "?";
   if (mark.state === "notapplicable") return "n/a";
+  // Not purchased: the empty ring of "not had" (HaveMark), never a remembered rank.
+  if (mark.notPurchased) return "○";
   if (mark.rank == null) return mark.state === "done" ? "✓" : "…";
   const num = (n: number) => (goal.domain === "ability" ? (ROMAN[n] ?? String(n)) : String(n));
   if (mark.state === "done") return num(mark.rank);
@@ -97,7 +99,7 @@ export function cellText(cell: MatrixCell): string {
 export function cellProgress(cell: MatrixCell): number {
   const { mark } = cell;
   if (mark.state === "done") return 1;
-  if (mark.rank == null || !mark.need) return 0;
+  if (mark.notPurchased || mark.rank == null || !mark.need) return 0;
   return Math.max(0, Math.min(1, mark.rank / mark.need));
 }
 

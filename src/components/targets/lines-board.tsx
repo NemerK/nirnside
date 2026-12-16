@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { classColor } from "@/lib/classes";
-import { TIER_COLOR, type Goal } from "@/lib/goals/types";
-import type { AccountStanding, LineStanding, Step } from "@/lib/goals/standing";
+import { abilityAsk, TIER_COLOR, type Goal } from "@/lib/goals/types";
+import { stepWhere, type AccountStanding, type LineStanding, type Step } from "@/lib/goals/standing";
 import { GameIcon } from "@/components/game-icon";
 import type { TargetPerson } from "./target-sheet";
 
@@ -85,7 +85,7 @@ export function LinesBoard({
               <GameIcon name={line.name} icon={icons.get(line.name.toLowerCase()) ?? null} size={30} bare />
               <span className="min-w-0">
                 <span className={`block truncate text-[14px] hover:text-accent ${line.open.length === 0 ? "text-fg-muted" : "text-fg"}`}>{line.name}</span>
-                <span className="block truncate text-[12px] tabular-nums text-fg-subtle">{asks || (line.domain === "script" ? "Script" : line.domain === "ability" ? "Ability" : "")}</span>
+                <span className="block truncate text-[12px] tabular-nums text-fg-subtle">{line.domain === "ability" && goal ? abilityAsk(goal) : asks || (line.domain === "script" ? "Script" : "")}</span>
               </span>
             </button>
             <WhoBar line={line} />
@@ -99,7 +99,7 @@ export function LinesBoard({
                 {shown.map((s) => {
                   const who = byId.get(s.characterId);
                   if (!who) return null;
-                  const where = s.rank != null && aim(s) ? `${s.rank}/${aim(s)}` : s.state === "undiscovered" ? "not discovered" : s.state === "unknown" ? "no save" : "to do";
+                  const where = s.rank != null && aim(s) ? `${s.rank}/${aim(s)}` : stepWhere(s);
                   return (
                     <li key={s.characterId}>
                       <button

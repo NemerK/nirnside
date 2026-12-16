@@ -16,6 +16,11 @@ export interface GoalMarkView {
   need?: number;
   /** How far into the current rank, 0 to 1, when the save carries it (Snapshot 0.9.63+). */
   into?: number;
+  /**
+   * An ability the character has not purchased. A rank beside it is one the
+   * game remembers from before (a respec keeps it), not progress to count.
+   */
+  notPurchased?: boolean;
 }
 
 /** One character's row in a goal matrix. */

@@ -48,6 +48,12 @@ export interface Step {
   next: "mandatory" | "extra" | null;
   /** Ranks to that threshold. Null when it is not a matter of ranks. */
   left: number | null;
+  /**
+   * An ability not purchased. It is short and has no rank to show: what the
+   * game remembers of an earlier purchase is not progress, and spending the
+   * skill point is not "one rank to go".
+   */
+  notPurchased?: true;
 }
 
 const done = (state: StepState) => state === "complete";
@@ -97,6 +103,9 @@ export function stepOf(input: {
   if (mark.state === "unknown" || mark.state === "undiscovered") {
     return { ...base, rank: null, into: null, state: mark.state, next: first, left: null };
   }
+  if (mark.notPurchased) {
+    return { ...base, rank: null, into: null, state: "short", next: first, left: null, notPurchased: true };
+  }
   // A thing that is learned or not (a script, an ability with no rank asked).
   if (!ranked || mark.rank == null) {
     const met = mark.state === "done";
@@ -110,6 +119,20 @@ export function stepOf(input: {
   // An ability the save calls short at its rank (not purchased) is still short.
   if (mark.state === "short") return { ...base, rank, state: "short", next: first, left: null };
   return { ...base, rank, into: null, state: "complete", next: null, left: null };
+}
+
+/**
+ * Where a step stands, in a few words, for the lists that name it: "7 → 10"
+ * on the way to a rank, or why there is no rank to give.
+ */
+export function stepWhere(step: Step, arrow = " → "): string {
+  if (step.state === "unknown") return "no save";
+  if (step.state === "undiscovered") return step.domain === "skillline" ? "not discovered" : "not learned";
+  if (step.notPurchased) return "not purchased";
+  const aim = step.next === "extra" ? step.extra : step.mandatory;
+  if (step.next == null) return step.rank != null && step.rank > 1 ? `rank ${step.rank}` : "done";
+  if (step.left != null && step.rank != null && aim != null) return `${step.rank}${arrow}${aim}`;
+  return step.domain === "skillline" ? "to do" : "not learned";
 }
 
 /**
@@ -315,6 +338,7 @@ export function stepLine(step: Step): string {
   if (step.state === "complete") return "Done";
   if (step.state === "unknown") return "No save says";
   if (step.state === "undiscovered") return step.domain === "skillline" ? "Not discovered" : "Not learned";
+  if (step.notPurchased) return "Not purchased";
   const word = step.next === "extra" ? "extra" : "mandatory";
   const aim = step.next === "extra" ? step.extra : step.mandatory;
   if (step.left == null || !aim) return step.domain === "skillline" ? `Short of ${word}` : `Not at its ${word} rank`;

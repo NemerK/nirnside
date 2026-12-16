@@ -237,6 +237,21 @@ export function createGoal(input: {
   return goal;
 }
 
+/**
+ * Sets a target whether or not it exists: a new one is made, and one that
+ * is already there for the same audience takes the new rank and priority.
+ * For setting several at once, where some may be targeted already.
+ */
+export function setGoal(input: Parameters<typeof createGoal>[0]): Goal {
+  const domain = (input.domain ?? "skillline") as GoalDomain;
+  if (!DOMAINS.includes(domain)) throw new Error("A target is a skill line, an ability, or a script.");
+  const { scope, characterId, scopeKey } = assertScope(input.scope, input.characterId ?? null, input.scopeKey ?? null);
+  const target = assertTarget(domain, input.target ?? input.lineName ?? "");
+  const existing = duplicate(domain, scope, characterId, scopeKey, target);
+  if (!existing) return createGoal(input);
+  return updateGoal(existing.id, { targetRank: input.targetRank, extraRank: input.extraRank, tier: input.tier });
+}
+
 export function updateGoal(
   id: string,
   patch: { targetRank?: number; extraRank?: number; note?: string; tier?: string },

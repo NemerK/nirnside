@@ -40,19 +40,19 @@ export function ThresholdBar({ step, labels = false, className = "" }: { step: S
   const locked = step.state === "undiscovered" || step.state === "unknown";
 
   const says = [
-    step.rank != null ? `Rank ${step.rank}` : step.state === "unknown" ? "No save says" : "Not discovered",
+    step.rank != null ? `Rank ${step.rank}` : step.state === "unknown" ? "No save says" : step.notPurchased ? "Not purchased" : "Not discovered",
     step.mandatory != null ? `mandatory ${step.mandatory}` : null,
     step.extra != null ? `extra ${step.extra}` : null,
   ]
     .filter(Boolean)
     .join(", ");
 
-  // Learned or not: nothing to measure.
-  if (!ranked && !locked) {
+  // Learned or not, purchased or not: nothing to measure.
+  if ((!ranked && !locked) || step.notPurchased) {
     return (
       <span className={`inline-flex items-center gap-1.5 text-[12px] ${complete ? "text-ok" : "text-fg-muted"} ${className}`}>
         {complete ? <Check className="h-3.5 w-3.5" aria-hidden /> : <span className="inline-block h-2.5 w-2.5 rounded-full border border-border-strong" aria-hidden />}
-        {complete ? "Learned" : "Not learned"}
+        {complete ? "Learned" : step.notPurchased ? "Not purchased" : "Not learned"}
       </span>
     );
   }
