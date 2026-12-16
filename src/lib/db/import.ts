@@ -8,6 +8,8 @@ import { collectCompletedAchievementIdsFromSnapshot } from "../game/pithka";
 import { stripVengeanceFromCharacter } from "../game/vengeance";
 import { rankGains } from "../progress/gains";
 import { previousLineRanks, recordRankGains } from "./gains";
+import { keepCurses } from "./curses";
+import { withCurseFlags } from "../game/curses";
 import { sameAccount } from "../snapshot/same-account";
 import { fileItem, itemsFromSnapshot } from "../game/item-index";
 import { syncItems } from "./game-items";
@@ -47,7 +49,7 @@ export function importSnapshot(
   const tx = db.transaction(() => {
     // Rewritten from the save, like the rest of the account.
     db.exec("DELETE FROM completed_achievements; DELETE FROM character_completed_achievements;");
-    if (!kept) db.exec("DELETE FROM rank_gains;");
+    if (!kept) db.exec("DELETE FROM rank_gains; DELETE FROM curse_records;");
     const insCharDone = db.prepare(
       "INSERT OR IGNORE INTO character_completed_achievements (characterId, id) VALUES (?, ?)",
     );
@@ -110,7 +112,10 @@ export function importSnapshot(
               @isVampire, @vampireStage, @isWerewolf, @lastSeen, @sortOrder, @json,
               @archivedAt, @gold, @telVar, @alliancePoints, @classMastery, @gender, @mundus, @lines)
     `);
-    const allChars = snap.characters.map((c) => stripVengeanceFromCharacter({ ...c, archivedAt: null }));
+    // Whether a curse is on is read from the lines: the addon's own flags were never right (game/curses.ts).
+    const allChars = snap.characters.map((c) => withCurseFlags(stripVengeanceFromCharacter({ ...c, archivedAt: null })));
+    // Each curse line this save carries is kept, so it still shows after a cure.
+    keepCurses(allChars);
     recordRankGains(
       rankGains(
         before,
@@ -262,9 +267,11 @@ function forgetCharacters(ids: string[]) {
   const roles = db.prepare("DELETE FROM character_roles WHERE characterId = ?");
   const goals = db.prepare("DELETE FROM goals WHERE scope = 'character' AND characterId = ?");
   const gains = db.prepare("DELETE FROM rank_gains WHERE characterId = ?");
+  const curses = db.prepare("DELETE FROM curse_records WHERE characterId = ?");
   for (const id of ids) {
     roles.run(id);
     goals.run(id);
     gains.run(id);
+    curses.run(id);
   }
 }

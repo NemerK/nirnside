@@ -59,7 +59,7 @@
 
 local NAME = "NirnsidePlanMarks"
 local ADDON_NAME = "NirnsideSnapshot"
-local VERSION = "0.9.72" -- the addon's own, said by /nirnplan check
+local VERSION = "0.9.73" -- the addon's own, said by /nirnplan check
 local PLAN_VERSION = 1
 
 -- Nirnside's Planner colours, lightened to read on the game's dark panels.

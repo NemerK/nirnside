@@ -37,6 +37,16 @@ work and delete it here.
 
 ## Open questions
 
+- **Curses kept (December 2026): what is still open.** Whether the game
+  still calls a cured character's Vampire or Werewolf line "discovered"
+  (the addon saves it marked `cured` if so, since 0.9.73): look at a save
+  from a cured character. The kept reading shows on a character's Skills
+  page only: the roster's skill-lines grid and the Planner still read the
+  save's lines, so a cured character has no rank there. The vampire stage
+  is never read. The roster's vampire and werewolf marks were never shown
+  before this (the flags were always false) and appear after the next
+  save is read.
+
 - **The plan's bar works in the game on keyboard** (owner, 12 December
   2026, Snapshot 0.9.71: "seems to be working"). So following the header
   through `ZO_SkillLineInfo_Keyboard_Refresh` was what it needed, and the
