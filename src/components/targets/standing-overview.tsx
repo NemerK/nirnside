@@ -6,6 +6,7 @@ import { classColor } from "@/lib/classes";
 import { TIER_COLOR, type Goal } from "@/lib/goals/types";
 import {
   stepLine,
+  stepWhere,
   type AccountStanding,
   type CharacterStanding,
   type CharacterStatus,
@@ -143,7 +144,7 @@ function AlmostThere({
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="text-[13px] leading-snug text-fg">{step.name}</span>
                       <span className="shrink-0 text-[12px] tabular-nums text-fg-muted">
-                        {step.rank} → {step.next === "extra" ? step.extra : step.mandatory}
+                        {stepWhere(step)}
                       </span>
                     </span>
                     <ThresholdBar step={step} className="my-1.5" />
@@ -250,6 +251,7 @@ function Standings({ account, people, onOpen }: { account: AccountStanding; peop
         {rows.map(({ p, s }, i) => {
           const next = s.open.filter((o) => o.rank != null).slice(0, 2);
           const locked = s.open.filter((o) => o.state === "undiscovered").length;
+          const unbought = s.open.filter((o) => o.notPurchased).length;
           return (
             <li key={p.id}>
               <button
@@ -283,7 +285,8 @@ function Standings({ account, people, onOpen }: { account: AccountStanding; peop
                       : s.status === "none"
                         ? "No target covers this character"
                         : [
-                            ...next.map((o) => `${o.name} ${o.rank}→${o.next === "extra" ? o.extra : o.mandatory}`),
+                            ...next.map((o) => `${o.name} ${stepWhere(o, "→")}`),
+                            unbought > 0 ? `${unbought} not purchased` : null,
                             locked > 0 ? `${locked} not discovered` : null,
                           ]
                             .filter(Boolean)
@@ -318,7 +321,7 @@ function StepList({ title, steps, onEdit, icons }: { title: string; steps: Step[
                 <span className="truncate text-[13px] text-fg">{step.name}</span>
                 <span className="shrink-0 text-[12px] tabular-nums text-fg-muted">{stepLine(step)}</span>
               </span>
-              <ThresholdBar step={step} labels className="mt-1.5" />
+              {step.notPurchased ? null : <ThresholdBar step={step} labels className="mt-1.5" />}
             </span>
             <button type="button" onClick={() => onEdit(step.goal)} title={`Change the target for ${step.name}`} className="rounded p-1 text-fg-subtle hover:bg-surface-2 hover:text-fg">
               <Pencil className="h-3.5 w-3.5" aria-label={`Change the target for ${step.name}`} />

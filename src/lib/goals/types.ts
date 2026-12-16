@@ -61,8 +61,17 @@ export function skillLineTitle(goal: {
 
 /** How an ability target reads: "Render Flesh IV", or the name when the target is the live cap. */
 export function abilityTitle(goal: { target: string; targetRank: number }): string {
+  // Rank 1 is "bought": a skill is at rank I from the moment its point is spent (goals/ability-board.ts).
+  if (goal.targetRank === 1) return `${goal.target}, purchased`;
   if (goal.targetRank > 0) return `${goal.target} ${romanRank(goal.targetRank)}`;
   return goal.target;
+}
+
+/** What an ability target asks for, in words: bought, its last rank, or a rank between. */
+export function abilityAsk(goal: { targetRank: number }): string {
+  if (goal.targetRank === 1) return "Ability to purchase";
+  if (goal.targetRank > 1) return `Ability to reach rank ${romanRank(goal.targetRank)}`;
+  return "Ability to reach its last rank";
 }
 
 /** One morph slot as the snapshot recorded it. Rank is that slot's own remembered rank. */
@@ -71,6 +80,8 @@ export interface GoalSubjectMorph {
   purchased: boolean;
   /** null when the game never reported a rank for this slot. 0 means reported unranked. */
   rank: number | null;
+  /** The skill's base form (slot 0), not a morph of it. */
+  base?: boolean;
 }
 
 export interface GoalSubjectAbility {

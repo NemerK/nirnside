@@ -451,6 +451,28 @@ including a server. Database access lives in `src/lib/db/`.
   opens a window with all of their steps; a character's Skills rail draws
   the same bar on the lines a target covers. Never call a step done at
   the mandatory rank while an extra rank is still ahead.
+
+  **Ability targets are picked as the game's Skills window lays a line
+  out** (owner, December 2026: icons, easy to work with, select all).
+  Under *Edit targets → Abilities* a line opens as a board
+  (`AbilityBoard`, laid out by `abilityBoard` in `lib/goals/ability-board.ts`):
+  Ultimate, Active and Passive, each skill a row of its first form and
+  its two morphs, every tile an icon with a tick. Tick any number, or all
+  of a group or of the line, and set one target for everything ticked
+  (who, reached when, priority); doing it again changes those targets
+  rather than doubling them (`setGoal`). Its rules:
+  - **Reached when** is the player's choice per target: *it is purchased*
+    or *it is at its last rank*. A target keeps that as a rank (1 and 0),
+    so nothing about ranks is encoded;
+  - **a skill's first tile is the skill in any form.** A character who
+    took a morph has the skill, so a target on the first form is met by a
+    morph of it (`matchAbility`); a target on a morph is that morph only.
+    "All" ticks first forms and passives, never both morphs of a skill: a
+    character can have one, and a plan must be one somebody can finish;
+  - **not purchased is said as that** (`notPurchased`, `stepWhere`),
+    everywhere a step is named, and is never "one rank to go". A rank the
+    game remembers on an ability that is not purchased (a respec keeps
+    it) is not progress and is not shown as any.
 - **The plan in the game** (owner, December 2026: a target set here
   should show in the game's own interface, mandatory and extra in their
   own colors, both where both are set; and nothing may spoil the

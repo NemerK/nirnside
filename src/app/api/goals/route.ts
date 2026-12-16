@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createGoal, listGoals } from "@/lib/db/goals";
+import { createGoal, listGoals, setGoal } from "@/lib/db/goals";
 import { skillLineChoices } from "@/lib/planner/data";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,8 @@ interface GoalBody {
   /** One target, or several at once (the planner composer adds in bulk). */
   target?: string;
   targets?: string[];
+  /** With several targets: one that already exists for this audience is changed, not refused. */
+  upsert?: boolean;
   /** Legacy field name for skill-line targets. */
   lineName?: string;
   targetRank?: number;
@@ -45,7 +47,7 @@ export async function POST(req: Request) {
   const created: string[] = [];
   try {
     for (const target of targets) {
-      const goal = createGoal({
+      const goal = (body.upsert ? setGoal : createGoal)({
         domain: body.domain,
         tier: body.tier,
         scope: body.scope ?? "",

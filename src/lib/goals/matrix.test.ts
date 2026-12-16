@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildMatrix, cellText } from "./matrix";
+import { buildMatrix, cellProgress, cellText } from "./matrix";
 import type { ReviewGroup, ReviewTarget } from "./review";
 import type { Goal } from "./types";
 import type { GoalMarkView } from "./views";
@@ -83,5 +83,12 @@ describe("cellText", () => {
       cellText({ mark: short(2, 4), goal: goal({ domain: "ability" }), tier: "essential" }),
       "II/IV",
     );
+  });
+
+  it("prints an ability not purchased as not had, whatever rank the game remembers", () => {
+    const g = goal({ domain: "ability" });
+    const cell = { mark: { ...short(4, 4), notPurchased: true }, goal: g, tier: "essential" as const };
+    assert.equal(cellText(cell), "○");
+    assert.equal(cellProgress(cell), 0);
   });
 });

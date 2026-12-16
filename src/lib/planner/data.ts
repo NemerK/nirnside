@@ -10,6 +10,7 @@ import {
   goalProgress,
   mergeLineMeta,
   mergeSkillLineChoices,
+  notPurchased,
   progressLabel,
   summarizeGoal,
   toGoalSubject,
@@ -359,6 +360,7 @@ function toMark(
     }),
     reason: progress.state === "notapplicable" ? progress.reason : undefined,
     ...markRanks(progress, goal),
+    ...(notPurchased(progress, goal) ? { notPurchased: true } : {}),
   };
 }
 

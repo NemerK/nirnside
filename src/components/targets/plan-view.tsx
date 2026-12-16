@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { Check } from "lucide-react";
-import { TIER_COLOR, type Goal } from "@/lib/goals/types";
+import { TIER_COLOR, abilityAsk, type Goal } from "@/lib/goals/types";
 import type { ReviewGroup, ReviewTarget } from "@/lib/goals/review";
 import { thresholds, type AccountStanding } from "@/lib/goals/standing";
 import { SKILL_CATEGORIES } from "@/lib/game/skills";
@@ -97,7 +97,7 @@ function TargetTile({ target, subject, reach, onEdit }: { target: ReviewTarget; 
             </>
           ) : (
             <span className="mt-0.5 block text-[12px] text-fg-subtle">
-              {target.title === g.target ? (g.domain === "script" ? "Script to learn" : "Ability to reach its last rank") : target.title}
+              {g.domain === "ability" ? abilityAsk(g) : target.title === g.target ? "Script to learn" : target.title}
               {subject?.context ? ` · ${subject.context}` : ""}
             </span>
           )}

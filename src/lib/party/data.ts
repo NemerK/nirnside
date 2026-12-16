@@ -98,8 +98,14 @@ export interface ChoiceSource {
   category?: string;
   /** For abilities: the skill line it belongs to. */
   line?: string;
-  /** A skill line's own icon, where the game gave one. */
+  /** A skill line's own icon, or an ability's, where the game gave one. */
   icon?: string | null;
+  /** For abilities: ultimate, active or passive, as the catalog files it. */
+  kind?: "ultimate" | "active" | "passive";
+  /** For a morph: the base skill it is a morph of. A base skill has none. */
+  base?: string | null;
+  /** For abilities: its place in its line, as the catalog lists the line. */
+  order?: number;
 }
 
 const choiceCategory = skillCategory;
@@ -137,15 +143,19 @@ export function targetChoices(lines: GridLineSource[]): ChoiceSource[] {
   }
   // An ability's rank cap: the game's (rules), the reference until a save carries it.
   const abilityCap = safe(() => gameRules().maxAbilityRank, null);
+  let order = 0;
   for (const { entry } of safe(() => getSkills(), [])) {
     const line = lineById.get(entry.lineId);
     const className = line?.className ?? null;
     const category = line ? choiceCategory(line.category, className) : "Other";
     const lineName = line?.name ?? "Other";
-    add({ domain: "ability", name: entry.name, cap: abilityCap, className, context: lineName, category, line: lineName });
+    const place = { cap: abilityCap, className, category, line: lineName, kind: entry.type } as const;
+    // The base skill's own picture is on its base form where the scan kept forms.
+    const baseIcon = entry.icon ?? entry.morphs.find((m) => !m.isMorph)?.icon ?? null;
+    add({ domain: "ability", name: entry.name, context: lineName, icon: baseIcon, base: null, order: order++, ...place });
     for (const m of entry.morphs) {
       if (!m.isMorph || !m.name) continue;
-      add({ domain: "ability", name: m.name, cap: abilityCap, className, context: `${entry.name} morph`, category, line: lineName });
+      add({ domain: "ability", name: m.name, context: `${entry.name} morph`, icon: m.icon ?? baseIcon, base: entry.name, order: order++, ...place });
     }
   }
   for (const { entry } of safe(() => getScripts(), [])) {

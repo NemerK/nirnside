@@ -11,6 +11,8 @@ import { romanRank } from "@/lib/skills/ability";
 import { MAX_ABILITY_RANK } from "@/lib/game/skills";
 import { classColor } from "@/lib/classes";
 import { TargetPicker } from "./target-picker";
+import { GameIcon } from "@/components/game-icon";
+import { rankFor, reachedOf } from "@/lib/goals/ability-board";
 
 /** Something a target can point at. */
 export interface TargetSubject {
@@ -26,8 +28,14 @@ export interface TargetSubject {
   category?: string;
   /** For abilities: the skill line it belongs to. */
   line?: string;
-  /** A skill line's own icon, where the game gave one. */
+  /** A skill line's own icon, or an ability's, where the game gave one. */
   icon?: string | null;
+  /** For abilities: ultimate, active or passive, as the catalog files it. */
+  kind?: "ultimate" | "active" | "passive";
+  /** For a morph: the base skill it is a morph of. A base skill has none. */
+  base?: string | null;
+  /** For abilities: its place in its line, as the catalog lists the line. */
+  order?: number;
 }
 
 export interface TargetPerson {
@@ -81,6 +89,9 @@ export function TargetSheet({
 }) {
   const router = useRouter();
   const [subject, setSubject] = useState<TargetSubject | null>(givenSubject ?? null);
+  // Several abilities ticked on a line's board, targeted together. The first
+  // stands for them where one is asked for (their line, their class).
+  const [many, setMany] = useState<TargetSubject[] | null>(null);
   const [audience, setAudienceState] = useState<Audience>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +125,7 @@ export function TargetSheet({
   }
   function setAudience(next: Audience) {
     setAudienceState(next);
-    load(next, subject);
+    if (!many) load(next, subject);
   }
 
   const ownerClass = subject?.className ?? null;
@@ -122,9 +133,22 @@ export function TargetSheet({
     const present = [...new Set(people.map((c) => c.className))];
     return ownerClass ? present.filter((c) => c === ownerClass) : present;
   }, [people, ownerClass]);
-  const same = existingFor(audience);
+  const same = many ? undefined : existingFor(audience);
+  // How many of the ticked abilities this audience already has a target for: saving changes those.
+  const manyExisting = many
+    ? many.filter((s) =>
+        goals.some(
+          (g) =>
+            g.domain === "ability" &&
+            sameName(g.target, s.name) &&
+            g.scope === audience.scope &&
+            (g.characterId ?? null) === audience.characterId &&
+            (g.scopeKey ?? "").toLowerCase() === (audience.scopeKey ?? "").toLowerCase(),
+        ),
+      ).length
+    : 0;
   const notices =
-    subject && !same
+    subject && !same && !many
       ? overlapNotices({
           domain: subject.domain,
           target: subject.name,
@@ -158,6 +182,24 @@ export function TargetSheet({
     const isLine = subject.domain === "skillline";
     const extraRank = isLine && extra > rank ? extra : 0;
     const targetRank = subject.domain === "script" ? 0 : rank;
+    if (many) {
+      // One request for all of them; a target that exists for this audience is changed.
+      const done = await call("/api/goals", {
+        method: "POST",
+        body: JSON.stringify({
+          domain: "ability",
+          tier,
+          scope: audience.scope,
+          characterId: audience.characterId,
+          scopeKey: audience.scopeKey,
+          targets: many.map((s) => s.name),
+          targetRank,
+          upsert: true,
+        }),
+      });
+      if (done) setSaved(Date.now());
+      return;
+    }
     const ok = same
       ? await call(`/api/goals/${same.id}`, {
           method: "PATCH",
@@ -219,7 +261,13 @@ export function TargetSheet({
           disabled={busy}
           className="shrink-0 whitespace-nowrap rounded-md bg-accent px-3.5 py-1.5 text-sm font-medium text-accent-fg disabled:opacity-60"
         >
-          {same ? "Update target" : "Set target"}
+          {many
+            ? manyExisting === many.length
+              ? `Update ${many.length} targets`
+              : `Set ${many.length} targets`
+            : same
+              ? "Update target"
+              : "Set target"}
         </button>
       </div>
     </div>
@@ -318,21 +366,34 @@ export function TargetSheet({
         <section className="mb-6 space-y-4">
           {subject.domain === "ability" ? (
             <div>
-              <h3 className="mb-2 text-sm font-medium text-fg">Rank</h3>
+              <h3 className="mb-2 text-sm font-medium text-fg">Reached when</h3>
               <div className="flex flex-wrap gap-1.5">
-                {[0, ...Array.from({ length: subject.cap ?? MAX_ABILITY_RANK }, (_, i) => i + 1)].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setRank(n)}
-                    aria-pressed={rank === n}
-                    className={`rounded-md border px-3 py-1 text-[13px] ${
-                      rank === n ? "border-accent bg-accent-soft text-fg" : "border-border text-fg-muted hover:text-fg"
-                    }`}
-                  >
-                    {n === 0 ? "Max" : romanRank(n)}
-                  </button>
-                ))}
+                {(
+                  [
+                    ["bought", "It is purchased", "The skill point is spent on it; for a morph, that morph is taken."],
+                    ["last", "It is at its last rank", `Rank ${romanRank(subject.cap ?? MAX_ABILITY_RANK)} for a skill, a passive's last rank.`],
+                  ] as const
+                ).map(([value, label, hint]) => {
+                  const on = reachedOf(rank, subject.cap ?? MAX_ABILITY_RANK) === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setRank(rankFor(value))}
+                      aria-pressed={on}
+                      title={hint}
+                      className={`rounded-md border px-3 py-1 text-[13px] ${
+                        on ? "border-accent bg-accent-soft text-fg" : "border-border text-fg-muted hover:text-fg"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+                {/* A rank between, set by the older editor, stays until changed. */}
+                {reachedOf(rank, subject.cap ?? MAX_ABILITY_RANK) === "rank" ? (
+                  <span className="rounded-md border border-accent bg-accent-soft px-3 py-1 text-[13px] text-fg">It is at rank {romanRank(rank)}</span>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -357,6 +418,14 @@ export function TargetSheet({
         </section>
       )}
 
+      {many && manyExisting > 0 ? (
+        <section className="mb-6 rounded-lg border border-border bg-surface px-4 py-3 text-[13px] text-fg-muted">
+          <p>
+            {audienceLabel(audience, people, roles)} already has a target for {manyExisting} of these {many.length}. Saving updates {manyExisting === 1 ? "it" : "them"} and adds the rest.
+          </p>
+        </section>
+      ) : null}
+
       {same || notices.length > 0 ? (
         <section className="mb-6 rounded-lg border border-border bg-surface px-4 py-3 text-[13px] text-fg-muted">
           {same ? (
@@ -369,7 +438,7 @@ export function TargetSheet({
         </section>
       ) : null}
 
-      {onTarget.length > 0 ? (
+      {!many && onTarget.length > 0 ? (
         <section>
           <h3 className="mb-2 text-sm font-medium text-fg">Saved targets for {subject.name}</h3>
           <ul className="divide-y divide-border rounded-lg border border-border">
@@ -421,22 +490,53 @@ export function TargetSheet({
         goals={goals}
         selected={subject}
         onPick={(s) => {
+          setMany(null);
           setSubject(s);
           setError(null);
           setSaved(0);
           load(audience, s);
         }}
+        onPickMany={(list) => {
+          setMany(list);
+          setSubject(list[0]);
+          setError(null);
+          setSaved(0);
+          // Several at once start as "bought", for everyone picked before.
+          setRank(rankFor("bought"));
+          setExtra(0);
+          setTier("essential");
+        }}
         aside={
           subject ? (
             <div className="flex h-full min-h-0 flex-col">
               <div className="mb-4 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="truncate font-display text-xl text-fg">{subject.name}</h3>
-                  <p className="truncate text-[12px] text-fg-subtle">{subject.className ?? subject.context}</p>
-                </div>
+                {many ? (
+                  <div className="min-w-0">
+                    <h3 className="truncate font-display text-xl text-fg">{many.length} abilities</h3>
+                    <p className="truncate text-[12px] text-fg-subtle">{[subject.className, subject.line].filter(Boolean).join(" › ")}</p>
+                    <div className="mt-2 flex flex-wrap gap-1" aria-label="The abilities ticked">
+                      {many.map((s) => (
+                        <span key={s.name} title={s.name}>
+                          <GameIcon name={s.name} icon={s.icon ?? null} size={26} />
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {subject.domain === "ability" ? <GameIcon name={subject.name} icon={subject.icon ?? null} size={36} /> : null}
+                    <div className="min-w-0">
+                      <h3 className="truncate font-display text-xl text-fg">{subject.name}</h3>
+                      <p className="truncate text-[12px] text-fg-subtle">{subject.className ?? subject.context}</p>
+                    </div>
+                  </div>
+                )}
                 <button
                   type="button"
-                  onClick={() => setSubject(null)}
+                  onClick={() => {
+                    setMany(null);
+                    setSubject(null);
+                  }}
                   aria-label="Close the editor"
                   className="-mr-1 rounded-md p-1.5 text-fg-subtle hover:bg-surface-2 hover:text-fg"
                 >

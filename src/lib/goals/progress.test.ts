@@ -5,6 +5,7 @@ import {
   goalAppliesTo,
   goalProgress,
   mergeLineMeta,
+  notPurchased,
   progressLabel,
   scriptProgress,
   skillLineProgress,
@@ -205,6 +206,37 @@ describe("abilityProgress", () => {
     const base = abilityProgress(morphOwner, "Render Soul", indexes);
     assert.equal(base.state, "short");
     assert.equal(progressLabel(base, { domain: "ability" }), "Rank IV · not purchased");
+  });
+
+  it("counts a skill's base form as had by a character who took a morph of it", () => {
+    const line = (morphs: { name: string; purchased: boolean; rank: number; base?: boolean }[]) =>
+      toon("n", "Bones", {
+        lines: [{ name: "Grave Lord", rank: 20, abilities: [{ name: "Render Flesh", purchased: true, rank: 2, morphNames: ["Render Flesh"], morphPurchased: ["Render Flesh"], morphs }] }],
+      });
+    // As a save from Snapshot with slots carries it: the base is slot 0, and a morph is taken.
+    const morphed = line([
+      { name: "Render Soul", purchased: false, rank: 4, base: true },
+      { name: "Render Flesh", purchased: true, rank: 2 },
+      { name: "Reusable Parts", purchased: false, rank: 1 },
+    ]);
+    // "Bought" and "its last rank" both read the base's own saved rank.
+    assert.equal(abilityProgress(morphed, "Render Soul", indexes, 1).state, "done");
+    assert.equal(abilityProgress(morphed, "Render Soul", indexes).state, "done");
+    // The other morph is still its own: not taken, so not had.
+    assert.equal(abilityProgress(morphed, "Reusable Parts", indexes, 1).state, "short");
+    // What the Planner shows for it: purchased or not, in the save's own word.
+    assert.equal(notPurchased(abilityProgress(morphed, "Reusable Parts", indexes, 1), { domain: "ability" }), true);
+    assert.equal(notPurchased(abilityProgress(morphed, "Render Soul", indexes, 1), { domain: "ability" }), false);
+    assert.equal(notPurchased(abilityProgress(morphed, "Render Flesh", indexes), { domain: "ability" }), false);
+    assert.equal(notPurchased({ state: "short", rank: 0, targetRank: 4, rankUnknown: true }, { domain: "ability" }), false);
+    assert.equal(notPurchased({ state: "short", rank: 0, targetRank: 10 }, { domain: "skillline" }), false);
+    // Nothing bought at all: the base is not had either.
+    const untouched = line([
+      { name: "Render Soul", purchased: false, rank: 0, base: true },
+      { name: "Render Flesh", purchased: false, rank: 0 },
+      { name: "Reusable Parts", purchased: false, rank: 0 },
+    ]);
+    assert.equal(abilityProgress(untouched, "Render Soul", indexes, 1).state, "short");
   });
 
   it("is done when a passive reaches its own cap, not IV", () => {

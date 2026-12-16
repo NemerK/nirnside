@@ -6,6 +6,7 @@ import { classColor } from "@/lib/classes";
 import { compareSkillCategory } from "@/lib/game/skills";
 import { TIER_LABEL, type Goal, type GoalDomain } from "@/lib/goals/types";
 import type { TargetSubject } from "./target-sheet";
+import { AbilityBoard } from "./ability-board";
 
 const SCRIPT_ORDER = ["Focus script", "Signature script", "Affix script"];
 
@@ -53,12 +54,15 @@ export function TargetPicker({
   choices,
   goals,
   onPick,
+  onPickMany,
   selected = null,
   aside,
 }: {
   choices: TargetSubject[];
   goals: Goal[];
   onPick: (s: TargetSubject) => void;
+  /** Several abilities ticked on a line's board, to target together. */
+  onPickMany?: (list: TargetSubject[]) => void;
   /** The item open in the editor, highlighted in the list. */
   selected?: TargetSubject | null;
   /** The editor, shown beside the list so picking never swaps the window out. */
@@ -275,6 +279,15 @@ export function TargetPicker({
           <p className="mb-2 text-[13px] text-fg-muted">
             {heading} <span className="text-fg-subtle">· {shown.length}</span>
           </p>
+          {!term && tab === "ability" ? (
+            // A line's abilities as the game lays them out, any number ticked at once.
+            <AbilityBoard
+              key={openPath.join("/")}
+              subjects={shown}
+              goalsFor={(s) => targeted.get(subjectKey(s)) ?? []}
+              onSet={(list) => (list.length === 1 || !onPickMany ? onPick(list[0]) : onPickMany(list))}
+            />
+          ) : (
           <ul className={`grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-1.5 overflow-y-auto pr-1 ${aside ? "xl:grid-cols-2" : "md:grid-cols-2"}`}>
             {shown.length === 0 ? <li className="col-span-full py-6 text-center text-sm text-fg-muted">Nothing matches.</li> : null}
             {shown.map((c) => (
@@ -303,6 +316,7 @@ export function TargetPicker({
               </li>
             ))}
           </ul>
+          )}
         </div>
         {aside ? (
           <aside className="min-h-0 border-t border-border pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">{aside}</aside>

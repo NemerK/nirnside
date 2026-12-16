@@ -152,6 +152,15 @@ work and delete it here.
     rename, which Windows refuses while another program holds the file
     open; and the folder is often inside OneDrive. Both were only run on
     Linux.
+- **The Planner's abilities** (December 2026). Not done: the search box
+  over abilities still gives a flat list, one at a time; scripts are still
+  picked one at a time, and a script not learned says "Not learned" twice
+  in a character's plan (the line and the bar); Atlas's older planner
+  keeps its own picker; ability targets are not in the plan the game
+  draws (`Plan.lua` carries skill lines only). That a morph's owner "has"
+  the first form is the reading of 407 morphed skills on the owner's save
+  (every one with its first form at rank IV); "its last rank" on a first
+  form reads that form's own saved rank.
 - **Atlas's Characters page sometimes logs a hydration error** (React
   418) on its first load after another look was open; the page works.
   Seen December 2026 while checking the save notice, with and without it.

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { buildMatrix } from "./matrix";
 import type { ReviewGroup, ReviewTarget } from "./review";
-import { characterStanding, isClose, readStanding, stepLine, stepOf, thresholds } from "./standing";
+import { characterStanding, isClose, readStanding, stepLine, stepOf, stepWhere, thresholds } from "./standing";
 import type { Goal } from "./types";
 import type { GoalMarkView } from "./views";
 
@@ -191,5 +191,38 @@ describe("the account against the plan", () => {
   it("sums the account", () => {
     assert.deepEqual(account.mandatory, { met: 40, total: 53 });
     assert.deepEqual(account.extra, { met: 2, total: 8 });
+  });
+});
+
+describe("an ability not purchased", () => {
+  const ability = goal({ domain: "ability", target: "Focused Charge", targetRank: 1, extraRank: undefined });
+  // As the Planner's marks give it: a rank the game remembers, a need, and the save's own "not purchased".
+  const remembered: GoalMarkView = { state: "short", label: "", rank: 4, need: 4, notPurchased: true };
+  const never: GoalMarkView = { state: "short", label: "", rank: 0, need: 1, notPurchased: true };
+
+  it("is short with no rank, and is never one rank from done", () => {
+    for (const mark of [remembered, never]) {
+      const s = step(ability, mark);
+      assert.equal(s.state, "short");
+      assert.equal(s.rank, null);
+      assert.equal(s.left, null);
+      assert.equal(s.notPurchased, true);
+      assert.equal(isClose(s), false);
+      assert.equal(stepLine(s), "Not purchased");
+      assert.equal(stepWhere(s), "not purchased");
+    }
+  });
+
+  it("purchased, it is a matter of ranks again", () => {
+    const s = step(goal({ domain: "ability", target: "Spear Wall", targetRank: 0 }), { state: "short", label: "", rank: 1, need: 2 });
+    assert.equal(s.left, 1);
+    assert.equal(stepWhere(s), "1 → 2");
+    assert.equal(stepWhere(s, "→"), "1→2");
+  });
+
+  it("says where a line stands the same way", () => {
+    assert.equal(stepWhere(step(goal({}), at(9))), "9 → 14");
+    assert.equal(stepWhere(step(goal({}), { state: "undiscovered", label: "" })), "not discovered");
+    assert.equal(stepWhere(step(goal({}), { state: "unknown", label: "" })), "no save");
   });
 });
