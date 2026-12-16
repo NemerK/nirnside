@@ -119,7 +119,7 @@ it). Tables fall into three groups:
 | **The account** (replaced by each scan) | `characters`, `items`, `stickerbook`, `achievements`, `completed_achievements`, `character_completed_achievements`, `meta['account']` | Deleted and rewritten in one transaction, so no stale rows survive |
 | **What Nirnside has learned** | `catalog` (game catalog), `rank_gains` (skill-line ranks that rose between two saves) | Merged: better sources win, gaps fill in, nothing is forgotten |
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
-| **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, …) | Never touched by an import |
+| **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, `preferences`, …) | Never touched by an import |
 
 Beside the database, `data/saves/` holds the kept copies of the save file
 itself (§2): the last one read whole, a fuller one where the latest lost
@@ -341,7 +341,19 @@ including a server. Database access lives in `src/lib/db/`.
   view picked on it in its address (which part, which filter, which
   line), and **switching character keeps the page and that view**
   (`useKeptView`, read by every look's character bar and by `[` and `]`);
-  changing section drops it.
+  changing section drops it. On Skills that view includes **the skill
+  picked and the form of it being read** (owner, December 2026: going
+  through the roster should show who has what with no more clicks). The
+  book writes its pick into the address in place (`skill`, `morph`); a
+  skill is kept under its base form's name, because two characters can
+  have taken different morphs of it (`lib/skills/pick.ts`). Picking
+  another line drops it. The player can turn this off in Setup.
+- **Setup's Preferences are how Nirnside behaves, where the player may
+  choose** (owner, December 2026). Each choice is listed once, with its
+  words and what it is until chosen, in `lib/prefs/list.ts`; the answers
+  are kept in `meta['preferences']` (`lib/prefs/store.ts`), and
+  `PreferencesPanel` draws a switch for each. A new one is a line in that
+  list, read where it applies.
 - **A yes or no is a tick box, after the name** (owner, December 2026).
   In a list of things that are done or not (a dungeon's quest, a skyshard,
   a daily), the name comes first and the box stands after it at the row's

@@ -1,3 +1,5 @@
+import { getPreferences } from "@/lib/prefs/store";
+import { formFromAddress } from "@/lib/skills/pick";
 import { ThresholdBar } from "@/components/targets/threshold-bar";
 import { characterLineSteps } from "@/lib/party/plan";
 import { stepLine, type Step } from "@/lib/goals/standing";
@@ -134,12 +136,15 @@ function SkillsModule({
   lineName,
   view,
   base,
+  kept,
 }: {
   c: Character;
   cat: string | undefined;
   lineName: string | undefined;
   view: "lines" | "scribing";
   base: string;
+  /** The skill and form the address names, where the player keeps the pick (Setup's preference); else null. */
+  kept: { skill?: string; form: number | null } | null;
 }) {
   // The rail: every line, cheap (names and ranks only).
   const order = (x: string) => {
@@ -231,6 +236,7 @@ function SkillsModule({
               lastSeen={c.lastSeen}
               characterClass={c.class}
               lineOnly
+              kept={kept}
             />
           </SkillCatalogProvider>
         )}
@@ -336,6 +342,10 @@ export default async function CharacterModulePage({ params, searchParams }: Page
   const cat = typeof sp.cat === "string" ? sp.cat : undefined;
   const lineName = typeof sp.line === "string" ? sp.line : undefined;
   const view = sp.view === "scribing" ? "scribing" : "lines";
+  // The picked skill rides in the address like the line does, unless the player turned that off.
+  const kept = safe(() => getPreferences().keepSkill, true)
+    ? { skill: typeof sp.skill === "string" ? sp.skill : undefined, form: formFromAddress(sp.morph) }
+    : null;
   // The sections are listed once, in `lib/party/sections.ts`; the tabs read the same list.
   if (!isCharacterSection(module)) notFound();
   const which = module;
@@ -353,7 +363,7 @@ export default async function CharacterModulePage({ params, searchParams }: Page
           {c.name} hasn&apos;t logged out with the addon yet, so there&apos;s nothing to show here.
         </p>
       ) : which === "skills" ? (
-        <SkillsModule c={c} cat={cat} lineName={lineName} view={view} base={base} />
+        <SkillsModule c={c} cat={cat} lineName={lineName} view={view} base={base} kept={kept} />
       ) : which === "gear" ? (
         <GearModule c={c} />
       ) : which === "champion" ? (
