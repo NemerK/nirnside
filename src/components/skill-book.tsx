@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { findPicked, keptForm, pickKey } from "@/lib/skills/pick";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { Badge, Card, SectionTitle } from "@/components/ui";
@@ -30,6 +31,22 @@ function RankPips({ rank, max = 4 }: { rank: number | null; max?: number }) {
       <span className="tabular-nums text-xs text-fg-muted">Rank {romanRank(rank)}</span>
     </span>
   );
+}
+
+/**
+ * Puts the picked skill, and the form of it being read, in the address, in
+ * place and with no new step in the browser's history. Every character bar
+ * reads the address (`useKeptView`), so the next character opens on it.
+ */
+function writePick(skill: string, form: number | null) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("skill", skill);
+  if (form == null) url.searchParams.delete("morph");
+  else url.searchParams.set("morph", String(form));
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+    window.history.replaceState(null, "", next);
+  }
 }
 
 function slotToShow(ability: AbilityView, picked: number | null): AbilitySlotView | null {
@@ -238,6 +255,7 @@ export function SkillBook({
   characterClass,
   rememberKey,
   lineOnly = false,
+  kept,
 }: {
   categories: SkillCategoryView[];
   lastSeen: number | null;
@@ -249,14 +267,25 @@ export function SkillBook({
    * and the detail, with no title, category tabs or line list.
    */
   lineOnly?: boolean;
+  /**
+   * With `lineOnly`: the skill and form the address names, and a sign that
+   * the book should write its pick back there, so that switching character
+   * carries it along (`lib/skills/pick.ts`). Left out, the pick is the
+   * book's alone and starts at the line's first skill.
+   */
+  kept?: { skill?: string | null; form?: number | null } | null;
 }) {
   const [catName, setCatName] = useState(categories[0]?.name ?? "");
   const category = categories.find((c) => c.name === catName) ?? categories[0];
   const [lineId, setLineId] = useState(category?.lines[0]?.id ?? "");
   const line: SkillLineView | undefined =
     category?.lines.find((l) => l.id === lineId) ?? category?.lines[0];
-  const [abilityIndex, setAbilityIndex] = useState(0);
-  const [morphSlot, setMorphSlot] = useState<number | null>(null);
+  // Where the address names a skill this line has, the book opens on it.
+  const [abilityIndex, setAbilityIndex] = useState(() => Math.max(0, findPicked(line?.abilities ?? [], kept?.skill)));
+  const [morphSlot, setMorphSlot] = useState<number | null>(() => {
+    const at = findPicked(line?.abilities ?? [], kept?.skill);
+    return at < 0 ? null : keptForm(line?.abilities[at], kept?.form);
+  });
   const [restored, setRestored] = useState(!rememberKey);
   const storageKey = rememberKey && !lineOnly ? `nirnside-skillbook:${rememberKey}` : null;
 
@@ -302,6 +331,18 @@ export function SkillBook({
     setLineId(next?.lines[0]?.id ?? "");
     setAbilityIndex(0);
     setMorphSlot(null);
+  }
+
+  function pickAbility(index: number) {
+    setAbilityIndex(index);
+    setMorphSlot(null);
+    const picked = line?.abilities[index];
+    if (kept && picked) writePick(pickKey(picked), null);
+  }
+
+  function pickForm(slot: number) {
+    setMorphSlot(slot);
+    if (kept && ability) writePick(pickKey(ability), slot);
   }
 
   function pickLine(id: string) {
@@ -411,10 +452,7 @@ export function SkillBook({
                           <li key={`${a.name}-${index}`}>
                             <button
                               type="button"
-                              onClick={() => {
-                                setAbilityIndex(index);
-                                setMorphSlot(null);
-                              }}
+                              onClick={() => pickAbility(index)}
                               className={`w-full text-left ${selected ? "bg-accent-soft" : "hover:bg-surface-2/60"}`}
                             >
                               <SkillHover
@@ -493,7 +531,7 @@ export function SkillBook({
                 ability={ability}
                 lastSeen={lastSeen}
                 slot={morphSlot}
-                onPick={setMorphSlot}
+                onPick={pickForm}
                 classMastery={line.classMastery}
               />
             )}
