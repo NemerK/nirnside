@@ -102,7 +102,7 @@ describe("presentCharacterWorkspaceCard", () => {
       [],
       {},
       ["r1", "missing"],
-      [{ id: "r1", name: "Tank", color: "#3f7fd6", sortOrder: 0 }],
+      [{ id: "r1", name: "Tank", color: "#3f7fd6", icon: null, sortOrder: 0 }],
     );
     assert.deepEqual(
       card.roles.map((role) => role.name),

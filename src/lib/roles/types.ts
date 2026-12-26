@@ -1,7 +1,11 @@
+import type { RoleIconId } from "./icons";
+
 export interface Role {
   id: string;
   name: string;
   color: string;
+  /** One of `ROLE_ICONS` (roles/icons.ts), picked by the player; null until then. */
+  icon: string | null;
   sortOrder: number;
 }
 
@@ -20,9 +24,9 @@ export interface CharacterFilters {
 
 export const ROLE_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 
-export const SUGGESTED_ROLES: { name: string; color: string }[] = [
-  { name: "Tank", color: "#3f7fd6" },
-  { name: "Healer", color: "#4ba36a" },
-  { name: "DPS", color: "#c0453b" },
-  { name: "Crafter", color: "#c8a35a" },
+export const SUGGESTED_ROLES: { name: string; color: string; icon: RoleIconId }[] = [
+  { name: "Tank", color: "#3f7fd6", icon: "heavy-helm" },
+  { name: "Healer", color: "#4ba36a", icon: "healing-staff" },
+  { name: "DPS", color: "#c0453b", icon: "dual-blades" },
+  { name: "Crafter", color: "#c8a35a", icon: "hammer-anvil" },
 ];

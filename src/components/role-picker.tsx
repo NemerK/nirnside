@@ -3,9 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Tags } from "lucide-react";
 import type { Role } from "@/lib/roles/types";
-import { RoleBadge } from "./role-badge";
+import { RoleBadge, RoleMark } from "./role-badge";
+import { RoleManagerModal } from "./role-manager";
 
 export function RolePicker({
   characterId,
@@ -19,6 +20,8 @@ export function RolePicker({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Roles are made, colored and given their icons in one window, opened from here in every look.
+  const [managing, setManaging] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const root = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -111,7 +114,7 @@ export function RolePicker({
       onMouseDown={(e) => e.preventDefault()}
     >
       {roles.length === 0 ? (
-        <div className="px-3 py-2 text-xs text-fg-muted">Create a role first, then assign it here.</div>
+        <div className="px-3 py-2 text-xs text-fg-muted">No roles yet. Make one under “Manage roles”.</div>
       ) : (
         roles.map((r) => {
           const on = assignedIds.has(r.id);
@@ -129,7 +132,9 @@ export function RolePicker({
               <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border">
                 {on && <Check className="h-3 w-3 text-accent" />}
               </span>
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
+              <span className="flex w-4 shrink-0 items-center justify-center">
+                <RoleMark role={r} size={16} />
+              </span>
               <span className="text-fg">{r.name}</span>
             </button>
           );
@@ -144,6 +149,16 @@ export function RolePicker({
           Clear roles
         </button>
       )}
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(false);
+          setManaging(true);
+        }}
+        className="flex w-full items-center gap-2 border-t border-border px-3 py-1.5 text-left text-xs text-fg-muted hover:bg-surface-2 hover:text-fg"
+      >
+        <Tags className="h-3.5 w-3.5" /> Manage roles: names, colors, icons
+      </button>
     </div>
   ) : null;
 
@@ -180,6 +195,7 @@ export function RolePicker({
         <ChevronDown className="h-3 w-3 text-fg-subtle" />
       </button>
       {menuEl && typeof document !== "undefined" ? createPortal(menuEl, document.body) : null}
+      {managing ? <RoleManagerModal roles={roles} onClose={() => setManaging(false)} /> : null}
     </div>
   );
 }

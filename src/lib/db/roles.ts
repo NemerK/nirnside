@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "./index";
 import { planChanged } from "./plan-changed";
 import { ROLE_COLOR_RE, type Role, type RoleAssignments } from "../roles/types";
+import { roleIcon } from "../roles/icons";
 
 export function ensureRoleTables() {
   getDb().exec(`
@@ -18,6 +19,17 @@ export function ensureRoleTables() {
       FOREIGN KEY (roleId) REFERENCES roles(id) ON DELETE CASCADE
     );
   `);
+  // The icon a player gave a role (December 2026). Added to a table that may be older.
+  const cols = getDb().prepare("PRAGMA table_info(roles)").all() as { name: string }[];
+  if (!cols.some((c) => c.name === "icon")) getDb().exec("ALTER TABLE roles ADD COLUMN icon TEXT");
+}
+
+/** An icon id as kept: one Nirnside draws, or none. Anything else is refused, never stored. */
+function assertIcon(icon: string | null | undefined): string | null {
+  if (icon == null || icon === "") return null;
+  const known = roleIcon(icon);
+  if (!known) throw new Error("That icon is not one Nirnside has.");
+  return known.id;
 }
 
 function db() {
@@ -37,7 +49,7 @@ function assertColor(color: string): string {
 
 export function listRoles(): Role[] {
   return db()
-    .prepare("SELECT id, name, color, sortOrder FROM roles ORDER BY sortOrder ASC, name ASC")
+    .prepare("SELECT id, name, color, icon, sortOrder FROM roles ORDER BY sortOrder ASC, name ASC")
     .all() as Role[];
 }
 
@@ -59,15 +71,16 @@ export function listAssignments(): RoleAssignments {
 }
 
 export function getRole(id: string): Role | null {
-  const row = db().prepare("SELECT id, name, color, sortOrder FROM roles WHERE id = ?").get(id) as Role | undefined;
+  const row = db().prepare("SELECT id, name, color, icon, sortOrder FROM roles WHERE id = ?").get(id) as Role | undefined;
   return row ?? null;
 }
 
-export function createRole(rawName: string, rawColor: string): Role {
+export function createRole(rawName: string, rawColor: string, rawIcon?: string | null): Role {
   const name = normalizeName(rawName);
   if (!name) throw new Error("Give the role a name.");
   if (name.length > 32) throw new Error("Role names are 32 characters or fewer.");
   const color = assertColor(rawColor);
+  const icon = assertIcon(rawIcon);
 
   const conn = db();
   const taken = conn.prepare("SELECT id FROM roles WHERE lower(name) = lower(?)").get(name) as
@@ -76,18 +89,20 @@ export function createRole(rawName: string, rawColor: string): Role {
   if (taken) throw new Error(`A role named “${name}” already exists.`);
 
   const max = conn.prepare("SELECT COALESCE(MAX(sortOrder), -1) AS m FROM roles").get() as { m: number };
-  const role: Role = { id: randomUUID(), name, color, sortOrder: max.m + 1 };
-  conn.prepare("INSERT INTO roles (id, name, color, sortOrder) VALUES (@id, @name, @color, @sortOrder)").run(role);
+  const role: Role = { id: randomUUID(), name, color, icon, sortOrder: max.m + 1 };
+  conn.prepare("INSERT INTO roles (id, name, color, icon, sortOrder) VALUES (@id, @name, @color, @icon, @sortOrder)").run(role);
   return role;
 }
 
-export function updateRole(id: string, patch: { name?: string; color?: string }): Role {
+export function updateRole(id: string, patch: { name?: string; color?: string; icon?: string | null }): Role {
   const existing = getRole(id);
   if (!existing) throw new Error("That role is gone.");
   const name = patch.name != null ? normalizeName(patch.name) : existing.name;
   if (!name) throw new Error("Give the role a name.");
   if (name.length > 32) throw new Error("Role names are 32 characters or fewer.");
   const color = patch.color != null ? assertColor(patch.color) : existing.color;
+  // `icon: null` takes the icon off; leaving it out keeps what is there.
+  const icon = patch.icon !== undefined ? assertIcon(patch.icon) : existing.icon;
 
   const conn = db();
   const clash = conn.prepare("SELECT id FROM roles WHERE lower(name) = lower(?) AND id <> ?").get(name, id) as
@@ -95,8 +110,8 @@ export function updateRole(id: string, patch: { name?: string; color?: string })
     | undefined;
   if (clash) throw new Error(`A role named “${name}” already exists.`);
 
-  conn.prepare("UPDATE roles SET name = ?, color = ? WHERE id = ?").run(name, color, id);
-  return { ...existing, name, color };
+  conn.prepare("UPDATE roles SET name = ?, color = ?, icon = ? WHERE id = ?").run(name, color, icon, id);
+  return { ...existing, name, color, icon };
 }
 
 export function deleteRole(id: string): void {

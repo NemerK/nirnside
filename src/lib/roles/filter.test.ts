@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { anyFilter, characterMatches, filterCharacters, filterChoices, filtersFromParams, rolesForCharacter } from "./filter";
 import type { Role } from "./types";
 
-const tank: Role = { id: "r-tank", name: "Tank", color: "#3f7fd6", sortOrder: 0 };
-const healer: Role = { id: "r-healer", name: "Healer", color: "#4ba36a", sortOrder: 1 };
+const tank: Role = { id: "r-tank", name: "Tank", color: "#3f7fd6", icon: "heavy-helm", sortOrder: 0 };
+const healer: Role = { id: "r-healer", name: "Healer", color: "#4ba36a", icon: null, sortOrder: 1 };
 const roles = [tank, healer];
 const assignments = {
   a: ["r-tank"],

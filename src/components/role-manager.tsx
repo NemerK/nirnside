@@ -6,7 +6,8 @@ import { Plus, Tags, Trash2 } from "lucide-react";
 import type { Role } from "@/lib/roles/types";
 import { SUGGESTED_ROLES } from "@/lib/roles/types";
 import { Modal } from "./modal";
-import { RoleBadge } from "./role-badge";
+import { RoleBadge, RoleMark } from "./role-badge";
+import { RoleIconPicker } from "./role-icon-picker";
 
 export function RoleManagerButton({ roles }: { roles: Role[] }) {
   const [open, setOpen] = useState(false);
@@ -25,17 +26,19 @@ export function RoleManagerButton({ roles }: { roles: Role[] }) {
   );
 }
 
-function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: () => void }) {
+export function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: () => void }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [color, setColor] = useState("#c8a35a");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The role whose icons are open, one at a time.
+  const [picking, setPicking] = useState<string | null>(null);
 
   const existing = new Set(roles.map((r) => r.name.toLowerCase()));
   const suggestions = SUGGESTED_ROLES.filter((s) => !existing.has(s.name.toLowerCase()));
 
-  async function create(nextName: string, nextColor: string) {
+  async function create(nextName: string, nextColor: string, nextIcon: string | null = null) {
     if (busy) return;
     setBusy(true);
     setError(null);
@@ -43,7 +46,7 @@ function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: () => vo
       const res = await fetch("/api/roles", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: nextName, color: nextColor }),
+        body: JSON.stringify({ name: nextName, color: nextColor, icon: nextIcon }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
@@ -71,6 +74,24 @@ function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: () => vo
     }
   }
 
+  async function setIcon(id: string, icon: string | null) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/roles/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ icon }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) setError(data.error ?? "Could not change the icon.");
+      else router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function recolor(id: string, next: string) {
     await fetch(`/api/roles/${encodeURIComponent(id)}`, {
       method: "PATCH",
@@ -81,18 +102,16 @@ function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: () => vo
   }
 
   return (
-    <Modal title="Roles" onClose={onClose}>
+    <Modal title="Roles" onClose={onClose} maxWidthClass="max-w-xl">
       <p className="mb-4 text-sm text-fg-muted">
-        Your labels, stored only on this machine. Create them here, then assign one or more on any character.
-        Snapshot imports do not wipe them.
+        Your labels, stored only on this machine. Create them here, give each a color and an icon, then assign one or
+        more on any character. Snapshot imports do not wipe them.
       </p>
       {roles.length > 0 ? (
         <ul className="mb-4 space-y-2">
           {roles.map((r) => (
-            <li
-              key={r.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2"
-            >
+            <li key={r.id} className="rounded-lg border border-border bg-surface">
+              <div className="flex items-center justify-between gap-2 px-3 py-2">
               <div className="flex min-w-0 items-center gap-2">
                 <label className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full border border-border" title="Change color">
                   <span className="absolute inset-0" style={{ background: r.color }} />
@@ -104,7 +123,24 @@ function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: () => vo
                     aria-label={`Color for ${r.name}`}
                   />
                 </label>
+                <button
+                  type="button"
+                  onClick={() => setPicking(picking === r.id ? null : r.id)}
+                  aria-expanded={picking === r.id}
+                  aria-label={`Icon for ${r.name}`}
+                  title={r.icon ? "Change icon" : "Choose an icon"}
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
+                    picking === r.id ? "border-accent/70 bg-accent-soft" : r.icon ? "border-border hover:border-border-strong" : "border-dashed border-border-strong hover:border-accent/60"
+                  }`}
+                >
+                  {r.icon ? <RoleMark role={r} size={18} /> : <Plus className="h-3.5 w-3.5 text-fg-subtle" />}
+                </button>
                 <RoleBadge role={r} />
+                {r.icon ? null : (
+                  <button type="button" onClick={() => setPicking(r.id)} className="text-xs text-fg-subtle hover:text-fg">
+                    Choose an icon
+                  </button>
+                )}
               </div>
               <button
                 type="button"
@@ -114,6 +150,12 @@ function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: () => vo
               >
                 <Trash2 className="h-4 w-4" />
               </button>
+              </div>
+              {picking === r.id ? (
+                <div className="border-t border-border px-3 py-3">
+                  <RoleIconPicker name={r.name} color={r.color} value={r.icon} busy={busy} onPick={(icon) => setIcon(r.id, icon)} />
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -163,10 +205,10 @@ function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: () => vo
               key={s.name}
               type="button"
               disabled={busy}
-              onClick={() => create(s.name, s.color)}
-              className="rounded-lg border border-border px-2 py-1.5 text-xs text-fg-muted hover:text-fg"
+              onClick={() => create(s.name, s.color, s.icon)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1.5 text-xs text-fg-muted hover:text-fg"
             >
-              + {s.name}
+              <RoleMark role={s} /> + {s.name}
             </button>
           ))}
         </div>
