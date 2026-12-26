@@ -6,9 +6,9 @@ export const runtime = "nodejs";
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  let body: { name?: string; color?: string } = {};
+  let body: { name?: string; color?: string; icon?: string | null } = {};
   try {
-    body = (await req.json()) as { name?: string; color?: string };
+    body = (await req.json()) as { name?: string; color?: string; icon?: string | null };
   } catch {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }

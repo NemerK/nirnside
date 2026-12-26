@@ -11,7 +11,8 @@ import { ProgressGrid } from "@/components/progress/progress-grid";
 import { listGoals } from "@/lib/db/goals";
 import { ROSTER_PLAN_LEAD, RosterPlan } from "@/components/plan/roster-plan";
 import { listAssignments, listRoles } from "@/lib/db/roles";
-import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
+import { filterCharacters, filterChoices, filtersFromParams, rolesForCharacter } from "@/lib/roles/filter";
+import { RoleMarks } from "@/components/role-badge";
 import { RosterFilters } from "@/components/party/roster-filters";
 import { buildLineGrid } from "@/lib/progress/grid";
 import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/overview";
@@ -243,7 +244,7 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[15px] leading-snug [overflow-wrap:anywhere] ${known ? "text-fg" : "text-fg-muted"}`}>{c.name}</span>
-                    <span className="flex items-center gap-1.5 text-[12px] text-fg-muted">
+                    <span className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-fg-muted">
                       <span style={{ color }}>{c.class}</span>
                       <span className="text-fg-subtle">·</span>
                       <span>{c.race}</span>
@@ -260,7 +261,9 @@ export default async function CharactersPage({ searchParams }: PageProps<"/party
                     <span className="block font-display text-[20px] leading-none tabular-nums text-fg">
                       {c.level >= 50 ? formatNumber(c.championPoints) : c.level}
                     </span>
-                    <span className="text-[11px] text-fg-subtle">{c.level >= 50 ? "CP" : "level"}</span>
+                    <span className="block text-[11px] text-fg-subtle">{c.level >= 50 ? "CP" : "level"}</span>
+                    {/* The roles the player gave, as their marks: under the figure, where a card always has room. */}
+                    <RoleMarks roles={rolesForCharacter(c.id, roleList, assignments)} size={16} className="mt-1.5 max-w-[4.5rem] flex-wrap justify-end" />
                   </span>
                 </Link>
               </li>

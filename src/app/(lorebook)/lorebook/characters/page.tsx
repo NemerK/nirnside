@@ -11,7 +11,8 @@ import { SortableTable } from "@/components/sortable-table";
 import { listGoals } from "@/lib/db/goals";
 import { ROSTER_PLAN_LEAD, RosterPlan } from "@/components/plan/roster-plan";
 import { listAssignments, listRoles } from "@/lib/db/roles";
-import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
+import { filterCharacters, filterChoices, filtersFromParams, rolesForCharacter } from "@/lib/roles/filter";
+import { RoleMarks } from "@/components/role-badge";
 import { buildLineGrid } from "@/lib/progress/grid";
 import { Ago } from "@/components/live-time";
 
@@ -147,6 +148,7 @@ export default async function LorebookRoster({ searchParams }: PageProps<"/loreb
                       </Link>
                       {ch?.vampire?.isVampire ? <Droplet className="ml-1.5 inline h-3 w-3 text-danger" aria-label="Vampire" /> : null}
                       {ch?.werewolf?.isWerewolf ? <Moon className="ml-1.5 inline h-3 w-3 text-info" aria-label="Werewolf" /> : null}
+                      <RoleMarks roles={rolesForCharacter(r.id, roleList, assignments)} className="ml-1.5 align-middle" />
                     </>,
                     <span key="class" style={{ color: classColor(r.className) }}>
                       {r.className}

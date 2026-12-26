@@ -377,6 +377,21 @@ including a server. Database access lives in `src/lib/db/`.
   skill's mark (`HaveMark`: green when all three forms are done, a ring
   filled as far as they are); and the line's heading counts the skills
   done in every form. Purchased stays its own fact beside it.
+- **A role carries the icon its player picks** (owner, December 2026:
+  an assortment befitting the game, heavy armor for a tank, dual wield
+  swords for a damage dealer, and so on). Roles are the player's own
+  labels, so the icon is theirs to choose and says nothing about the
+  game. The icons are listed once, by id and group (`lib/roles/icons.ts`:
+  Tank, Damage, Healer, Support, Trades and travels, Marks), and **drawn
+  for Nirnside** (`components/role-icon.tsx`): line drawings in the ink of
+  where they stand, tinted by the role's color. None is the game's
+  artwork and none is fetched; a new one is original shapes, and an id
+  that has shipped is never renamed. A role's name only suggests one
+  (`suggestedRoleIcon`); a role has none until the player picks, and then
+  its mark is the icon in place of the color dot (`RoleMark`, `RoleBadge`,
+  and `RoleMarks` on every look's roster). Roles are made, colored and
+  given icons in one window (`RoleManagerModal`), opened from "Manage
+  roles" in any character's role menu.
 - **Setup's Preferences are how Nirnside behaves, where the player may
   choose** (owner, December 2026). Each choice is listed once, with its
   words and what it is until chosen, in `lib/prefs/list.ts`; the answers

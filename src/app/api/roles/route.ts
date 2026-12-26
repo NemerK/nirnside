@@ -13,14 +13,14 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  let body: { name?: string; color?: string } = {};
+  let body: { name?: string; color?: string; icon?: string | null } = {};
   try {
-    body = (await req.json()) as { name?: string; color?: string };
+    body = (await req.json()) as { name?: string; color?: string; icon?: string | null };
   } catch {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
   try {
-    const role = createRole(body.name ?? "", body.color ?? "");
+    const role = createRole(body.name ?? "", body.color ?? "", body.icon);
     return NextResponse.json({ role, roles: listRoles(), assignments: listAssignments() });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Could not create role." }, { status: 400 });

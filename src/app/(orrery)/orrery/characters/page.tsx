@@ -12,7 +12,8 @@ import { getChampionAllocations } from "@/lib/db/queries";
 import { listGoals } from "@/lib/db/goals";
 import { ROSTER_PLAN_LEAD, RosterPlan } from "@/components/plan/roster-plan";
 import { listAssignments, listRoles } from "@/lib/db/roles";
-import { filterCharacters, filterChoices, filtersFromParams } from "@/lib/roles/filter";
+import { filterCharacters, filterChoices, filtersFromParams, rolesForCharacter } from "@/lib/roles/filter";
+import { RoleMarks } from "@/components/role-badge";
 import { buildLineGrid } from "@/lib/progress/grid";
 import { constellationColor } from "@/lib/ui/game-colors";
 import { Ago } from "@/components/live-time";
@@ -124,6 +125,7 @@ export default async function OrreryRoster({ searchParams }: PageProps<"/orrery/
                         <span>{c.race}</span>
                         {c.vampire?.isVampire ? <Droplet className="h-3 w-3 text-danger" aria-label="Vampire" /> : null}
                         {c.werewolf?.isWerewolf ? <Moon className="h-3 w-3 text-info" aria-label="Werewolf" /> : null}
+                        <RoleMarks roles={rolesForCharacter(c.id, roleList, assignments)} size={15} className="ml-0.5" />
                       </span>
                       <span className="block text-[12.5px]" style={{ color: ALLIANCE_ACCENT[c.alliance] }}>
                         {c.alliance}
