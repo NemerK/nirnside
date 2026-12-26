@@ -367,6 +367,16 @@ including a server. Database access lives in `src/lib/db/`.
   skill is kept under its base form's name, because two characters can
   have taken different morphs of it (`lib/skills/pick.ts`). Picking
   another line drops it. The player can turn this off in Setup.
+- **A skill says when it is done** (owner, December 2026: a tick on a
+  skill that is done, and a mark outside it when the skill and both of its
+  morphs are). Done is the save's answer and nothing else
+  (`lib/skills/done.ts`): a form is done when the save shows it at its
+  last rank, and the game keeps a rank for each of a skill's three forms,
+  taken or not. In the skill book each form and each passive carries the
+  tick box (`CheckBox`); the skill's row in the list carries the whole
+  skill's mark (`HaveMark`: green when all three forms are done, a ring
+  filled as far as they are); and the line's heading counts the skills
+  done in every form. Purchased stays its own fact beside it.
 - **Setup's Preferences are how Nirnside behaves, where the player may
   choose** (owner, December 2026). Each choice is listed once, with its
   words and what it is until chosen, in `lib/prefs/list.ts`; the answers
