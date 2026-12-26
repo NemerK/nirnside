@@ -12,10 +12,25 @@ import { SkillHover } from "@/components/skill-hover";
 import { Ago } from "@/components/live-time";
 import type { AbilitySlotView, AbilityView, SkillCategoryView, SkillLineView } from "@/lib/skills/present";
 import { romanRank } from "@/lib/skills/ability";
+import { formDone, lineDone, passiveDone, skillDone, skillDoneWords, type Done } from "@/lib/skills/done";
+import { CheckBox, checkState } from "@/components/check-box";
+import { HaveMark } from "@/components/have";
 import { CLASS_MASTERY_POINTS } from "@/lib/game/class-mastery";
 import type { CatalogSource } from "@/lib/catalog/schema";
 import { classIcon } from "@/lib/classes";
 import { CLASSES } from "@/lib/game/classes";
+
+/** The tick for one form or one passive: at its last rank, not, or the save does not say. */
+function DoneTick({ done, className }: { done: Done; className?: string }) {
+  return (
+    <CheckBox
+      state={checkState(done)}
+      title={done == null ? "No save gives its rank" : done ? "At its last rank" : "Not at its last rank"}
+      // An empty box has to show on a picked (tinted) row too.
+      className={[done === false ? "border-border-strong!" : "", className].filter(Boolean).join(" ")}
+    />
+  );
+}
 
 function RankPips({ rank, max = 4 }: { rank: number | null; max?: number }) {
   const filled = rank ?? 0;
@@ -103,12 +118,18 @@ function AbilityDetail({
                 {purchased ? (ability.scribed ? "Grimoire unlocked · scripts scribed" : "Grimoire unlocked") : "Grimoire not unlocked"}
               </span>
             ) : ability.passive ? (
-              <span className="text-xs tabular-nums text-fg-muted">
-                Rank {ability.rank}
-                {ability.maxRank != null ? ` / ${ability.maxRank}` : ""}
-              </span>
+              <>
+                <span className="text-xs tabular-nums text-fg-muted">
+                  Rank {ability.rank}
+                  {ability.maxRank != null ? ` / ${ability.maxRank}` : ""}
+                </span>
+                <DoneTick done={passiveDone(ability)} />
+              </>
             ) : (
-              <RankPips rank={rank} />
+              <>
+                <RankPips rank={rank} />
+                <DoneTick done={formDone({ rank: shown ? shown.rank : ability.rank }, ability.purchased)} />
+              </>
             )}
             {!purchased && !ability.crafted && (
               <span className="text-xs text-fg-subtle">
@@ -150,7 +171,7 @@ function AbilityDetail({
       )}
 
       {ability.morphs.length > 0 && (
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="mt-3 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))]">
           {ability.morphs.map((m) => {
             const active = (shown?.slot ?? -1) === m.slot;
             return (
@@ -160,7 +181,7 @@ function AbilityDetail({
                 onClick={() => onPick(m.slot)}
                 className={`w-full rounded-lg border text-left text-xs ${
                   active ? "border-accent/60 bg-accent-soft" : "border-border bg-surface hover:border-border-strong"
-                } ${m.purchased ? "" : "opacity-60"}`}
+                }`}
               >
                 <SkillHover
                   name={m.name}
@@ -168,10 +189,11 @@ function AbilityDetail({
                   source={m.descriptionSource}
                   className="flex min-w-0 items-center gap-2 px-2 py-1.5"
                 >
-                  <span className={m.purchased ? "" : "grayscale"}>
+                  {/* A form not owned is dimmed; its tick is not, so "done" reads the same on every form. */}
+                  <span className={m.purchased ? "" : "opacity-60 grayscale"}>
                     <GameIcon name={m.name} icon={m.icon ?? ability.icon} size={28} />
                   </span>
-                  <span className="min-w-0">
+                  <span className={`min-w-0 flex-1 ${m.purchased ? "" : "opacity-60"}`}>
                     <span className="block text-[10px] uppercase tracking-wider text-fg-subtle">{m.label}</span>
                     <span className={`block truncate ${m.purchased ? "text-fg" : "text-fg-subtle"}`}>{m.name}</span>
                     <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -179,6 +201,7 @@ function AbilityDetail({
                       {!m.purchased && <span className="text-[10px] text-fg-subtle">Not owned</span>}
                     </span>
                   </span>
+                  <DoneTick done={formDone(m, ability.purchased)} />
                 </SkillHover>
               </button>
             );
@@ -371,8 +394,8 @@ export function SkillBook({
         <div
           className={
             lineOnly
-              ? "grid w-full min-w-0 gap-4 lg:grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]"
-              : "grid w-full min-w-0 min-h-[32rem] gap-4 lg:h-[42rem] lg:min-h-[42rem] lg:grid-cols-[12.5rem_16rem_minmax(0,1fr)] lg:overflow-hidden"
+              ? "grid w-full min-w-0 gap-4 lg:grid-cols-[minmax(0,min(24rem,55%))_minmax(0,1fr)]"
+              : "grid w-full min-w-0 min-h-[32rem] gap-4 lg:h-[42rem] lg:min-h-[42rem] lg:grid-cols-[12.5rem_19rem_minmax(0,1fr)] lg:overflow-hidden"
           }
         >
           <ul
@@ -449,6 +472,7 @@ export function SkillBook({
                         const rank = face?.rank ?? a.rank;
                         const description = face?.description || a.description;
                         const descriptionSource = face?.description ? face.descriptionSource : a.descriptionSource;
+                        const whole = skillDone(a);
                         return (
                           <li key={`${a.name}-${index}`}>
                             <button
@@ -493,6 +517,17 @@ export function SkillBook({
                                 ) : (
                                   <RankPips rank={rank} />
                                 )}
+                                {/* The whole skill: every form of it, or the passive. */}
+                                {whole ? (
+                                  whole.total > 1 ? (
+                                    // Wrapped: a round thing standing directly in a hover target makes the target a chip (boards.css).
+                                    <span className="inline-flex shrink-0">
+                                      <HaveMark state={whole.state} have={whole.done} total={whole.total} title={skillDoneWords(whole, false)} size={16} />
+                                    </span>
+                                  ) : (
+                                    <CheckBox state={checkState(whole.forms[0])} title={skillDoneWords(whole, a.passive)} />
+                                  )
+                                ) : null}
                               </SkillHover>
                             </button>
                           </li>
@@ -524,6 +559,17 @@ export function SkillBook({
                   {line.classMastery
                     ? `${line.abilities.filter((a) => a.purchased).length}/${CLASS_MASTERY_POINTS} Class Mastery Points spent`
                     : `Line rank ${line.rank}`}
+                  {(() => {
+                    const d = lineDone(line.abilities);
+                    return d.total > 0 ? (
+                      <span title="Skills at their last rank in every form, passives at theirs">
+                        {" · "}
+                        <span className={d.done >= d.total ? "text-ok" : undefined}>
+                          {d.done} of {d.total} done
+                        </span>
+                      </span>
+                    ) : null;
+                  })()}
                 </span>
               </div>
             )}
