@@ -18,7 +18,7 @@ import "fmt"
  * Bump launcherVersion on launcher-side changes (launch flow, updater,
  * wizard). The release build stamps launcherCommit via ldflags.
  */
-const launcherVersion = "1.2.1"
+const launcherVersion = "1.2.2"
 
 var launcherCommit = "dev"
 

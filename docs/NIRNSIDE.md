@@ -883,6 +883,32 @@ One page, `installer/launcher.html`, served by the launcher itself.
   circles the ring and no percent is drawn. `scripts/update-screen.test.mjs`
   holds it to the launcher's shapes and colours, so the two are changed
   together.
+- **Its place on the taskbar is Nirnside's own** (owner, 27 December
+  2026: the icons are super low res on Windows' start bar). The window is
+  Edge's, opened with `--app`, and Edge builds such a window's taskbar
+  icon from the 16 pixel favicon scaled up: no favicon or manifest
+  changes that. So when the window opens, the launcher starts itself
+  again as a helper (`Nirnside.exe --taskbar-identity`,
+  `installer/taskbar_windows.go`) that gives that one window an identity
+  of its own: an Application User Model ID (`NemerK.Nirnside`) and the
+  relaunch command, name and icon beside it. The taskbar then draws
+  `nirnside.ico` at its own size, names the button Nirnside, and pinning
+  it pins `Nirnside.exe`. Its rules:
+  - **only Nirnside's window** (`judgeWindow` in `installer/taskbar.go`,
+    tested): Edge's, titled "Nirnside…", and carrying the ID Edge gives
+    an app window on `127.0.0.1`. A normal Edge window with Nirnside in a
+    tab carries Edge's own ID and is never named;
+  - **never in the launcher's way**: the helper is another process that
+    lives about a minute, so a fault in it cannot stop Nirnside opening;
+  - **not in a Store install** (`taskbarOff`), and
+    `NIRNSIDE_NO_TASKBAR_IDENTITY=1` turns it off anywhere;
+  - `Nirnside.exe --taskbar-identity look` says what it sees and changes
+    nothing; `report` says what it did. Both print only where there is
+    somewhere to print (a console build, or output sent to a file).
+
+  It was seen on a real Windows before it shipped (a GitHub runner; what
+  was seen is in the file's header and in `docs/notes.md`). A change to
+  it is looked at the same way: nobody's taskbar can be seen from a test.
 - Any change under `installer/` makes a new `Nirnside.exe`, which every
   install then fetches (§8), so bump `launcherVersion` with it. In a Store
   install the same page shows with no install and no update to offer.

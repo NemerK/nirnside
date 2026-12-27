@@ -103,7 +103,12 @@ func openLauncherWindow(u string) error {	candidates := []string{
 			continue
 		}
 		if _, err := os.Stat(p); err == nil {
-			return exec.Command(p, "--app="+u).Start()
+			err := exec.Command(p, "--app="+u).Start()
+			if err == nil {
+				// Edge's window gets Nirnside's own icon and name on the taskbar.
+				startTaskbarHelper()
+			}
+			return err
 		}
 	}
 	return openURL(u)

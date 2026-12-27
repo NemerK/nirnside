@@ -45,6 +45,13 @@ not contact GitHub.
   file unreadable or has lost characters from it. What goes back is a file
   the game itself wrote earlier, unchanged, and the file it replaces is
   kept in `data`.
+- No file, but one thing on your screen: Nirnside's window is a Microsoft
+  Edge app window, and when it opens, Nirnside tells Windows that the
+  window is Nirnside's (its name, its icon and how to start it), so that
+  the taskbar shows Nirnside's own icon and not a blurred one. That is
+  four labels on that one window, gone when the window closes. Your
+  normal Edge windows, and Edge's files and settings, are not touched.
+  The Microsoft Store copy does not do this.
 
 ## What leaves your computer
 
