@@ -37,6 +37,8 @@ const copies = [
   ["data/catalog", "data/catalog"],
   ["data/icons", "data/icons"],
   ["data/sample", "data/sample"],
+  // What the launcher's window shows under "What's new" (installer/news.go).
+  ["data/whats-new.json", "data/whats-new.json"],
   ["nirnside.ico", "nirnside.ico"],
   ["nirnside-channel.json", "nirnside-channel.json"],
 ];

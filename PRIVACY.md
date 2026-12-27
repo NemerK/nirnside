@@ -71,6 +71,13 @@ Nirnside also asks itself: a little after it starts, it opens its own
 first pages from its own address on your computer (`127.0.0.1`), so they
 are ready before you click. That request never leaves your computer.
 
+The launcher's window (what `Nirnside.exe` shows while it starts
+Nirnside) draws everything from the launcher itself: its picture, its
+typefaces and its icon are inside the program, and "What's new" is read
+from a file that came with the app. It asks no host for any of it. The
+"All changes" link opens Nirnside's releases page on GitHub in your
+browser, only when you click it.
+
 Calendar notifications go nowhere. When you tick "Notify me" on a run,
 Nirnside asks your browser for permission, and the notification is then
 shown by your own browser from an open Nirnside window. No notification

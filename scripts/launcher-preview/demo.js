@@ -13,13 +13,13 @@
   const scene = SCENES[name] || SCENES.start;
   const key = SCENES[name] ? name : "start";
   const dest = "C:\\Users\\You\\AppData\\Local\\Nirnside";
-  let started = !scene.first, t0 = performance.now(), failedOnce = false, retried = false;
+  let started = !scene.first, t0 = performance.now(), retried = false;
   let state = { phase: scene.first ? "welcome" : "installing", step: scene.first ? "Ready to install" : "Starting Nirnside", detail: "", percent: 5, dest, ready: false,
-    launcher: { version: "1.9.4", commit: "765c3fb", status: "Checking…" } };
+    launcher: { version: "preview", commit: "0000000", status: "Checking…" } };
 
   function now() {
     const t = performance.now() - t0;
-    state.launcher.status = t > 600 ? "Up to date" : "Checking…";
+    state.launcher.status = t > 600 ? "up to date." : "Checking…";
     if (!started) return state;
     let at = 0;
     for (const [pct, step, detail, ms] of scene.steps) {
@@ -39,9 +39,9 @@
     if (u.endsWith("/api/install")) { if (scene.fail) { retried = true; scene.steps = [[70, "Downloading Nirnside", "40 of 48 MB", 900], [98, "Starting Nirnside", "", 900]]; } started = true; t0 = performance.now(); return json({ ok: true }); }
     if (u.endsWith("/api/launcher-log")) return new Response("[nirnside] 10% Checking for updates\n[nirnside] 35% Downloading Nirnside Version d50ac77, ready to run.\n[nirnside] 82% Unpacking Nirnside\n[nirnside] 98% Starting Nirnside\n[nirnside] ready at http://127.0.0.1:43217");
     if (u.endsWith("/api/news")) return json({ items: [
-      { when: "Dec 27", title: "Everything opens faster", text: "Pages that took half a second now take a blink." },
-      { when: "Dec 26", title: "Icons for your roles", text: "Pick one of 41 for each role, from Setup or any character." },
-      { when: "Dec 26", title: "Skills say when they are done", text: "A tick on each finished skill and morph." },
+      { date: "2026-12-27", title: "Everything opens faster", text: "Pages that took half a second now take a blink." },
+      { date: "2026-12-26", title: "Icons for your roles", text: "Pick one of 41 for each role, from any character's role menu." },
+      { date: "2026-12-26", title: "Skills say when they are done", text: "A tick on each finished skill and morph." },
     ] });
     return real(url, opts);
   };

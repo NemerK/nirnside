@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Nirnside Launcher</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22nirn-leaf%22%20x1=%2232%22%20y1=%2256%22%20x2=%2232%22%20y2=%228%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2312B8A6%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23D6FFEF%22/%3E%3C/linearGradient%3E%3CradialGradient%20id=%22nirn-glow%22%20cx=%2232%22%20cy=%2250%22%20r=%2230%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%232DE0C2%22%20stop-opacity=%220.34%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%232DE0C2%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22%2306181B%22/%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22url(%23nirn-glow)%22/%3E%3Cg%20fill=%22url(%23nirn-leaf)%22%3E%3Cpath%20d=%22M32%2017c6%2011%206%2024%200%2038-6-14-6-27%200-38Z%22%20transform=%22rotate(40%2032%2055)%22%20opacity=%220.62%22/%3E%3Cpath%20d=%22M32%2017c6%2011%206%2024%200%2038-6-14-6-27%200-38Z%22%20transform=%22rotate(-40%2032%2055)%22%20opacity=%220.62%22/%3E%3Cpath%20d=%22M32%208c8.2%2015.5%208.2%2031.5%200%2047-8.2-15.5-8.2-31.5%200-47Z%22/%3E%3C/g%3E%3C/svg%3E" />
   <style>
     /*
       The launcher's window: the sky before the door opens.
@@ -105,6 +106,7 @@
     .chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--sky); animation: blink 1.4s ease-in-out infinite; }
     .chip.ok i { background: var(--aurora); animation: none; }
     .chip.bad i { background: var(--ember); animation: none; }
+    .chip.idle i { background: var(--subtle); animation: none; }
     @keyframes blink { 50% { opacity: 0.3; } }
     .icon-btn { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--edge); border-radius: 12px;
       background: rgb(7 10 22 / 0.5); cursor: pointer; color: var(--muted); transition: color 160ms, border-color 160ms, transform 160ms; }
@@ -130,7 +132,9 @@
     .news strong { display: block; font: 500 15px/1.3 var(--display); color: var(--fg); }
     .news span { display: block; font-size: 13px; color: var(--muted); }
 
-    .action { grid-column: 3; align-self: end; display: grid; gap: 12px; }
+    .action { grid-column: 3; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+    .action > div { min-width: 0; }
+    .action > div:not(.meter) { grid-template-columns: minmax(0, 1fr); }
     .go { position: relative; overflow: hidden; height: 68px; width: 100%; border: 0; border-radius: 18px; cursor: pointer;
       background: var(--star); color: #071022; font: 600 20px/1 var(--display); letter-spacing: -0.005em;
       box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5) inset, 0 18px 50px rgb(143 180 255 / 0.28), 0 2px 0 rgb(255 255 255 / 0.7) inset;
@@ -147,11 +151,12 @@
     .go.quiet { background: transparent; color: var(--fg); box-shadow: 0 0 0 1px var(--edge) inset; height: 52px; font-size: 16px; }
     .go.quiet:hover { background: rgb(169 214 255 / 0.08); box-shadow: 0 0 0 1px rgb(169 214 255 / 0.4) inset; }
     .under { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--subtle); min-height: 1.5em; }
-    .under label { display: flex; gap: 8px; align-items: center; cursor: pointer; color: var(--muted); }
+    .under label { display: flex; gap: 8px; align-items: center; cursor: pointer; color: var(--muted); white-space: nowrap; flex: none; }
+    .under span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .under input { accent-color: var(--aurora); width: 15px; height: 15px; margin: 0; }
     .note { font-size: 12.5px; color: var(--subtle); margin: 0; }
 
-    .meter { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; align-items: end; padding: 16px 20px 18px; border: 1px solid var(--edge);
+    .meter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; align-items: end; padding: 16px 20px 18px; border: 1px solid var(--edge);
       border-radius: 18px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.1); }
     .meter .pct { grid-row: span 2; font: 500 54px/0.9 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
     .meter .pct small { font-size: 22px; letter-spacing: 0; color: var(--muted); margin-left: 2px; }
@@ -250,19 +255,8 @@
 
   <div class="ui">
     <header>
-      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs>
-<radialGradient id="mark-g" cx="32" cy="28" r="42" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1B2A5C"/><stop offset="1" stop-color="#0A0F22"/></radialGradient>
-<linearGradient id="mark-a" x1="12" y1="52" x2="52" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#74E0B4"/><stop offset="1" stop-color="#E6F2FF"/></linearGradient>
-</defs>
-<rect width="64" height="64" rx="15" fill="url(#mark-g)"/>
-<rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="#A9D6FF" stroke-opacity="0.16" stroke-width="1.5"/>
-<circle cx="32" cy="32" r="22" fill="none" stroke="#A9D6FF" stroke-opacity="0.26" stroke-width="2.8"/>
-<path d="M32.0 10.0A22 22 0 1 1 11.33 39.52" fill="none" stroke="url(#mark-a)" stroke-width="2.8" stroke-linecap="round"/>
-<circle cx="32" cy="32" r="11.5" fill="none" stroke="#A9D6FF" stroke-opacity="0.42" stroke-width="1.9"/>
-<circle cx="32" cy="32" r="3.7" fill="#E6F2FF"/>
-<circle cx="40.13" cy="23.87" r="2.8" fill="#A9D6FF"/>
-<circle cx="11.33" cy="39.52" r="5.6" fill="#0C1229"/>
-<circle cx="11.33" cy="39.52" r="4" fill="#74E0B4"/></svg>
+      <!-- The mark: Nirnside's nirnroot sprig, the same shapes as src/app/icon.svg. -->
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="nirn-leaf" x1="32" y1="56" x2="32" y2="8" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#12B8A6"/><stop offset="1" stop-color="#D6FFEF"/></linearGradient><radialGradient id="nirn-glow" cx="32" cy="50" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2DE0C2" stop-opacity="0.34"/><stop offset="1" stop-color="#2DE0C2" stop-opacity="0"/></radialGradient></defs><rect width="64" height="64" rx="15" fill="#06181B"/><rect width="64" height="64" rx="15" fill="url(#nirn-glow)"/><g fill="url(#nirn-leaf)"><path d="M32 17c6 11 6 24 0 38-6-14-6-27 0-38Z" transform="rotate(40 32 55)" opacity="0.62"/><path d="M32 17c6 11 6 24 0 38-6-14-6-27 0-38Z" transform="rotate(-40 32 55)" opacity="0.62"/><path d="M32 8c8.2 15.5 8.2 31.5 0 47-8.2-15.5-8.2-31.5 0-47Z"/></g></svg>
       <div class="wordmark">Nirnside<small id="launcher-ver">Launcher {{LAUNCHER_VERSION}} · {{LAUNCHER_COMMIT}}</small></div>
       <div class="chips">
         <div class="chip" id="chip-launcher"><i></i><span>Launcher: <b id="launcher-stat">checking</b></span></div>
@@ -446,12 +440,19 @@
       $(statId).textContent = text;
       $(id).classList.toggle("ok", state === "ok");
       $(id).classList.toggle("bad", state === "bad");
+      $(id).classList.toggle("idle", state === "idle");
     }
     function applyLauncher(s) {
       const l = s.launcher || {};
       if (l.version) $("launcher-ver").textContent = "Launcher " + l.version + (l.commit ? " · " + l.commit : "");
       if (restartHint) { chip("chip-launcher", "launcher-stat", "restarting", ""); chip("chip-app", "app-stat", "waiting", ""); return; }
-      if (l.status) chip("chip-launcher", "launcher-stat", l.status.replace(/\.$/, "").toLowerCase(), /up to date|restart/i.test(l.status) ? "ok" : "");
+      if (l.status) {
+        // The launcher's own sentence is long; the chip says the gist and keeps the sentence as its title.
+        const st = l.status;
+        const gist = /up to date/i.test(st) ? "up to date" : /restart/i.test(st) ? "restarting" : /Store/.test(st) ? "from the Store" : /skipped/i.test(st) ? "check skipped" : /checksum|failed/i.test(st) ? "kept as it is" : /check/i.test(st) ? "checking" : st.replace(/\.$/, "");
+        chip("chip-launcher", "launcher-stat", gist, /up to date|restart|Store/i.test(st) ? "ok" : /skipped|checksum|failed/i.test(st) ? "idle" : "");
+        $("chip-launcher").title = st;
+      }
       if (s.phase === "welcome") chip("chip-app", "app-stat", "not installed yet", "");
       else if (s.phase === "error") chip("chip-app", "app-stat", "needs a hand", "bad");
       else if (s.appRevision) chip("chip-app", "app-stat", s.appRevision, s.ready ? "ok" : "");
@@ -569,7 +570,9 @@
         const list = $("news-list");
         for (const it of items.slice(0, 3)) {
           const li = document.createElement("li");
-          const time = document.createElement("time"); time.textContent = it.when || "";
+          const time = document.createElement("time");
+          const day = /^\d{4}-\d{2}-\d{2}$/.test(it.date || "") ? new Date(it.date + "T12:00:00") : null;
+          if (day && !isNaN(day)) { time.dateTime = it.date; time.textContent = day.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
           const body = document.createElement("div");
           const title = document.createElement("strong"); title.textContent = it.title || "";
           const text = document.createElement("span"); text.textContent = it.text || "";

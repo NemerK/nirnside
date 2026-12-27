@@ -12,7 +12,11 @@ import (
 	"time"
 )
 
-//go:embed launcher.html
+// The launcher's window: its page, and the two typefaces the page is set in
+// (SIL Open Font License; fonts/OFL-*.txt). The window asks nobody else for
+// anything it draws.
+//
+//go:embed launcher.html fonts/outfit.woff2 fonts/figtree.woff2
 var wizardFS embed.FS
 
 func main() {
@@ -147,6 +151,8 @@ func (in *installer) serveLauncher() (string, error) {
 		page = strings.ReplaceAll(page, "{{LAUNCHER_COMMIT}}", launcherCommit)
 		_, _ = w.Write([]byte(page))
 	})
+	mux.HandleFunc("/font/", handleFont)
+	mux.HandleFunc("/api/news", in.handleNews)
 	mux.HandleFunc("/api/defaults", in.handleDefaults)
 	mux.HandleFunc("/api/state", in.handleState)
 	mux.HandleFunc("/api/launcher-log", in.handleLauncherLog)

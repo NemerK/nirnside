@@ -788,8 +788,51 @@ planning, a hoard for the inventory).
   is the source. `scripts/make-icon.mjs` makes every icon file from it:
   the shortcut's `nirnside.ico`, the browser tab's `favicon.ico`, and the
   icon inside `Nirnside.exe` (`installer/rsrc_windows_amd64.syso`).
-  `NirnsideMark` and the launcher's page draw the same shapes, and the
-  launcher's accent is the mark's teal.
+  `NirnsideMark` and the launcher's window draw the same shapes (the
+  window carries them twice: in its header and as its own icon).
+
+### The launcher's window
+
+What `Nirnside.exe` shows while it installs, updates and starts the app
+(owner, December 2026: a state-of-the-art launcher with good animations).
+One page, `installer/launcher.html`, served by the launcher itself.
+
+- **One picture, and it is the progress bar.** A night sky fills the
+  window, a great orrery turns in it, and the land lies along the foot.
+  The orrery's outer ring fills as the work goes, turns green when
+  Nirnside is ready and ember when something failed. The words are few: a
+  headline at the left, "What's new" under it, one button at the lower
+  right, two chips and a details panel (where it is installed, the log).
+- **A doorway, not a stop.** Once ready it opens Nirnside by itself after
+  a little over a second (`OPEN_AFTER_MS`), by diving through the middle of
+  the orrery; the button is for the impatient. Do not make the player
+  click to get in every day.
+- **Drawn for Nirnside**, as the app's scenes are: plain shapes, nothing
+  of the game's and nothing of another launcher's. No gold. Motion is one
+  arrival, the slow sky, and the way out; reduced motion stills all of it.
+- **It asks nobody for anything it draws.** Its two typefaces (Outfit and
+  Figtree, SIL Open Font License, `installer/fonts/`) are inside the
+  launcher and served from `/font/`; its icon is inside the page. A test
+  holds the page to loading nothing from outside
+  (`installer/news_test.go`).
+- **What's new is written by hand and ships with the app.**
+  `data/whats-new.json` goes into the bundle and the launcher reads it
+  from disk (`installer/news.go`), so it asks no host and always describes
+  the version installed. Five entries at most, newest first, a short
+  title and one plain sentence each, no pull request numbers
+  (`scripts/whats-new.test.mjs` holds it to that). **When a change is one
+  a player would notice, add its entry at the top in the same pull
+  request** and take the oldest out.
+- **Looking at it without installing:** `npm run launcher:preview` writes
+  one file to open in any browser, with a stand-in for the launcher's
+  program and a strip that picks a normal start, an update, a first
+  install or an error (`scripts/launcher-preview/`). To see the page as
+  the launcher really serves it:
+  `NIRNSIDE_LAUNCHER_HOLD=60 go -C installer test -run TestTheLauncherServesItsWindow`
+  prints its address and keeps serving.
+- Any change under `installer/` makes a new `Nirnside.exe`, which every
+  install then fetches (§8), so bump `launcherVersion` with it. In a Store
+  install the same page shows with no install and no update to offer.
 
 ### What the looks share
 
@@ -859,6 +902,9 @@ Write these once; a new look lays them out.
   behind (`catalogBehind` in `game/health.ts`, `CatalogPatchNotice`). For a
   player the next Nirnside update clears it; for the owner it is the cue
   to scan and publish.
+- **What's new.** A change a player would notice gets a line at the top
+  of `data/whats-new.json` in the same pull request (§7, "The launcher's
+  window").
 - **Release.** Merging to `main` runs *Pack download*. It builds the
   ready-to-run Windows bundle (`scripts/make-bundle.mjs`), tests it, and
   publishes it with a manifest at the `latest` release. The launcher
@@ -926,7 +972,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
 | The plan in the game | `src/lib/goals/game-plan.ts`, `src/lib/party/game-plan.ts`, `src/lib/db/plan-changed.ts`, `addon/NirnsideSnapshot/PlanMarks.lua` |
-| Launcher | `installer/` (Go) |
+| Launcher | `installer/` (Go); its window: `installer/launcher.html`, `installer/news.go`, `installer/fonts/`, `data/whats-new.json`, `scripts/launcher-preview/` (§7, "The launcher's window") |
 | Release | `.github/workflows/pack-zip.yml`, `scripts/make-bundle.mjs` |
 | The Microsoft Store build, and what the owner does to publish it | `docs/store.md`, `store/`, `installer/store.go`, `.github/workflows/store-package.yml` |
 | Signing, checking a download, removing Nirnside | `docs/code-signing.md` |

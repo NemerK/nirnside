@@ -265,8 +265,8 @@ warranty.
 
 Copyright (C) 2026 NemerK and the Nirnside contributors.
 
-The fonts in `src/app/fonts/` are under the SIL Open Font License (their
-licence files sit beside them). The licence does not cover The Elder Scrolls
+The fonts in `src/app/fonts/` and `installer/fonts/` are under the SIL Open
+Font License (their licence files sit beside them). The licence does not cover The Elder Scrolls
 Online itself: the game's names, text and icons belong to ZeniMax.
 
 ## Not affiliated
