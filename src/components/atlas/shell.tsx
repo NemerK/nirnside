@@ -51,7 +51,7 @@ const ICONS: Record<string, LucideIcon> = {
 function AtlasWordmark() {
   return (
     <Link href="/" className="flex items-center gap-2.5">
-      <NirnsideMark className="h-8 w-8 shrink-0" />
+      <NirnsideMark small className="h-8 w-8 shrink-0" />
       <span className="text-base font-semibold tracking-tight text-fg">
         Nirn<span className="text-accent">side</span>
       </span>

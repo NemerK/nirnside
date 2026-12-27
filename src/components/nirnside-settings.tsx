@@ -100,7 +100,7 @@ export function NirnsideSettings({
       {open && (
         <Modal title="Nirnside settings" onClose={() => setOpen(false)} maxWidthClass="max-w-xl">
           <div className="mb-4 flex items-center gap-3">
-            <NirnsideMark className="h-9 w-9 shrink-0 rounded-lg" />
+            <NirnsideMark small className="h-9 w-9 shrink-0 rounded-lg" />
             <p className="text-sm text-fg-muted">
               Your profile and which pages stay in the sidebar. Pictures stay on this machine.
             </p>

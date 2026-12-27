@@ -1,9 +1,9 @@
 {
   "items": [
+    { "date": "2026-12-27", "title": "A new logo", "text": "A standing stone with a constellation alight on it." },
     { "date": "2026-12-27", "title": "A new launcher", "text": "The window that opens Nirnside has a night sky of its own now." },
     { "date": "2026-12-27", "title": "Everything opens faster", "text": "Pages that took half a second now come in a blink." },
     { "date": "2026-12-27", "title": "Icons for your roles", "text": "Pick one of 41 for each role, from any character's role menu." },
-    { "date": "2026-12-27", "title": "Skills say when they are done", "text": "A tick on each finished skill and morph." },
-    { "date": "2026-12-16", "title": "Ability targets, picked like in the game", "text": "Tick skills on a line laid out as the Skills window shows it." }
+    { "date": "2026-12-27", "title": "Skills say when they are done", "text": "A tick on each finished skill and morph." }
   ]
 }

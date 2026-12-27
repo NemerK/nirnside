@@ -38,12 +38,10 @@ work and delete it here.
 ## Open questions
 
 - **The launcher's window (December 2026): what is not settled or not seen.**
-  - *The logo.* The owner asked for a new one and has not picked yet
-    (three rounds are on the "Nirnside logo directions" canvas; he leaned
-    towards the Mundus stone of the constellations round). The launcher
-    ships with the nirnroot sprig. A new mark goes into `src/app/icon.svg`
-    first, and `scripts/make-icon.mjs`, `NirnsideMark` and the launcher's
-    page (header and its own icon) follow from it.
+  - *The logo is settled* (27 December 2026): the standing stone. What is
+    not done: the Store listing's screenshots and the ESOUI pages still
+    show whatever they showed; the picture for the Store listing
+    (`store/listing/icon-300.png`) is made and has to be uploaded by hand.
   - *Nobody has seen it in the real window yet.* It was checked in a
     sandbox browser at 900, 1280 and 1920 wide, against the launcher's own
     server, never in Edge's app window on Windows.
