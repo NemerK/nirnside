@@ -113,7 +113,7 @@ export function InkwashShell({
     <div className="inkwash-ground flex min-h-full">
       <aside className="inkwash-rail sticky top-0 flex h-dvh w-16 shrink-0 flex-col lg:w-56">
         <Link href="/inkwash" className="flex h-16 items-center gap-3 px-4 lg:px-5" title="Overview: everything at a glance">
-          <NirnsideMark className="h-8 w-8 shrink-0" />
+          <NirnsideMark small className="h-8 w-8 shrink-0" />
           <span className="inkwash-title hidden text-[19px] text-fg lg:inline">Nirnside</span>
         </Link>
         <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4 lg:px-3">

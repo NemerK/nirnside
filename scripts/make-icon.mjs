@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Regenerates every icon file from src/app/icon.svg:
+ * Regenerates every icon file from src/app/icon.svg (and, for the sizes
+ * of 32 pixels and under, from scripts/icon-small.svg: the same mark with
+ * what is too fine for those sizes left out):
  * - nirnside.ico (repo root): the shortcut's icon, shipped in the bundle;
  * - src/app/favicon.ico: the browser tab (a Next file convention);
  * - installer/rsrc_windows_amd64.syso: the icon inside Nirnside.exe. Go links
@@ -19,6 +21,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import { argv } from "node:process";
 
 const SVG = "src/app/icon.svg";
+const SVG_SMALL = "scripts/icon-small.svg";
+/** Up to this many pixels, the small drawing is used. */
+const SMALL_UP_TO = 32;
 const OUT = "nirnside.ico";
 const DENSITY = 400;
 
@@ -124,13 +129,15 @@ if (argv.includes("--check")) {
 // Loaded here, not at the top, so --check runs without it.
 const { default: sharp } = await import("sharp");
 const svg = await readFile(SVG);
+const svgSmall = await readFile(SVG_SMALL);
+const drawing = (size) => (size <= SMALL_UP_TO ? svgSmall : svg);
 
 async function rgba(size) {
-  return sharp(svg, { density: DENSITY }).resize(size, size).raw().toBuffer();
+  return sharp(drawing(size), { density: DENSITY }).resize(size, size).raw().toBuffer();
 }
 
 async function png(size) {
-  return sharp(svg, { density: DENSITY }).resize(size, size).png().toBuffer();
+  return sharp(drawing(size), { density: DENSITY }).resize(size, size).png().toBuffer();
 }
 
 /** Classic 32bpp BMP entry: BITMAPINFOHEADER + bottom-up BGRA + empty AND mask. */

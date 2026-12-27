@@ -782,14 +782,25 @@ planning, a hoard for the inventory).
 - **Never copy the game's artwork** or ZeniMax's marks, and never ship
   them. A new scene is original shapes only, added to `scenes.tsx` and
   `area.ts`.
-- **The mark** is a nirnroot sprig in the plant's own glow: pale mint at
-  the tips, teal at the root, on a dark tile (owner's pick, December
-  2026; it replaced a gold one, and gold is for gold). `src/app/icon.svg`
-  is the source. `scripts/make-icon.mjs` makes every icon file from it:
-  the shortcut's `nirnside.ico`, the browser tab's `favicon.ico`, and the
-  icon inside `Nirnside.exe` (`installer/rsrc_windows_amd64.syso`).
-  `NirnsideMark` and the launcher's window draw the same shapes (the
-  window carries them twice: in its header and as its own icon).
+- **The mark** is a standing stone with a constellation alight on its
+  face, under a night sky: indigo, starlight and one green (owner's pick,
+  27 December 2026, from four rounds on the "Nirnside logo directions"
+  canvas; he wanted something of ESO and its constellations. It replaced
+  a nirnroot sprig, which had replaced a gold mark; gold is for gold).
+  It is Nirnside's own drawing of a stone and stars. **ESO's emblem, or
+  anything made to look like it, is never the mark** (the owner asked;
+  it is ZeniMax's trademark, and a companion wearing it reads as
+  official).
+  - `src/app/icon.svg` is the source. `scripts/icon-small.svg` is the
+    same mark for 32 pixels and under: the stone and its light, with what
+    is too fine for that size left out and the rest drawn heavier.
+  - `scripts/make-icon.mjs` makes every icon file from the two: the
+    shortcut's `nirnside.ico`, the browser tab's `favicon.ico`, and the
+    icon inside `Nirnside.exe` (`installer/rsrc_windows_amd64.syso`);
+    `scripts/make-store-art.mjs` makes the Store's pictures.
+  - `NirnsideMark` (and its `small`) and the launcher's window (its
+    header, and its own icon from the small drawing) draw the same
+    shapes; `scripts/mark.test.mjs` holds them to that.
 
 ### The launcher's window
 

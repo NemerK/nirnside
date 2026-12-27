@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * The Microsoft Store package's pictures, from src/app/icon.svg (the one
- * source of the mark; scripts/make-icon.mjs makes the .ico files from it).
+ * source of the mark; scripts/make-icon.mjs makes the .ico files from it)
+ * and, for pictures of 32 pixels and under, scripts/icon-small.svg.
  * They are committed in store/Assets, so a release never runs this. It needs
  * sharp, which is not a project dependency:
  *   npm install sharp --no-save && node scripts/make-store-art.mjs
@@ -20,10 +21,11 @@ const require = createRequire(join(process.cwd(), "package.json"));
 const sharp = require(process.env.SHARP_FROM ?? "sharp");
 
 const svg = await readFile("src/app/icon.svg");
+const svgSmall = await readFile("scripts/icon-small.svg");
 const out = "store/Assets";
 await mkdir(out, { recursive: true });
 
-const square = (size) => sharp(svg, { density: 600 }).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
+const square = (size) => sharp(size <= 32 ? svgSmall : svg, { density: 600 }).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
 
 /** [file name, pixels] */
 const files = [

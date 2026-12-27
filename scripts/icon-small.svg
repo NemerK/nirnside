@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nirnside">
+  <!-- The Nirnside mark for the smallest sizes (16 to 32 pixels): the same
+    standing stone and its light, with everything too fine to survive at
+    that size left out and the rest drawn heavier. The mark itself is
+    src/app/icon.svg. -->
+  <defs>
+    <radialGradient id="nirn-night" cx="32" cy="26" r="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1B2A5C"/>
+      <stop offset="1" stop-color="#0A0F22"/>
+    </radialGradient>
+    <linearGradient id="nirn-stone" x1="32" y1="7" x2="32" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5670C4"/>
+      <stop offset="1" stop-color="#24336C"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#nirn-night)"/>
+  <path d="M15 57 18 22 26 7 41 9.5 47 23 48.5 57Z" fill="url(#nirn-stone)" stroke="#A9D6FF" stroke-opacity="0.75" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M34 49 37 37" fill="none" stroke="#74E0B4" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="34" cy="49" r="4.6" fill="#74E0B4"/>
+  <path d="M37.5 11.5C40 21.5 40 21.5 50 24 40 26.5 40 26.5 37.5 36.5 35 26.5 35 26.5 25 24 35 21.5 35 21.5 37.5 11.5Z" fill="#F2F8FF"/>
+</svg>
