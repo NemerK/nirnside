@@ -55,9 +55,9 @@ test("a scribed skill has no rank to reach", () => {
   assert.equal(skillDone({ purchased: true, passive: false, crafted: true, rank: 0, maxRank: null, morphs: [] }), null);
 });
 
-test("a line counts the skills done in every form", () => {
+test("a line counts the active skills done in every form, and no passive", () => {
   const line = [active([4, 4, 4]), active([4, 4, 1]), passive(2, 2), passive(1, 2), { purchased: true, passive: false, crafted: true, rank: 0, maxRank: null, morphs: [] }];
-  assert.deepEqual(lineDone(line), { done: 2, total: 4 });
+  assert.deepEqual(lineDone(line), { done: 1, total: 2 });
 });
 
 // ---- A whole line (owner, December 2026: a checkmark on finished skill lines) ----
@@ -68,24 +68,43 @@ const savedActive = (ranks: (number | null)[], purchased = true) =>
   saved({ purchased, rank: ranks.find((r) => r != null) ?? 0, morphs: ranks.map((rank, slot) => ({ slot, name: `form ${slot}`, rank, purchased: purchased && slot === 0 })) as SkillMorph["morphs"] });
 const savedPassive = (rank: number, maxRank: number | null, purchased = true) => saved({ passive: true, purchased, rank, maxRank });
 
-test("a line is finished when every skill is done in every form and every passive is at its last rank", () => {
+test("a line is finished when every active skill is done in every form", () => {
   const finished = saveLineDone([savedActive([4, 4, 4]), savedActive([4, 4, 4]), savedPassive(2, 2), savedPassive(1, 1)]);
-  assert.deepEqual(finished, { done: 4, total: 4 });
+  assert.deepEqual(finished, { done: 2, total: 2 });
   assert.equal(lineFinished(finished), true);
   assert.equal(lineDoneState(finished), "all");
-  assert.equal(lineDoneWords(finished), "All 4 skills at their last rank in every form");
+  assert.equal(lineDoneWords(finished), "All 2 skills at their last rank in every form");
 });
 
-test("one morph short, or one passive short, and the line is not finished", () => {
-  const morphShort = saveLineDone([savedActive([4, 4, 3]), savedActive([4, 4, 4]), savedPassive(2, 2)]);
+// Owner, December 2026: "only active skills and their morphs". A passive is
+// bought once the line's rank allows it; it has no progress of its own.
+test("passives do not count: not bought, part bought or bought, the line is the same", () => {
+  const actives = [savedActive([4, 4, 4]), savedActive([4, 4, 4])];
+  for (const p of [savedPassive(0, 2, false), savedPassive(1, 2), savedPassive(2, 2), savedPassive(1, null)]) {
+    const line = saveLineDone([...actives, p]);
+    assert.deepEqual(line, { done: 2, total: 2 });
+    assert.equal(lineFinished(line), true);
+  }
+  // And a passive at its last rank finishes nothing an active has not.
+  const short = saveLineDone([savedActive([4, 4, 3]), savedPassive(2, 2), savedPassive(2, 2)]);
+  assert.deepEqual(short, { done: 0, total: 1 });
+  assert.equal(lineFinished(short), false);
+});
+
+test("a line of passives alone has nothing to finish, and no mark", () => {
+  const racial = saveLineDone([savedPassive(3, 3), savedPassive(3, 3), savedPassive(1, 1)]);
+  assert.deepEqual(racial, { done: 0, total: 0 });
+  assert.equal(lineFinished(racial), false);
+  assert.equal(lineDoneState(racial), "unknown");
+  assert.equal(lineDoneWords(racial), "No skills to level");
+});
+
+test("one morph short and the line is not finished", () => {
+  const morphShort = saveLineDone([savedActive([4, 4, 3]), savedActive([4, 4, 4]), savedActive([4, 4, 4]), savedPassive(2, 2)]);
   assert.deepEqual(morphShort, { done: 2, total: 3 });
   assert.equal(lineFinished(morphShort), false);
   assert.equal(lineDoneState(morphShort), "some");
   assert.equal(lineDoneWords(morphShort), "2 of 3 skills at their last rank in every form");
-  const passiveShort = saveLineDone([savedActive([4, 4, 4]), savedPassive(1, 2)]);
-  assert.equal(lineFinished(passiveShort), false);
-  // A passive that is not purchased is not done, whatever rank the save remembers.
-  assert.equal(lineFinished(saveLineDone([savedActive([4, 4, 4]), savedPassive(2, 2, false)])), false);
 });
 
 test("a line with nothing that has a rank to reach is never finished, and has no mark", () => {
