@@ -102,15 +102,36 @@ describe("buildLineGrid", () => {
       },
     });
     const row = (name: string) => grid.groups.flatMap((g) => g.rows).find((r) => r.name === name)!;
-    assert.deepEqual(row("Assassination").cells[0].skills, { done: 9, total: 9 });
-    // A line with nothing that has a rank to reach carries no count.
-    assert.equal(row("Assault").cells[0].skills, undefined);
+    assert.equal(grid.planTicks, false);
+    assert.equal(row("Assassination").cells[0].tick?.complete, true);
+    assert.equal(row("Assassination").cells[0].tick?.words, "All 9 skills at their last rank in every form");
+    // A line with no skill to level carries no tick.
+    assert.equal(row("Assault").cells[0].tick, undefined);
     // A character no save has scanned has no rank on the line, so nothing is asked or shown for them.
-    assert.equal(row("Assassination").cells[1].skills, undefined);
+    assert.equal(row("Assassination").cells[1].tick, undefined);
     assert.ok(asked.every((a) => a.startsWith("nb:")), asked.join(", "));
     // Without the lookup the grid is as it was.
     const plain = buildLineGrid({ subjects: [nb], lines, lineIndex, goals: [] });
-    assert.equal(plain.groups.flatMap((g) => g.rows).every((r) => r.cells.every((c) => c.skills === undefined)), true);
+    assert.equal(plain.groups.flatMap((g) => g.rows).every((r) => r.cells.every((c) => c.tick === undefined)), true);
+  });
+
+  it("counts the plan into the ticks only when asked to (Setup's planTicks)", () => {
+    // Assault at rank 6 with two of its five skills done; Assassination at its last rank with one skill short.
+    const skillsDone = (_id: string, line: string) => (line === "Assault" ? { done: 2, total: 5 } : line === "Assassination" ? { done: 8, total: 9 } : undefined);
+    const goals = [goal({ targetRank: 6 })];
+    const tickOf = (planTicks: boolean, name: string) =>
+      buildLineGrid({ subjects: [nb], lines, lineIndex, goals, skillsDone, planTicks })
+        .groups.flatMap((g) => g.rows)
+        .find((r) => r.name === name)!.cells[0].tick;
+    // By default: the skills alone, whatever the plan says.
+    assert.equal(tickOf(false, "Assault")?.complete, false);
+    assert.equal(tickOf(false, "Assault")?.words, "2 of 5 skills at their last rank in every form");
+    // With the plan: Assault's mandatory rank 6 is reached, so it is ticked.
+    assert.equal(tickOf(true, "Assault")?.complete, true);
+    assert.equal(tickOf(true, "Assault")?.words, "Complete: mandatory rank 6 reached");
+    // No target on Assassination: its last rank and every skill, and one is short.
+    assert.equal(tickOf(true, "Assassination")?.complete, false);
+    assert.equal(buildLineGrid({ subjects: [nb], lines, lineIndex, goals, skillsDone, planTicks: true }).planTicks, true);
   });
 
   it("orders class groups before weapon and alliance war", () => {

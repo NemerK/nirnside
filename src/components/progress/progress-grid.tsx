@@ -6,7 +6,6 @@ import { Check, ChevronRight, Search, Target } from "lucide-react";
 import { classColor } from "@/lib/classes";
 import type { Goal } from "@/lib/goals/types";
 import { cellFill, type GridColumn, type LineCell, type LineGrid, type LineRow } from "@/lib/progress/grid";
-import { lineDoneWords, lineFinished } from "@/lib/skills/done";
 import { TargetSheet, type TargetSubject } from "@/components/targets/target-sheet";
 
 type Open = { subject: TargetSubject; characterId: string | null } | null;
@@ -38,7 +37,7 @@ function cellTitle(column: GridColumn, row: LineRow, cell: LineCell): string {
     default:
       return `${who}: ${row.name} rank ${cell.rank}${row.cap ? ` of ${row.cap}` : ""}${
         cell.subclassed ? " (subclassed — not counted towards targets)" : ""
-      }.${cell.skills ? ` ${lineDoneWords(cell.skills)}.` : ""}${targetText}`;
+      }.${cell.tick ? ` ${cell.tick.words}.` : ""}${targetText}`;
   }
 }
 
@@ -82,8 +81,8 @@ function Cell({ column, row, cell, onPick }: { column: GridColumn; row: LineRow;
             aria-hidden
           />
         ) : null}
-        {/* Every skill of the line done in every form: its own fact, beside the rank. */}
-        {lineFinished(cell.skills) ? (
+        {/* The line's tick, in the way the player chose (skills/complete.ts): beside the rank, not in place of it. */}
+        {cell.tick?.complete ? (
           <span className="absolute bottom-[2px] right-[2px] flex h-[10px] w-[10px] items-center justify-center rounded-full bg-ok text-bg" aria-hidden>
             <Check strokeWidth={4} className="h-[7px] w-[7px]" />
           </span>
@@ -245,7 +244,7 @@ export function ProgressGrid({
           <span className="inline-flex h-[10px] w-[10px] translate-y-px items-center justify-center rounded-full bg-ok text-bg" aria-hidden>
             <Check strokeWidth={4} className="h-[7px] w-[7px]" />
           </span>{" "}
-          every skill and morph maxed · a dot has a target ·{" "}
+          {grid.planTicks ? "planned rank reached, or last rank with every skill maxed" : "every skill and morph maxed"} · a dot has a target ·{" "}
           <span style={{ color: "var(--rank-extra)" }}>tinted</span> mandatory reached, extra ahead · – not found · ? no save
         </p>
       </div>

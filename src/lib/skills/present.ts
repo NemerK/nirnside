@@ -1,3 +1,4 @@
+import type { LineTick } from "./complete";
 import type { CatalogSource } from "../catalog/schema";
 import { isExcludedSkillLine } from "../game/vengeance";
 import type { MorphSlot, SkillLine, SkillMorph } from "../snapshot/schema";
@@ -70,6 +71,13 @@ export type SkillLineView = {
    * (`game/curses.ts`). The page sets it; a line that is no curse has none.
    */
   curse?: { active: boolean; kept: boolean; asOf: number | null } | null;
+  /**
+   * The line's tick, in the way the player chose (`skills/complete.ts`,
+   * Setup's `planTicks`). The page sets it, since the plan is the page's to
+   * read; null where the line carries no mark. Left out, the book counts
+   * the line's skills itself.
+   */
+  tick?: LineTick | null;
 };
 
 export type SkillCategoryView = {

@@ -16,6 +16,7 @@ import { filterCharacters, filterChoices, filtersFromParams, rolesForCharacter }
 import { RoleMarks } from "@/components/role-badge";
 import { buildLineGrid } from "@/lib/progress/grid";
 import { skillsDoneLookup } from "@/lib/party/skills-done";
+import { getPreferences } from "@/lib/prefs/store";
 import { constellationColor } from "@/lib/ui/game-colors";
 import { Ago } from "@/components/live-time";
 
@@ -90,7 +91,7 @@ export default async function OrreryRoster({ searchParams }: PageProps<"/orrery/
       ) : view === "skills" ? (
         <div className="flex flex-col" style={{ height: "calc(100dvh - 17rem)" }}>
           <ProgressGrid
-            grid={buildLineGrid({ subjects: lightSubjects(), ...compareLines(everyone), goals: safe(() => listGoals(), []), skillsDone: safe(() => skillsDoneLookup(), undefined) })}
+            grid={buildLineGrid({ subjects: lightSubjects(), ...compareLines(everyone), goals: safe(() => listGoals(), []), skillsDone: safe(() => skillsDoneLookup(), undefined), planTicks: safe(() => getPreferences().planTicks, false) })}
             goals={safe(() => listGoals(), [])}
             roles={roleList.map((r) => ({ id: r.id, name: r.name }))}
             showIds={[...ids]}

@@ -4,6 +4,7 @@ import { lineNamesMatch, normalizeLineName, skillLineProgress } from "../goals/p
 import { effectiveGoal } from "../goals/effective";
 import type { Goal, GoalIndexes, GoalScope, GoalSubject, LineMeta } from "../goals/types";
 import type { LineDone } from "../skills/done";
+import { lineTick, type LineTick } from "../skills/complete";
 
 /**
  * The Progress grid: every skill line down the side, every live character
@@ -54,11 +55,11 @@ export interface LineCell {
   /** Another class's line this character trains through subclassing. Shown, never targeted. */
   subclassed?: boolean;
   /**
-   * The line's skills done in every form, of those with a rank to reach
-   * (skills/done.ts). Another fact than the rank: a line at its cap can
-   * still have skills to level. Absent where the save has no skills for it.
+   * The line's tick for this character, in the way the player chose
+   * (skills/complete.ts): by default its skills done in every form, or with
+   * the plan counted in. Absent where the line carries no mark.
    */
-  skills?: LineDone;
+  tick?: LineTick;
 }
 
 export interface LineRow {
@@ -85,6 +86,8 @@ export interface LineGroup {
 export interface LineGrid {
   columns: GridColumn[];
   groups: LineGroup[];
+  /** The ticks count the plan in (Setup's `planTicks`): the legend says which rule it is. */
+  planTicks: boolean;
 }
 
 export interface GridLineSource {
@@ -169,7 +172,10 @@ export function buildLineGrid(input: {
   goals: Goal[];
   /** A character's skills done on a line, where a save has them (party/skills-done.ts). */
   skillsDone?: (subjectId: string, lineName: string) => LineDone | undefined;
+  /** Count the plan into the ticks (Setup's `planTicks`). Off unless asked. */
+  planTicks?: boolean;
 }): LineGrid {
+  const planTicks = input.planTicks === true;
   const indexes: GoalIndexes = { lines: new Map(input.lineIndex) };
   const columns: GridColumn[] = input.subjects.map((s) => ({
     id: s.id,
@@ -193,9 +199,17 @@ export function buildLineGrid(input: {
 
     const cells = input.subjects.map((s) => {
       const cell = cellFor(s, line, input.goals, indexes);
-      // Only where the character has the line: its rank is known, so its skills can be.
-      const skills = cell.state === "done" || cell.state === "short" ? input.skillsDone?.(s.id, line.name) : undefined;
-      return skills && skills.total > 0 ? { ...cell, skills } : cell;
+      // Only where the character has the line and a save gives its skills: its rank is known, so its tick can be.
+      if (!input.skillsDone || (cell.state !== "done" && cell.state !== "short")) return cell;
+      const tick = lineTick({
+        withPlan: planTicks,
+        rank: cell.rank,
+        cap: line.maxRank,
+        mandatory: cell.target?.rank,
+        extra: cell.target?.extra,
+        skills: input.skillsDone(s.id, line.name),
+      });
+      return tick ? { ...cell, tick } : cell;
     });
     const applicable = cells.filter((c) => c.state !== "na" && !c.subclassed);
     const row: LineRow = {
@@ -227,7 +241,7 @@ export function buildLineGrid(input: {
     return i < 0 ? 90 : i;
   };
   const ordered = [...groups.values()].sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
-  return { columns, groups: ordered };
+  return { columns, groups: ordered, planTicks };
 }
 
 /** 0..1 share of the way to the cell's finish line, for the cell's fill. */
