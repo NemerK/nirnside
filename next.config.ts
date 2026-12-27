@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
   // No next/image in the app, so the image library never needs to ship.
   outputFileTracingExcludes: { "*": ["node_modules/@img/**", "node_modules/sharp/**"] },
   serverExternalPackages: ["better-sqlite3"],
+  // The browser is on the same computer: squeezing a page before sending it
+  // only costs time (some pages are megabytes), it saves no journey.
+  compress: false,
   // Earlier addresses, so bookmarks and open tabs keep working.
   async redirects() {
     const to = (source: string, destination: string) => ({ source, destination, permanent: false });

@@ -194,6 +194,73 @@ Schema changes go in `src/lib/db/index.ts` (`migrate`). Write them as
 idempotent `CREATE … IF NOT EXISTS`, plus a guarded column or table
 migration, so an old database upgrades in place.
 
+### Speed
+
+**What is read is remembered until the database changes** (owner,
+December 2026: "I want everything to work in an instant"). Every page
+used to read the same rows and parse the same megabytes of JSON again:
+the roster, the account, each character's save. None of it changes
+between two writes, and writes are rare (an import, a target set). So:
+
+- **One connection and one memory for the whole server**
+  (`src/lib/db/index.ts`, kept on `globalThis` because the server's code
+  is built into several bundles). `remember(key, read)` answers from
+  memory until the database's token moves; the token is SQLite's own
+  (`PRAGMA data_version` and `total_changes()`), so a write by anything,
+  this server or another program, is seen, and nothing has to remember to
+  say "I changed something".
+- **Two kinds of answer.** `rememberData` is for a reader of what an
+  import or a scan writes and nothing else (the tables in the first three
+  groups above, and `meta['account']`): it outlives a change to the
+  player's settings, so setting a target does not make twenty saves be
+  parsed again. `remember` is for everything else. A writer of settings
+  runs inside `settingsWrite` (targets, roles, raids, builds, `setMeta`).
+  A write nobody declared forgets everything, so leaving a writer out
+  costs speed and never truth. In doubt, use `remember`.
+- **Never write into a remembered answer.** It is shared by every page
+  that asks. Build a new array or object from it. Only what depends on
+  the database alone is remembered: nothing that reads the clock, a file
+  or the request. Nothing is kept inside a transaction.
+- **Kept once, not once per question.** What can be asked in endless
+  ways is not remembered per question. The items are parsed once, and
+  every filter or search is a quick query that picks from those same rows
+  (`db/items.ts`); an answer kept for each search typed would have held
+  megabytes each.
+- **`NIRNSIDE_GUARD=1` finds a writer.** With it, a remembered answer
+  cannot be changed and an attempt is logged with where it came from,
+  even where the page swallows the error. Run the tests and the pages
+  with it after adding a remembered reader (§8). Never on in a release.
+- **Warm before the click** (`src/lib/warm.ts`). After start and after
+  every import or scan, the readers every page shares are read again in
+  the background. Once after start, Nirnside also asks its own first
+  pages from itself (`127.0.0.1`), so the server has loaded their code
+  before the player clicks.
+- **A page sends what it shows.** The recipe book is fetched once by the
+  browser under its stamp (`/api/recipe-book`, `useRecipeBook`), not sent
+  with every crafting page. The Craft page sends four tallies a character
+  and the lists of the one that is open (`lib/knowledge/view.ts`,
+  `lib/party/knowledge.ts`); choosing another puts them in the address
+  and the page answers with theirs. Before sending a list to the browser,
+  ask whether the page draws all of it.
+- **No placeholder page between two pages.** There is no `loading.tsx`.
+  A click keeps the page that is there until the new one is drawn, which
+  takes tens of milliseconds; React keeps a placeholder it has shown for
+  300 ms before it may be replaced (`FALLBACK_THROTTLE_MS` in the React
+  Next ships), which was longer than the page took to come. A page that
+  is slow gets a line across the top of the window after 150 ms, and one
+  that never comes is loaded as a document, once (`NavWait`, in every
+  frame through `Live`). Do not add a `loading.tsx` back.
+- **Small things.** Pages are not compressed (`compress: false`: the
+  browser is on the same computer). GitHub is asked for a new version
+  about once a minute while a window is open, and no longer again on
+  every click (`app-update.tsx`). An icon no mirror has is not asked for
+  again for fifteen minutes.
+
+Measured on the owner's data (20 characters) in December 2026: a click
+to the drawn page went from 783 ms on average to 142 ms, and no page
+takes the server more than 80 ms once warm. What is still heavy is in
+`docs/notes.md`.
+
 ---
 
 ## 4. The principles
@@ -676,8 +743,8 @@ The stylesheet's header gives each rule with its source; in short:
   Braille Institute so that no letter or figure is mistaken for another
   (its zero is slashed on purpose). Figures are tabular everywhere.
 - **Still.** No pattern lies under text, the scene behind a heading is
-  fainter than in the other looks, placeholders do not shimmer, and a new
-  page settles in with one short fade.
+  fainter than in the other looks, and a new page settles in with one
+  short fade.
 - **The frame.** A rail down the side that always names every section,
   with a brush stroke beside where you are; a quiet strip across the top
   with where you are, the reset, the last save, the light and dark switch
@@ -747,6 +814,7 @@ Write these once; a new look lays them out.
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
 | The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery, Lorebook and Inkwash show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail | `src/components/app-update.tsx`, `src/app/update.css` |
 | **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
+| What a click shows while its page is on the way: nothing for a page that comes at once, a line across the top after 150 ms, one real reload for a page that never comes (`NavWait`, drawn by `Live` in every frame). There is no placeholder page (§3, "Speed") | `src/components/nav-wait.tsx` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |
 | The row-and-column crosshair on grids | `src/components/crosshair.tsx`, `src/app/crosshair.css` |
@@ -759,6 +827,8 @@ Write these once; a new look lays them out.
   - `npx tsc --noEmit` (the Windows build type-checks everything, including
     tests);
   - `npm test`;
+  - `NIRNSIDE_GUARD=1 npm test` as well, after touching anything that is
+    remembered (§3, "Speed");
   - lint the files you touched (`npx eslint <files>`).
 - **Check visual changes in the browser.** Run `next build`, then `next
   start` with `NIRNSIDE_DB` pointing at a copy of a test database.
@@ -846,7 +916,8 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | The ESOUI listings: what to upload, the text, how updates go out | `docs/esoui.md` |
 | What Nirnside reads, keeps and connects to | `PRIVACY.md` |
 | Snapshot shape | `src/lib/snapshot/schema.ts` |
-| Database | `src/lib/db/index.ts` (schema), `import.ts`, `queries.ts`, `game-items.ts`, `game-knowledge.ts` |
+| Database | `src/lib/db/index.ts` (schema, and what is remembered: §3 "Speed"), `import.ts`, `queries.ts`, `items.ts`, `game-items.ts`, `game-knowledge.ts` |
+| Speed: what is remembered, the warm-up, what a click shows | §3 "Speed", `src/lib/db/index.ts`, `src/lib/warm.ts`, `src/components/nav-wait.tsx` |
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |

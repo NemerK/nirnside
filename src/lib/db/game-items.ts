@@ -1,4 +1,4 @@
-import { getDb } from "./index";
+import { getDb, rememberData } from "./index";
 import { goneItems, mergeLearned, type LearnedItem } from "../game/item-index";
 import { setProfileFrom, type SetProfile } from "../game/set-profile";
 
@@ -93,6 +93,10 @@ export function learnedItemsForSet(setId: number) {
 }
 
 export function learnedItemCount(): number {
+  return rememberData("items:learnedCount", () => readLearnedItemCount());
+}
+
+function readLearnedItemCount(): number {
   return (getDb().prepare("SELECT COUNT(*) AS n FROM game_items").get() as { n: number }).n;
 }
 
@@ -101,6 +105,10 @@ export function learnedItemCount(): number {
  * (every piece the game has for the set), plus pieces learned in play.
  */
 export function setProfiles(): Map<number, SetProfile> {
+  return rememberData("items:setProfiles", () => readSetProfiles());
+}
+
+function readSetProfiles(): Map<number, SetProfile> {
   const db = getDb();
   const out = new Map<number, SetProfile>();
   const sticker = db

@@ -1,5 +1,5 @@
 import "server-only";
-import { cache } from "react";
+import { rememberData, remembered } from "../db";
 import { getCharacters, getCharactersFull } from "../db/queries";
 import { liveCharacters } from "../snapshot/roster";
 import { listRoles, listAssignments } from "../db/roles";
@@ -341,9 +341,18 @@ function liveFull() {
   return liveCharacters(safe(getCharactersFull) ?? []);
 }
 
+/**
+ * Every line and ability the catalog and the saves name. Read from those two
+ * alone, so it is kept through a change of targets or roles (`rememberData`):
+ * it is the heaviest thing the Planner works out.
+ */
+function lineAbilityData() {
+  return rememberData("planner:lineAbilityData", () => collectLineAbilityData(liveFull()));
+}
+
 /** Line + ability metadata only, for pages that show per-character progress. */
-export const buildGoalIndexes = cache(function buildGoalIndexes(): GoalIndexArrays {
-  const { lineIndex, abilityIndex } = collectLineAbilityData(liveFull());
+export const buildGoalIndexes = remembered("planner:buildGoalIndexes", function buildGoalIndexes(): GoalIndexArrays {
+  const { lineIndex, abilityIndex } = lineAbilityData();
   return { lineIndex, abilityIndex };
 });
 
@@ -442,7 +451,7 @@ export function characterGoalRows(
 }
 
 /** Catalog lines plus any names already on the account (in-game snapshot wins for extras). */
-export const skillLineChoices = cache(function skillLineChoices(): SkillLineChoice[] {
+export const skillLineChoices = remembered("planner:skillLineChoices", function skillLineChoices(): SkillLineChoice[] {
   let catalog: SkillLineChoice[] = [];
   try {
     catalog = getSkillLines()
@@ -469,7 +478,7 @@ export const skillLineChoices = cache(function skillLineChoices(): SkillLineChoi
   return mergeSkillLineChoices(catalog, fromChars);
 });
 
-export const loadPlannerData = cache(function loadPlannerData(): PlannerData {
+export const loadPlannerData = remembered("planner:loadPlannerData", function loadPlannerData(): PlannerData {
   const live = liveFull();
   const assignments = safe(listAssignments) ?? {};
   const roleRows = safe(listRoles) ?? [];
@@ -482,7 +491,7 @@ export const loadPlannerData = cache(function loadPlannerData(): PlannerData {
     ),
   );
 
-  const { lines, abilities, abilityRows, lineIndex, abilityIndex } = collectLineAbilityData(live);
+  const { lines, abilities, abilityRows, lineIndex, abilityIndex } = lineAbilityData();
   const scripts = (safe(getScripts) ?? []).map(({ entry }) => ({
     name: entry.name,
     slot: entry.slot,

@@ -37,6 +37,34 @@ work and delete it here.
 
 ## Open questions
 
+- **Speed (December 2026): what is still heavy, and what it cost.**
+  - *Atlas's Stickerbook, Collections and Inventory* still send
+    everything they hold and draw all of it: 14, 16 and 7 MB a page and
+    0.3 to 0.6 s on the server, as before. Party's pages of the same
+    things send one category or one view at a time and are quick. Making
+    Atlas's quick means giving them pages or tabs like Party's, which is
+    a change to how Atlas looks, so it waits for the owner.
+  - *A character's recipe and plan lists* are still about 0.6 MB (every
+    recipe in the game, known or not, with its name). The Craft page and
+    a character's Crafting tab send one character's. Sending only what is
+    known, and reading the names from the recipe book the browser already
+    has, would cut that again.
+  - *Memory.* What is remembered costs about 160 MB while Nirnside sits
+    idle just after it starts (about 320 MB against 160 MB before, on the
+    owner's data). Once every page has been opened it holds no more than
+    it did before (about 620 MB against 730 MB in one run of each; these
+    move with the garbage collector).
+  - *The browser keeps no pages of its own.* Next can keep a visited page
+    in the browser and show it again with no request (`staleTimes`). Not
+    used: it would show a page from before an import until its time ran
+    out, against "everything works live", and the server now answers in
+    tens of milliseconds anyway.
+  - *The first click after a start* waits for the warm-up if it comes in
+    the first seconds; the line across the top shows then.
+  - *Measured in a sandbox* (two cores, headless Chrome on the same
+    machine), not on the owner's PC: the numbers in the guide are for
+    comparing before and after, not a promise for any one computer.
+
 - **Curses kept (December 2026): what is still open.** Whether the game
   still calls a cured character's Vampire or Werewolf line "discovered"
   (the addon saves it marked `cured` if so, since 0.9.73): look at a save

@@ -1,6 +1,6 @@
 import "server-only";
 import { skillCategory } from "@/lib/game/skills";
-import { getDb } from "../db";
+import { getDb, remember } from "../db";
 import { getCharacters } from "../db/queries";
 import { getScripts, getSkillLines, getSkills } from "../db/catalog-queries";
 import { listAssignments } from "../db/roles";
@@ -33,8 +33,10 @@ export function roster(): Character[] {
 
 /** Goal subjects from the light roster. Ability and script targets read as unknown on these. */
 export function lightSubjects(): GoalSubject[] {
-  const assignments = safe(() => listAssignments(), {} as Record<string, string[]>);
-  return roster().map((c) => toGoalSubject(c, assignments[c.id] ?? [], false));
+  return remember("party:lightSubjects", () => {
+    const assignments = safe(() => listAssignments(), {} as Record<string, string[]>);
+    return roster().map((c) => toGoalSubject(c, assignments[c.id] ?? [], false));
+  });
 }
 
 function sameName(a: string, b: string): boolean {
@@ -167,6 +169,10 @@ export function targetChoices(lines: GridLineSource[]): ChoiceSource[] {
 
 /** Characters with only the fields the dailies board reads. */
 export function dailiesCharacters(): Character[] {
+  return remember("party:dailiesCharacters", readDailiesCharacters);
+}
+
+function readDailiesCharacters(): Character[] {
   const byId = new Map(roster().map((c) => [c.id, c]));
   const rows = safe(
     () =>
@@ -189,6 +195,10 @@ export function dailiesCharacters(): Character[] {
 
 /** Characters with only research, motifs and recipe lists filled in. */
 export function craftingCharacters(): Character[] {
+  return remember("party:craftingCharacters", readCraftingCharacters);
+}
+
+function readCraftingCharacters(): Character[] {
   const rows = safe(
     () =>
       getDb()
@@ -219,6 +229,10 @@ export function craftingCharacters(): Character[] {
 
 /** Characters with only what runs on a timer filled in: research, riding and buffs (the Orrery sky). */
 export function motionCharacters(): Character[] {
+  return remember("party:motionCharacters", readMotionCharacters);
+}
+
+function readMotionCharacters(): Character[] {
   const rows = safe(
     () =>
       getDb()

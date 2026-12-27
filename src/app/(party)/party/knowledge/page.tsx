@@ -4,15 +4,11 @@ import { SECTION_TITLES } from "@/components/party/scope-sections";
 import { PartyKnowledge } from "@/components/party/knowledge-view";
 import type { KnowledgeTab } from "@/components/knowledge-board";
 import { getCharactersFull } from "@/lib/db/queries";
-import { getRecipes } from "@/lib/db/catalog-queries";
+import { recipeBookStamp } from "@/lib/db/catalog-queries";
 import { liveCharacters } from "@/lib/snapshot/roster";
 import { applyRosterOrder, getRosterOrder } from "@/lib/roster/order";
-import {
-  characterHasKnowledgeScan,
-  presentRecipeLists,
-  presentResearch,
-  summarizeAccountKnowledge,
-} from "@/lib/knowledge/present";
+import { summarizeAccountKnowledge } from "@/lib/knowledge/present";
+import { knowledgeRows, knowledgeView } from "@/lib/party/knowledge";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +39,10 @@ export default async function Page({ searchParams }: PageProps<"/party/knowledge
     { label: "Plans", done: summary.planKnown, total: summary.planTotal },
   ];
   const tab = str(sp.tab);
+  // One character's lists go to the page: the one the address names, else the first with a scan.
+  const rows = knowledgeRows(characters);
+  const openId = rows.find((r) => r.id === str(sp.char))?.id ?? rows.find((r) => r.scanned)?.id ?? rows[0]?.id;
+  const open = characters.find((c) => c.id === openId);
 
   return (
     <div className="mx-auto w-full max-w-[1400px]">
@@ -63,20 +63,9 @@ export default async function Page({ searchParams }: PageProps<"/party/knowledge
         <Empty>This fills in after a logout with the addon on.</Empty>
       ) : (
         <PartyKnowledge
-          characters={characters.map((c) => ({
-            id: c.id,
-            name: c.name,
-            className: c.class,
-            scanned: characterHasKnowledgeScan(c),
-            research: presentResearch(c.research),
-            motifs: c.motifs ?? [],
-            recipes: presentRecipeLists(c.recipeLists, "provisioning").lists,
-            plans: presentRecipeLists(c.recipeLists, "furnishing").lists,
-            craftLevels: c.craftLevels ?? null,
-            scribingCount: c.scribingScripts.length,
-          }))}
-          recipeBook={safe(() => getRecipes().map((r) => r.entry), [])}
-          initialCharId={str(sp.char)}
+          characters={rows}
+          open={open ? knowledgeView(open) : null}
+          recipeBookStamp={safe(() => recipeBookStamp(), null)}
           initialTab={tab && TABS.has(tab as KnowledgeTab) ? (tab as KnowledgeTab) : undefined}
         />
       )}

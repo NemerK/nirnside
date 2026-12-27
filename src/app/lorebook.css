@@ -389,12 +389,6 @@ html.lorebook .research-timer {
   background: color-mix(in srgb, var(--info) 10%, transparent);
 }
 
-/* Loading placeholders: a still plate. */
-.lore-placeholder {
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;

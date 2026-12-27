@@ -1,6 +1,7 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { isExcludedCatalogLineId, isExcludedLineName, isExcludedSkillLine } from "../game/vengeance";
-import { getDb } from "./index";
+import { getDb, rememberData } from "./index";
 import type { SetBrief } from "../catalog/set-brief";
 import type {
   CatalogGrimoire,
@@ -30,7 +31,16 @@ interface CatalogRow<T> {
   source: CatalogSource;
 }
 
+/**
+ * The catalog's readers are remembered (db/index.ts `rememberData`: they read the catalog and nothing else): the catalog
+ * is megabytes of JSON that only a scan or an update changes. What they
+ * return is shared: read it, never write into it.
+ */
 function query<T>(domain: CatalogDomain, filters: Filters = {}): CatalogRow<T>[] {
+  return rememberData(`catalog:${domain}:${filters.search ?? ""}:${filters.category ?? ""}`, () => readQuery<T>(domain, filters));
+}
+
+function readQuery<T>(domain: CatalogDomain, filters: Filters): CatalogRow<T>[] {
   const where: string[] = ["domain = @domain"];
   const params: Record<string, unknown> = { domain };
   if (filters.search) {
@@ -48,25 +58,31 @@ function query<T>(domain: CatalogDomain, filters: Filters = {}): CatalogRow<T>[]
 }
 
 function one<T>(domain: CatalogDomain, id: string): CatalogRow<T> | null {
-  const row = getDb()
-    .prepare("SELECT json, source FROM catalog WHERE domain = ? AND id = ?")
-    .get(domain, id) as { json: string; source: CatalogSource } | undefined;
-  return row ? { entry: JSON.parse(row.json) as T, source: row.source } : null;
+  return rememberData(`catalog-one:${domain}:${id}`, () => {
+    const row = getDb()
+      .prepare("SELECT json, source FROM catalog WHERE domain = ? AND id = ?")
+      .get(domain, id) as { json: string; source: CatalogSource } | undefined;
+    return row ? { entry: JSON.parse(row.json) as T, source: row.source } : null;
+  });
 }
 
 function byName<T>(domain: CatalogDomain, name: string): CatalogRow<T> | null {
-  const row = getDb()
-    .prepare("SELECT json, source FROM catalog WHERE domain = ? AND name = ? COLLATE NOCASE LIMIT 1")
-    .get(domain, name) as { json: string; source: CatalogSource } | undefined;
-  return row ? { entry: JSON.parse(row.json) as T, source: row.source } : null;
+  return rememberData(`catalog-name:${domain}:${name.toLowerCase()}`, () => {
+    const row = getDb()
+      .prepare("SELECT json, source FROM catalog WHERE domain = ? AND name = ? COLLATE NOCASE LIMIT 1")
+      .get(domain, name) as { json: string; source: CatalogSource } | undefined;
+    return row ? { entry: JSON.parse(row.json) as T, source: row.source } : null;
+  });
 }
 
 function categories(domain: CatalogDomain): string[] {
-  return (
-    getDb()
-      .prepare("SELECT DISTINCT category FROM catalog WHERE domain = ? AND category IS NOT NULL ORDER BY category")
-      .all(domain) as { category: string }[]
-  ).map((r) => r.category);
+  return rememberData(`catalog-categories:${domain}`, () =>
+    (
+      getDb()
+        .prepare("SELECT DISTINCT category FROM catalog WHERE domain = ? AND category IS NOT NULL ORDER BY category")
+        .all(domain) as { category: string }[]
+    ).map((r) => r.category),
+  );
 }
 
 /** Mundus blessings as the game describes them (catalog scan, or learned from a save). */
@@ -255,3 +271,27 @@ export const getAchievements = (f?: Filters) => query<CatalogAchievement>("achie
 export const achievementCategories = () => categories("achievement");
 
 export type { CatalogRow };
+
+/** Every recipe and plan from the catalog scan; empty until one (Catalog 0.2.11+). */
+export function recipeBook(): CatalogRecipe[] {
+  return rememberData("catalog:recipeBook", () => {
+    try {
+      return getRecipes().map((r) => r.entry);
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * A stamp of the recipe book: a hash of what it holds, null while there is
+ * none. A page carries the stamp and the browser asks for the book under it
+ * (`/api/recipe-book`), so the same book is fetched once, however many
+ * characters' pages are opened, and again only when a scan changed it.
+ */
+export function recipeBookStamp(): string | null {
+  return rememberData("catalog:recipeBookStamp", () => {
+    const entries = recipeBook();
+    return entries.length === 0 ? null : createHash("sha1").update(JSON.stringify(entries)).digest("hex").slice(0, 16);
+  });
+}

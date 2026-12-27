@@ -27,6 +27,9 @@ interface Health {
 }
 
 const POLL_MS = 60_000;
+/** GitHub is asked afresh at most this often from one window. */
+const FRESH_GAP_MS = 5 * 60_000;
+let lastFreshAsk = 0;
 
 interface AppUpdateState {
   status: UpdateStatus | null;
@@ -73,9 +76,17 @@ function useAppUpdate(): AppUpdateState {
         /* Offline or restarting. The last answer stays put. */
       }
     };
-    void load(true);
+    // GitHub is asked afresh when the window opens and when it is come back to,
+    // never for every page: moving between pages takes the server's last answer.
+    // (It used to ask GitHub again on every click.)
+    const ask = () => {
+      const fresh = Date.now() - lastFreshAsk > FRESH_GAP_MS;
+      if (fresh) lastFreshAsk = Date.now();
+      void load(fresh);
+    };
+    ask();
     const onVisible = () => {
-      if (document.visibilityState === "visible") void load(true);
+      if (document.visibilityState === "visible") ask();
     };
     document.addEventListener("visibilitychange", onVisible);
     timer = window.setInterval(() => void load(false), POLL_MS);

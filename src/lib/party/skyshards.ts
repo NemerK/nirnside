@@ -3,7 +3,7 @@
  * skyshard list from the account's save and each character's own list,
  * handed to the pure model (`game/skyshards.ts`).
  */
-import { getDb } from "../db";
+import { getDb, remember } from "../db";
 import { gameRules } from "../db/game-knowledge";
 import { getAccount } from "../db/queries";
 import { SKILL_POINT_ACHIEVEMENTS, readSkillPoints, type SkillPointReading } from "../game/skill-points";
@@ -41,6 +41,10 @@ export interface SkyshardPageData {
 
 /** `only`: read just that character (their own Skill points pages). */
 export function skyshardPageData(only?: string): SkyshardPageData {
+  return remember(`party:skyshardPage:${only ?? ""}`, () => readSkyshardPageData(only));
+}
+
+function readSkyshardPageData(only?: string): SkyshardPageData {
   const account = safe(() => getAccount(), null);
   const index = (account?.skyshards ?? []) as SkyshardZoneFact[];
   const perPoint = safe(() => gameRules().skyshardsPerPoint, 3);
@@ -121,6 +125,10 @@ export function skyshardPageData(only?: string): SkyshardPageData {
 
 /** One character's skill points, for their own pages; null when there is no such character. */
 export function skillPointsFor(id: string): { row: SkyshardRow; listed: boolean } | null {
+  return remember(`party:skillPointsFor:${id ?? ""}`, () => readSkillPointsFor(id));
+}
+
+function readSkillPointsFor(id: string): { row: SkyshardRow; listed: boolean } | null {
   const data = skyshardPageData(id);
   const row = data.rows[0];
   return row ? { row, listed: data.listed } : null;
@@ -137,6 +145,10 @@ export interface SkyshardTally {
  * (not read), never zero.
  */
 export function skyshardTallies(): Map<string, SkyshardTally> {
+  return remember("party:skyshardTallies", () => readSkyshardTallies());
+}
+
+function readSkyshardTallies(): Map<string, SkyshardTally> {
   const out = new Map<string, SkyshardTally>();
   const index = (safe(() => getAccount(), null)?.skyshards ?? []) as SkyshardZoneFact[];
   const listed = new Set(index.flatMap((z) => z.shards.map((s) => s.id)));

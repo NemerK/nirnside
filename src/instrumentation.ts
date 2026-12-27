@@ -16,7 +16,14 @@ export async function register() {
   g.__nirnsideAutoStarted = true;
 
   const { startAutoImport } = await import("./lib/snapshot/auto");
+  const { warmAfterChanges } = await import("./lib/warm");
   setTimeout(() => {
+    try {
+      // What the first page will ask for is read while the browser is still opening.
+      warmAfterChanges();
+    } catch {
+      /* pages read for themselves */
+    }
     try {
       startAutoImport();
     } catch (err) {

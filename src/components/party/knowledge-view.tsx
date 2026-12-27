@@ -1,27 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { useSort } from "@/components/sort-header";
 import { compareSort } from "@/lib/ui/column-sort";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { classColor } from "@/lib/classes";
-import type { CatalogRecipe } from "@/lib/catalog/schema";
-import {
-  KnowledgeDetail,
-  listTally,
-  motifTally,
-  researchTally,
-  type CellTally,
-  type KnowledgeCharacterView,
-  type KnowledgeTab,
-} from "@/components/knowledge-board";
+import { KnowledgeDetail } from "@/components/knowledge-board";
+import type { CellTally, KnowledgeCharacterView, KnowledgeRow, KnowledgeTab } from "@/lib/knowledge/view";
 
-const KINDS: { key: KnowledgeTab; label: string; tally: (c: KnowledgeCharacterView) => CellTally }[] = [
-  { key: "research", label: "Research", tally: researchTally },
-  { key: "motifs", label: "Motifs", tally: motifTally },
-  { key: "recipes", label: "Recipes", tally: (c) => listTally(c.scanned, c.recipes) },
-  { key: "plans", label: "Plans", tally: (c) => listTally(c.scanned, c.plans) },
+const KINDS: { key: KnowledgeTab; label: string }[] = [
+  { key: "research", label: "Research" },
+  { key: "motifs", label: "Motifs" },
+  { key: "recipes", label: "Recipes" },
+  { key: "plans", label: "Plans" },
 ];
 
 function Meter({ tally, label }: { tally: CellTally; label: string }) {
@@ -55,40 +47,45 @@ function share(t: CellTally): number | null {
  * Craft (what each character has learned) the way Atlas organizes it: every character with their
  * research, motifs, recipes and plans at a glance, and the open character's
  * trait grid, motif chapters, recipes and plans beside the list.
+ *
+ * The page sends one character's lists, the one its address names (`char`):
+ * everyone's were twelve megabytes. Choosing another puts them in the
+ * address; their row lights at once and the lists follow from the server.
  */
 export function PartyKnowledge({
   characters,
-  initialCharId,
+  open,
   initialTab,
-  recipeBook = [],
+  recipeBookStamp = null,
 }: {
-  characters: KnowledgeCharacterView[];
-  initialCharId?: string;
+  characters: KnowledgeRow[];
+  /** The character the address names (the first scanned one when it names none), with their lists. */
+  open: KnowledgeCharacterView | null;
   initialTab?: KnowledgeTab;
-  /** Every recipe and plan from the catalog scan; empty until one. */
-  recipeBook?: CatalogRecipe[];
+  /** The stamp of the catalog's recipe book; null until a scan has one. */
+  recipeBookStamp?: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [openId, setOpenId] = useState(
-    characters.find((c) => c.id === initialCharId)?.id ?? characters.find((c) => c.scanned)?.id ?? characters[0]?.id,
-  );
-  const open = characters.find((c) => c.id === openId);
+  const [asked, setAsked] = useState<string | null>(null);
+  const [arriving, startArriving] = useTransition();
+  // The row that is lit: the one just clicked while its lists are on the way, else the one shown.
+  const openId = arriving && asked ? asked : open?.id;
   const { sort, onSort } = useSort<ListSort>();
   const listed = useMemo(() => {
     if (!sort) return characters;
-    const value = (c: KnowledgeCharacterView) =>
-      sort.key === "name" ? c.name : share(KINDS.find((k) => k.key === sort.key)!.tally(c));
+    const value = (c: KnowledgeRow) => (sort.key === "name" ? c.name : share(c.tallies[sort.key]));
     return [...characters].sort((a, b) => compareSort(value(a), value(b), sort.dir));
   }, [characters, sort]);
 
   function choose(id: string) {
-    setOpenId(id);
-    // Keep the choice in the address, so back and reload land on the same character.
+    if (id === open?.id) return;
+    setAsked(id);
+    // The choice lives in the address: the page answers with that character's lists, and back and reload land on them.
     const sp = new URLSearchParams(params.toString());
     sp.set("char", id);
-    router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
+    startArriving(() => router.replace(`${pathname}?${sp.toString()}`, { scroll: false }));
   }
 
   if (characters.length === 0) return null;
@@ -148,7 +145,7 @@ export function PartyKnowledge({
                   {c.scanned ? (
                     <span className="mt-1.5 grid grid-cols-2 gap-x-5 gap-y-1 pl-4">
                       {KINDS.map((k) => (
-                        <Meter key={k.key} label={k.label} tally={k.tally(c)} />
+                        <Meter key={k.key} label={k.label} tally={c.tallies[k.key]} />
                       ))}
                     </span>
                   ) : null}
@@ -159,7 +156,7 @@ export function PartyKnowledge({
         </ul>
       </nav>
 
-      <section className="party-module min-w-0 px-5 py-4">
+      <section className="party-module min-w-0 px-5 py-4" aria-busy={arriving || undefined}>
         {open ? (
           <>
             <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -168,7 +165,7 @@ export function PartyKnowledge({
                 {open.className}
               </span>
             </header>
-            <KnowledgeDetail key={open.id} character={open} initialTab={initialTab} recipeBook={recipeBook} fill />
+            <KnowledgeDetail key={open.id} character={open} initialTab={initialTab} recipeBookStamp={recipeBookStamp} fill />
           </>
         ) : null}
       </section>

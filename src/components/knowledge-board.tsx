@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Check, Minus, Search } from "lucide-react";
 import { Card } from "@/components/ui";
 import { Modal } from "@/components/modal";
@@ -11,29 +12,15 @@ import { classIcon } from "@/lib/classes";
 import {
   formatResearchRemaining,
   motifKey,
-  presentMotifs,
   type PresentedResearch,
 } from "@/lib/knowledge/present";
+import type { CellTally, KnowledgeCharacterView, KnowledgeRow, KnowledgeTab } from "@/lib/knowledge/view";
 import type { MotifStyle, RecipeList, ResearchLine } from "@/lib/snapshot/schema";
-import type { CatalogRecipe } from "@/lib/catalog/schema";
 import { RecipeBook, type KnownFilter } from "@/components/party/recipe-book";
+import { useRecipeBook } from "@/components/recipe-book-data";
 import { sortRows } from "@/lib/ui/column-sort";
 
-export type KnowledgeTab = "research" | "motifs" | "recipes" | "plans";
-
-export interface KnowledgeCharacterView {
-  id: string;
-  name: string;
-  className: string;
-  scanned: boolean;
-  research: PresentedResearch;
-  motifs: MotifStyle[];
-  recipes: RecipeList[];
-  plans: RecipeList[];
-  /** Level in each craft's level passive and Recipe Quality (snapshot 0.9.48+). */
-  craftLevels?: Record<string, number> | null;
-  scribingCount: number;
-}
+export type { CellTally, KnowledgeCharacterView, KnowledgeRow, KnowledgeTab } from "@/lib/knowledge/view";
 
 const TABS: { key: KnowledgeTab; label: string }[] = [
   { key: "research", label: "Research" },
@@ -46,37 +33,60 @@ const TABS: { key: KnowledgeTab; label: string }[] = [
 const COLUMNS =
   "grid-cols-[2.5rem_minmax(0,1fr)] sm:grid-cols-[2.5rem_minmax(7rem,1.15fr)_repeat(4,minmax(6.5rem,1fr))]";
 
+/**
+ * Everyone's four tallies, and one character's lists in a window.
+ *
+ * The page sends the lists of one character only, the one its address
+ * names (`char`): twenty characters' lists were twelve megabytes. Clicking
+ * a row puts that character in the address and the window fills when the
+ * lists arrive; closing takes it out again.
+ */
 export function KnowledgeBoard({
   characters,
-  initialCharId,
+  open,
   initialTab,
   initialQuery,
 }: {
-  characters: KnowledgeCharacterView[];
-  initialCharId?: string;
+  characters: KnowledgeRow[];
+  /** The character the address names, with their lists; null when it names none. */
+  open: KnowledgeCharacterView | null;
   initialTab?: KnowledgeTab;
   initialQuery?: string;
 }) {
-  const [openId, setOpenId] = useState<string | null>(
-    characters.some((c) => c.id === initialCharId) ? initialCharId! : null,
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(open?.id ?? null);
+  const address = useCallback(
+    (id: string | null) => {
+      const sp = new URLSearchParams(params.toString());
+      if (id) sp.set("char", id);
+      else sp.delete("char");
+      const query = sp.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [params, pathname, router],
   );
-  const close = useCallback(() => setOpenId(null), []);
-  const open = characters.find((c) => c.id === openId) ?? null;
+  const choose = useCallback(
+    (id: string) => {
+      setOpenId(id);
+      address(id);
+    },
+    [address],
+  );
+  const close = useCallback(() => {
+    setOpenId(null);
+    address(null);
+  }, [address]);
+  const asked = characters.find((c) => c.id === openId) ?? null;
   const { sort, onSort } = useSort<string>();
   const rows = useMemo(
     () =>
       sortRows(characters, sort, (character, key) => {
         if (key === "class") return character.className;
         if (key === "name") return character.name;
-        const tally =
-          key === "research"
-            ? researchTally(character)
-            : key === "motifs"
-              ? motifTally(character)
-              : key === "recipes"
-                ? listTally(character.scanned, character.recipes)
-                : listTally(character.scanned, character.plans);
-        if (!tally.scanned || tally.total <= 0) return null;
+        const tally = character.tallies[key as KnowledgeTab];
+        if (!tally || !tally.scanned || tally.total <= 0) return null;
         return tally.known / tally.total;
       }),
     [characters, sort],
@@ -100,7 +110,7 @@ export function KnowledgeBoard({
             <li key={character.id} className="border-b border-border last:border-b-0">
               <button
                 type="button"
-                onClick={() => setOpenId(character.id)}
+                onClick={() => choose(character.id)}
                 className={`grid w-full items-center gap-x-3 gap-y-2 px-3 py-2 text-left hover:bg-surface-2 ${COLUMNS}`}
               >
                 <GameIcon name={character.className} icon={classIcon(character.className)} size={28} bare />
@@ -108,18 +118,22 @@ export function KnowledgeBoard({
                   <span className="block truncate text-sm font-medium text-fg">{character.name}</span>
                   <span className="block truncate text-xs text-fg-subtle sm:hidden">{character.className}</span>
                 </span>
-                <ProgressCell label="Research" tally={researchTally(character)} />
-                <ProgressCell label="Motifs" tally={motifTally(character)} />
-                <ProgressCell label="Recipes" tally={listTally(character.scanned, character.recipes)} />
-                <ProgressCell label="Plans" tally={listTally(character.scanned, character.plans)} />
+                <ProgressCell label="Research" tally={character.tallies.research} />
+                <ProgressCell label="Motifs" tally={character.tallies.motifs} />
+                <ProgressCell label="Recipes" tally={character.tallies.recipes} />
+                <ProgressCell label="Plans" tally={character.tallies.plans} />
               </button>
             </li>
           ))}
         </ul>
       </div>
-      {open ? (
-        <Modal title={open.name} onClose={close} maxWidthClass="max-w-6xl">
-          <KnowledgeDetail character={open} initialTab={initialTab} initialQuery={initialQuery} />
+      {asked ? (
+        <Modal title={asked.name} onClose={close} maxWidthClass="max-w-6xl">
+          {open && open.id === asked.id ? (
+            <KnowledgeDetail key={open.id} character={open} initialTab={initialTab} initialQuery={initialQuery} />
+          ) : (
+            <p className="py-6 text-sm text-fg-subtle">Opening {asked.name}…</p>
+          )}
         </Modal>
       ) : null}
     </div>
@@ -132,16 +146,17 @@ export function KnowledgeDetail({
   initialTab,
   initialQuery,
   fill = false,
-  recipeBook = [],
+  recipeBookStamp = null,
 }: {
   character: KnowledgeCharacterView;
   initialTab?: KnowledgeTab;
   initialQuery?: string;
   /** Let the page scroll the content instead of a fixed-height box. */
   fill?: boolean;
-  /** Every recipe and plan from the catalog scan (Catalog 0.2.11+); empty until one. */
-  recipeBook?: CatalogRecipe[];
+  /** The stamp of the catalog's recipe book (Catalog 0.2.11+), fetched under it; null until a scan has one. */
+  recipeBookStamp?: string | null;
 }) {
+  const { entries: recipeBook, waiting } = useRecipeBook(recipeBookStamp);
   const [tab, setTab] = useState<KnowledgeTab>(
     TABS.some((t) => t.key === initialTab) ? initialTab! : "research",
   );
@@ -204,6 +219,8 @@ export function KnowledgeDetail({
           <ResearchPanel research={character.research} query={q} filter={filter} />
         ) : tab === "motifs" ? (
           <MotifPanel styles={character.motifs} query={q} filter={filter} />
+        ) : waiting ? (
+          <p className="px-1 py-6 text-sm text-fg-subtle">Opening the recipe book…</p>
         ) : recipeBook.some((r) => r.kind === (tab === "plans" ? "furnishing" : "provisioning")) ? (
           <RecipeBook
             entries={recipeBook.filter((r) => r.kind === (tab === "plans" ? "furnishing" : "provisioning"))}
@@ -235,34 +252,6 @@ export function KnowledgeDetail({
       </p>
     </div>
   );
-}
-
-export function researchTally(character: KnowledgeCharacterView): CellTally {
-  if (!character.scanned) return { scanned: false, known: 0, total: 0 };
-  return { scanned: true, known: character.research.known, total: character.research.total };
-}
-
-export function motifTally(character: KnowledgeCharacterView): CellTally {
-  if (!character.scanned) return { scanned: false, known: 0, total: 0 };
-  const motifs = presentMotifs(character.motifs);
-  return { scanned: true, known: motifs.known, total: motifs.total };
-}
-
-export function listTally(scanned: boolean, lists: RecipeList[]): CellTally {
-  if (!scanned) return { scanned: false, known: 0, total: 0 };
-  let known = 0;
-  let total = 0;
-  for (const list of lists) {
-    known += list.known;
-    total += list.total;
-  }
-  return { scanned: true, known, total };
-}
-
-export interface CellTally {
-  scanned: boolean;
-  known: number;
-  total: number;
 }
 
 function ProgressCell({ label, tally }: { label: string; tally: CellTally }) {

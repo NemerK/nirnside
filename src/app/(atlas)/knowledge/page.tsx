@@ -1,13 +1,8 @@
 import { BookOpen, RefreshCw } from "lucide-react";
 import { getCharactersFull, getDataSource, hasData } from "@/lib/db/queries";
 import { liveCharacters } from "@/lib/snapshot/roster";
-import {
-  characterHasKnowledgeScan,
-  knowledgeHasAnyScan,
-  presentRecipeLists,
-  presentResearch,
-  summarizeAccountKnowledge,
-} from "@/lib/knowledge/present";
+import { knowledgeHasAnyScan, summarizeAccountKnowledge } from "@/lib/knowledge/present";
+import { knowledgeRows, knowledgeView } from "@/lib/party/knowledge";
 import { KnowledgeBoard, type KnowledgeTab } from "@/components/knowledge-board";
 import { EmptyState } from "@/components/ui";
 import { SourceBadge } from "@/components/source-badge";
@@ -41,20 +36,12 @@ export default async function KnowledgePage({
     populated && !isSample && characters.some((c) => c.lastSeen != null) && !knowledgeHasAnyScan(characters);
   const summary = summarizeAccountKnowledge(characters);
 
+  // One character's lists go to the page: the one the address names, if any.
+  const opened = characters.find((c) => c.id === initialChar);
   const board = (
     <KnowledgeBoard
-      characters={characters.map((c) => ({
-        id: c.id,
-        name: c.name,
-        className: c.class,
-        scanned: characterHasKnowledgeScan(c),
-        research: presentResearch(c.research),
-        motifs: c.motifs ?? [],
-        recipes: presentRecipeLists(c.recipeLists, "provisioning").lists,
-        plans: presentRecipeLists(c.recipeLists, "furnishing").lists,
-        scribingCount: c.scribingScripts.length,
-      }))}
-      initialCharId={initialChar}
+      characters={knowledgeRows(characters)}
+      open={opened ? knowledgeView(opened) : null}
       initialTab={initialTab}
       initialQuery={initialQuery}
     />

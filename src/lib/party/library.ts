@@ -1,5 +1,5 @@
 import "server-only";
-import { getDb } from "@/lib/db";
+import { getDb, remember } from "@/lib/db";
 import { getCharactersFull } from "@/lib/db/queries";
 import { getScripts, getSets, getSkillLines } from "@/lib/db/catalog-queries";
 import { knownScriptNames } from "@/lib/db/overlay";
@@ -66,6 +66,10 @@ interface StickerRow {
 
 /** Every set in the catalog with the set collection's answer for it. Linked by set id, by name only when a row has none. */
 export function librarySets(): LibrarySet[] {
+  return remember("library:sets", () => readLibrarySets());
+}
+
+function readLibrarySets(): LibrarySet[] {
   const stickers = safe(
     () =>
       getDb()
@@ -141,6 +145,10 @@ export function skillLineHolders(): (line: Pick<CatalogSkillLine, "name" | "cate
 
 /** Every skill line in the catalog (a class line once), with how many characters have it. */
 export function librarySkillLines(): LibraryLine[] {
+  return remember("library:skillLines", () => readLibrarySkillLines());
+}
+
+function readLibrarySkillLines(): LibraryLine[] {
   const holders = skillLineHolders();
   const known = safe(() => getCharactersFull().length, 0) > 0;
   return omitClasslessDuplicates(safe(() => getSkillLines(), []).map((r) => r.entry)).map((entry) => {
@@ -166,6 +174,10 @@ export interface LibraryTally {
 
 /** For the Library's front page: how much of each part the account has. Null where no save says. */
 export function libraryTallies(): Record<"sets" | "skills" | "scribing" | "houses" | "companions" | "collectibles" | "outfits", LibraryTally | null> {
+  return remember("library:tallies", () => readLibraryTallies());
+}
+
+function readLibraryTallies(): Record<"sets" | "skills" | "scribing" | "houses" | "companions" | "collectibles" | "outfits", LibraryTally | null> {
   const tally = (have: number, total: number, word: string): LibraryTally | null => (total > 0 ? { have, total, word } : null);
 
   const sets = librarySets().filter((s) => s.state !== "unknown");

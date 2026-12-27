@@ -316,13 +316,6 @@ html.orrery .craft-station-icon {
   }
 }
 
-/* Loading placeholders: a still tint of glass. */
-.orrery-placeholder {
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
-  border-radius: 16px;
-}
-
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;

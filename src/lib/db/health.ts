@@ -2,7 +2,7 @@ import "server-only";
 import { readRules } from "../game/rules";
 
 import { ESO_DAILY_RESET_HOUR_UTC } from "../game/daily-reset";
-import { getDb, getMeta } from "./index";
+import { getDb, getMeta, rememberData } from "./index";
 import { getAccount, getCharactersFull } from "./queries";
 import { CatalogDomain } from "../catalog/schema";
 import { catalogBehind, checkHealth, type CatalogRowInput, type HealthCheck } from "../game/health";
@@ -12,6 +12,10 @@ import { lostCharacters } from "../snapshot/kept-plan";
 
 /** The catalog's patch, from the scanned rows themselves: the newest API label any of them carries. */
 export function catalogPatchNow(): string | null {
+  return rememberData("health:catalogPatch", () => readCatalogPatchNow());
+}
+
+function readCatalogPatchNow(): string | null {
   const scanned = (getDb().prepare("SELECT DISTINCT patch FROM catalog WHERE source IN ('ingame', 'published') AND patch LIKE 'API%'").all() as {
     patch: string;
   }[])
@@ -59,21 +63,27 @@ export function keptNow(): { latest: boolean; fuller: { lost: string[] } | null 
 /** Nirnside's health check on what it holds now (game/health.ts). */
 export function dataHealth(now: number = Math.floor(Date.now() / 1000)): HealthCheck[] {
   const db = getDb();
-  const catalog: CatalogRowInput[] = [];
-  for (const r of db.prepare("SELECT domain, id, source, json FROM catalog").all() as {
-    domain: string;
-    id: string;
-    source: string;
-    json: string;
-  }[]) {
-    const domain = CatalogDomain.safeParse(r.domain);
-    if (domain.success) catalog.push({ domain: domain.data, id: r.id, source: r.source, entry: JSON.parse(r.json) });
-  }
+  // The whole catalog is megabytes: read for this check, then let go (Setup is opened seldom).
+  const catalog = (() => {
+    const rows: CatalogRowInput[] = [];
+    for (const r of db.prepare("SELECT domain, id, source, json FROM catalog").all() as {
+      domain: string;
+      id: string;
+      source: string;
+      json: string;
+    }[]) {
+      const domain = CatalogDomain.safeParse(r.domain);
+      if (domain.success) rows.push({ domain: domain.data, id: r.id, source: r.source, entry: JSON.parse(r.json) });
+    }
+    return rows;
+  })();
   const account = getAccount();
-  const items = (db.prepare("SELECT name, json_extract(json, '$.bagCategory') AS tab FROM items").all() as {
-    name: string;
-    tab: string | null;
-  }[]).map((i) => ({ name: i.name, placed: !!i.tab }));
+  const items = rememberData("health:items", () =>
+    (db.prepare("SELECT name, json_extract(json, '$.bagCategory') AS tab FROM items").all() as {
+      name: string;
+      tab: string | null;
+    }[]).map((i) => ({ name: i.name, placed: !!i.tab })),
+  );
   const apis = ["NirnsideSnapshot", "NirnsideCatalog"]
     .map((a) => bundledAddonManifest(a).apiVersion)
     .filter((v): v is number => v != null);

@@ -44,6 +44,20 @@ const MEM_MAX_ENTRIES = 600;
 const memCache = new Map<string, IconBytes>();
 const inflight = new Map<string, Promise<IconBytes | null>>();
 
+/**
+ * An icon no mirror has is not asked for again for a while: every page that
+ * shows it used to send the server to every mirror again, each time.
+ */
+const MISS_MS = 15 * 60_000;
+const misses = new Map<string, number>();
+function missed(path: string): boolean {
+  const until = misses.get(path);
+  if (until == null) return false;
+  if (Date.now() < until) return true;
+  misses.delete(path);
+  return false;
+}
+
 function memGet(key: string): IconBytes | null {
   const hit = memCache.get(key);
   if (!hit) return null;
@@ -124,6 +138,7 @@ async function readDisk(file: string): Promise<IconBytes | null> {
 async function loadIcon(path: string, file: string): Promise<IconBytes | null> {
   const cached = memGet(path);
   if (cached) return cached;
+  if (missed(path)) return null;
 
   const pending = inflight.get(path);
   if (pending) return pending;
@@ -135,7 +150,11 @@ async function loadIcon(path: string, file: string): Promise<IconBytes | null> {
       return onDisk;
     }
     const fetched = await fetchUpstream(path);
-    if (!fetched) return null;
+    if (!fetched) {
+      if (misses.size > 2000) misses.clear();
+      misses.set(path, Date.now() + MISS_MS);
+      return null;
+    }
     memSet(path, fetched);
     void mkdir(CACHE_DIR, { recursive: true })
       .then(() => writeFile(file, fetched.body))
@@ -159,6 +178,7 @@ export async function GET(req: Request) {
 
   const file = join(CACHE_DIR, `${createHash("sha1").update(path).digest("hex")}.png`);
   const image = await loadIcon(path, file);
-  if (!image) return new Response("icon not found", { status: 404 });
+  // The browser, too, need not ask again on the next page.
+  if (!image) return new Response("icon not found", { status: 404, headers: { "Cache-Control": "public, max-age=600" } });
   return new Response(new Uint8Array(image.body), { headers: imageHeaders(image.contentType) });
 }

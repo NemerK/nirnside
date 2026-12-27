@@ -5,14 +5,17 @@ export { gameRules, learnedLineCaps, lineCap, resetClock } from "./game-rules";
 import { classLineMap } from "../game/classes";
 import { getMundus, getSkillLines, getSkills } from "./catalog-queries";
 import type { MundusText } from "../game/mundus";
+import { rememberData } from "./index";
 
 /** Class → its skill lines, from the game catalog (the in-game scan wins over shipped reference data). */
 export function classLines(): Map<string, string[]> {
-  try {
-    return classLineMap(getSkillLines().map(({ entry }) => ({ name: entry.name, className: entry.className })));
-  } catch {
-    return new Map();
-  }
+  return rememberData("knowledge:classLines", () => {
+    try {
+      return classLineMap(getSkillLines().map(({ entry }) => ({ name: entry.name, className: entry.className })));
+    } catch {
+      return new Map<string, string[]>();
+    }
+  });
 }
 
 /**
@@ -20,6 +23,10 @@ export function classLines(): Map<string, string[]> {
  * tell which weapon a slotted ability needs.
  */
 export function abilityLines(): Map<string, string> {
+  return rememberData("knowledge:abilityLines", readAbilityLines);
+}
+
+function readAbilityLines(): Map<string, string> {
   const out = new Map<string, string>();
   try {
     const lineName = new Map(getSkillLines().map(({ entry }) => [entry.id, entry.name]));

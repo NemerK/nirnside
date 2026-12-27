@@ -1,6 +1,6 @@
 import "server-only";
-import { cache } from "react";
-import { getDb, getMeta } from "./index";
+import { getDb, getMeta, recalledData, rememberData, remembered, rememberedData } from "./index";
+import { getItems } from "./items";
 import type { AccountSnapshot, AchievementRecord, Character, House, Item, OutfitStyleCategory, SkillLine, StickerbookSet } from "../snapshot/schema";
 import { annotateStickerbookSets, collectedPieceKeys, type StickerbookSetView } from "../stickerbook/seen";
 import { stickerbookSeenIds } from "../stickerbook/seen-store";
@@ -43,7 +43,7 @@ export function getAccount(): AccountMeta | null {
  * import (db/import.ts); who has one that is each character's own is
  * `getCharacterBoundAchievements`.
  */
-export function getCompletedAchievementIds(): number[] {
+export const getCompletedAchievementIds = rememberedData("completedAchievementIds", function getCompletedAchievementIds(): number[] {
   const db = getDb();
   const fromTable = (db.prepare("SELECT id FROM completed_achievements").all() as { id: number }[]).map(
     (r) => r.id,
@@ -58,7 +58,7 @@ export function getCompletedAchievementIds(): number[] {
   }
   const fromMeta = getAccount()?.completedAchievementIds ?? [];
   return unionCompletedAchievementIds(unionCompletedAchievementIds(fromTable, fromChars), fromMeta);
-}
+});
 
 /** Account-wide earned achievement names, lowercased for matching. */
 export function getEarnedAchievements(): Set<string> {
@@ -71,19 +71,19 @@ export function getEarnedAchievements(): Set<string> {
  * the authoritative source for the achievements board — completion here is what
  * ESO reported, never inferred.
  */
-export function getAchievementRecords(): AchievementRecord[] {
+export const getAchievementRecords = rememberedData("achievementRecords", function getAchievementRecords(): AchievementRecord[] {
   const rows = getDb()
     .prepare("SELECT json FROM achievements ORDER BY content ASC, points DESC, name ASC")
     .all() as { json: string }[];
   return rows.map((r) => JSON.parse(r.json) as AchievementRecord);
-}
+});
 
 /**
  * The achievements the game says are each character's own, and who has each
  * (game/pithka.ts `characterBound`). Empty until a save says whose its
  * achievements are (Snapshot 0.9.65).
  */
-export function getCharacterBoundAchievements(): BoundAchievement[] {
+export const getCharacterBoundAchievements = rememberedData("characterBoundAchievements", function getCharacterBoundAchievements(): BoundAchievement[] {
   const db = getDb();
   const records = getAchievementRecords();
   if (!records.some((r) => r.persistence === "character")) return [];
@@ -98,7 +98,7 @@ export function getCharacterBoundAchievements(): BoundAchievement[] {
     (c) => ({ name: c.name, ids: own.get(c.id) ?? new Set<number>() }),
   );
   return characterBound(records, saved);
-}
+});
 
 export function hasAchievementRecords(): boolean {
   const row = getDb().prepare("SELECT COUNT(*) c FROM achievements").get() as { c: number };
@@ -163,7 +163,7 @@ function intOr(value: unknown, fallback = 0): number {
  * (see ensureCharacterSummaryColumns). Skill lines keep name and rank only;
  * the full character JSON is never read here.
  */
-const loadRoster = cache(function loadRoster(): Character[] {
+const loadRoster = rememberedData("roster", function loadRoster(): Character[] {
   const db = getDb();
   try {
     const rows = db
@@ -285,7 +285,7 @@ const loadRoster = cache(function loadRoster(): Character[] {
 });
 
 /** Full snapshots. Encyclopedia cross-links need abilities and Champion stars. */
-export const getCharactersFull = cache(function getCharactersFull(): Character[] {
+export const getCharactersFull = rememberedData("charactersFull", function getCharactersFull(): Character[] {
   const rows = getDb()
     .prepare("SELECT json FROM characters ORDER BY sortOrder ASC")
     .all() as { json: string }[];
@@ -298,7 +298,7 @@ export function getCharacters(): Character[] {
 }
 
 /** Champion allocations only, for the constellation page. */
-export function getChampionAllocations(): { id: string; name: string; champion: Character["champion"] }[] {
+export const getChampionAllocations = rememberedData("championAllocations", function getChampionAllocations(): { id: string; name: string; champion: Character["champion"] }[] {
   const rows = getDb()
     .prepare(
       `SELECT id, name, json_extract(json, '$.champion') AS champion
@@ -312,69 +312,20 @@ export function getChampionAllocations(): { id: string; name: string; champion: 
     name: r.name,
     champion: r.champion ? (JSON.parse(r.champion) as Character["champion"]) : [],
   }));
-}
+});
 
+/** One character's whole save. Remembered, as every reader here is: read it, never write into it. */
 export function getCharacter(id: string): Character | null {
-  const row = getDb().prepare("SELECT json FROM characters WHERE id = ?").get(id) as
-    | { json: string }
-    | undefined;
-  return row ? stripVengeanceFromCharacter(JSON.parse(row.json) as Character) : null;
+  // Where every save is already in memory this one is among them: no second copy of it.
+  const everyone = recalledData<Character[]>("charactersFull");
+  if (everyone) return everyone.find((c) => c.id === id) ?? null;
+  return rememberData(`character:${id}`, () => {
+    const row = getDb().prepare("SELECT json FROM characters WHERE id = ?").get(id) as { json: string } | undefined;
+    return row ? stripVengeanceFromCharacter(JSON.parse(row.json) as Character) : null;
+  });
 }
 
-export interface ItemFilters {
-  search?: string;
-  location?: string;
-  quality?: string;
-  setName?: string;
-  trait?: string;
-  owner?: string;
-  /** Backpack-tab id (`weapons`, `apparel`, …). */
-  bagCategory?: string;
-  /** Subfilter id inside that tab (`one-handed`, `food`, …). */
-  bagSubtype?: string;
-}
-
-export function getItems(filters: ItemFilters = {}): Item[] {
-  const where: string[] = [];
-  const params: Record<string, unknown> = {};
-  if (filters.search) {
-    where.push("(name LIKE @search OR setName LIKE @search)");
-    params.search = `%${filters.search}%`;
-  }
-  if (filters.location) {
-    where.push("location = @location");
-    params.location = filters.location;
-  }
-  if (filters.quality) {
-    where.push("quality = @quality");
-    params.quality = filters.quality;
-  }
-  if (filters.setName) {
-    where.push("setName = @setName");
-    params.setName = filters.setName;
-  }
-  if (filters.trait) {
-    where.push("trait = @trait");
-    params.trait = filters.trait;
-  }
-  if (filters.owner) {
-    where.push("ownerCharacter = @owner");
-    params.owner = filters.owner;
-  }
-  const sql =
-    "SELECT json FROM items" +
-    (where.length ? " WHERE " + where.join(" AND ") : "") +
-    " ORDER BY name ASC, location ASC LIMIT 5000";
-  const rows = getDb().prepare(sql).all(params) as { json: string }[];
-  let items = rows.map((r) => JSON.parse(r.json) as Item);
-  if (filters.bagCategory) {
-    items = items.filter((it) => it.bagCategory === filters.bagCategory);
-  }
-  if (filters.bagSubtype) {
-    items = items.filter((it) => it.bagSubtype === filters.bagSubtype);
-  }
-  return items;
-}
+export { getItems, type ItemFilters } from "./items";
 
 export interface FacetValues {
   locations: string[];
@@ -384,7 +335,7 @@ export interface FacetValues {
   owners: string[];
 }
 
-export function getItemFacets(): FacetValues {
+export const getItemFacets = rememberedData("itemFacets", function getItemFacets(): FacetValues {
   const db = getDb();
   const col = (c: string) =>
     (db
@@ -397,7 +348,7 @@ export function getItemFacets(): FacetValues {
     traits: col("trait"),
     owners: col("ownerCharacter"),
   };
-}
+});
 
 /** One character's bags, matching id when present. */
 export function getItemsForCharacter(c: Character): Item[] {
@@ -429,7 +380,7 @@ function parseAccountBonuses(value: unknown): { pieces: number; text: string }[]
 }
 
 /** Every collection set on this account, including bonus lines once a snapshot stored them. */
-export function listAccountSets(): AccountSetFacts[] {
+export const listAccountSets = rememberedData("accountSets", function listAccountSets(): AccountSetFacts[] {
   const rows = getDb()
     .prepare(
       `SELECT setId, name, category,
@@ -453,9 +404,9 @@ export function listAccountSets(): AccountSetFacts[] {
       maxEquip: typeof row.maxEquip === "number" && row.maxEquip > 0 ? row.maxEquip : null,
       bonuses: parseAccountBonuses(row.bonuses),
     }));
-}
+});
 
-export function getStickerbook(): StickerbookSetView[] {
+export const getStickerbook = remembered("stickerbook", function getStickerbook(): StickerbookSetView[] {
   const rows = getDb()
     .prepare("SELECT json, total, collected FROM stickerbook ORDER BY category ASC, name ASC")
     .all() as { json: string; total: number; collected: number }[];
@@ -463,7 +414,7 @@ export function getStickerbook(): StickerbookSetView[] {
   const account = getAccount()?.displayName ?? "";
   const seen = stickerbookSeenIds(account, collectedPieceKeys(sets));
   return annotateStickerbookSets(sets, seen);
-}
+});
 
 export function getStickerbookStats(): { total: number; collected: number; sets: number } {
   const row = getDb()
@@ -472,7 +423,7 @@ export function getStickerbookStats(): { total: number; collected: number; sets:
   return row;
 }
 
-export function getItemCount(): number {
+export const getItemCount = rememberedData("itemCount", function getItemCount(): number {
   // Count in SQL — never parse thousands of item JSON blobs just for a number.
   // The WHERE mirrors getItems()'s archived-owner filter exactly:
   //   !ownerCharacter || (!archived(ownerCharacter) && (!ownerCharacterId || !archived(ownerCharacterId)))
@@ -491,7 +442,7 @@ export function getItemCount(): number {
     .prepare(`SELECT COUNT(*) c FROM items WHERE ${where}`)
     .get(...names, ...ids) as { c: number };
   return row.c;
-}
+});
 
 /** Unlocked houses on this account. Empty means none owned, or an older addon. */
 export function getHouses(): House[] {
