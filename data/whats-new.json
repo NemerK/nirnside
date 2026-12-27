@@ -1,9 +1,9 @@
 {
   "items": [
+    { "date": "2026-12-27", "title": "Updating looks like the launcher", "text": "The update screen is now the night sky and orrery, with the ring filling as it downloads." },
     { "date": "2026-12-27", "title": "Finished skill lines get a tick", "text": "A green check on lines with every skill and morph maxed. The gear on Skills can count your plan." },
     { "date": "2026-12-27", "title": "A new logo", "text": "A standing stone with a constellation alight on it." },
     { "date": "2026-12-27", "title": "A new launcher", "text": "The window that opens Nirnside has a night sky of its own now." },
-    { "date": "2026-12-27", "title": "Everything opens faster", "text": "Pages that took half a second now come in a blink." },
-    { "date": "2026-12-27", "title": "Icons for your roles", "text": "Pick one of 41 for each role, from any character's role menu." }
+    { "date": "2026-12-27", "title": "Everything opens faster", "text": "Pages that took half a second now come in a blink." }
   ]
 }

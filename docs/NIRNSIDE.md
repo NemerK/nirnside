@@ -870,6 +870,19 @@ One page, `installer/launcher.html`, served by the launcher itself.
   the launcher really serves it:
   `NIRNSIDE_LAUNCHER_HOLD=60 go -C installer test -run TestTheLauncherServesItsWindow`
   prints its address and keeps serving.
+- **The update screen in the app is the same picture** (owner, 27
+  December 2026: the updating screen should be the new one, like the
+  launcher, so it feels alive). While an update downloads and the app
+  restarts, the app's own window shows `UpdateScreen`
+  (`src/components/update-screen.tsx`, styles in `update.css`): the sky,
+  the orrery whose outer ring fills as far as the launcher says, the
+  land; green and a dive through the orrery when the new version
+  answers, ember when it failed. Its colours are the launcher's in every
+  look; its words take the look's typefaces. **A figure is shown only
+  where the launcher gives one**: with no launcher to ask, a light
+  circles the ring and no percent is drawn. `scripts/update-screen.test.mjs`
+  holds it to the launcher's shapes and colours, so the two are changed
+  together.
 - Any change under `installer/` makes a new `Nirnside.exe`, which every
   install then fetches (§8), so bump `launcherVersion` with it. In a Store
   install the same page shows with no install and no update to offer.
@@ -897,7 +910,7 @@ Write these once; a new look lays them out.
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery, Lorebook and Inkwash, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
-| The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery, Lorebook and Inkwash show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail | `src/components/app-update.tsx`, `src/app/update.css` |
+| The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery, Lorebook and Inkwash show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail. While it installs, every look shows the launcher's picture (`UpdateScreen`; §7, "The launcher's window") | `src/components/app-update.tsx`, `src/components/update-screen.tsx`, `src/app/update.css` |
 | **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
 | What a click shows while its page is on the way: nothing for a page that comes at once, a line across the top after 150 ms, one real reload for a page that never comes (`NavWait`, drawn by `Live` in every frame). There is no placeholder page (§3, "Speed") | `src/components/nav-wait.tsx` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |

@@ -45,6 +45,14 @@ work and delete it here.
   - *Nobody has seen it in the real window yet.* It was checked in a
     sandbox browser at 900, 1280 and 1920 wide, against the launcher's own
     server, never in Edge's app window on Windows.
+  - *The update screen in the app (27 December 2026) has not been seen in
+    a real update.* It was driven in a sandbox browser with stand-ins for
+    the launcher's answers (42%, 88%, an error, no launcher at all, the
+    new version answering) in every look. What a real launcher reports
+    while it updates, and how long the way out feels after a real
+    restart, are for the owner's next update to show. An update started
+    from a version older than this one still shows the old screen: the
+    page that is open is the old version's.
   - *The window's size is whatever Edge last gave it.* Passing a size on
     the command line might also override the size the player set for the
     app's window, so it is left alone until that is tried on Windows.
