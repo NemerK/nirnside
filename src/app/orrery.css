@@ -266,7 +266,9 @@ html.orrery .craft-station-icon {
   filter: none;
 }
 
-/* The one orchestrated moment: the dial draws itself once when the sky opens. */
+/* The one orchestrated moment: the dial draws itself once when the sky opens, in under a second.
+   Coming back to the page, and a dot that arrives later, are drawn at once (html[data-dial-drawn],
+   set by LiveSkyDial): the moment is for opening the window, not a wait on every visit. */
 @keyframes orrery-draw {
   from {
     stroke-dashoffset: var(--len);
@@ -287,13 +289,17 @@ html.orrery .craft-station-icon {
 }
 .orrery-dial-ring {
   stroke-dasharray: var(--len);
-  animation: orrery-draw 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: orrery-draw 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .orrery-dial-body {
   transform-box: fill-box;
   transform-origin: center;
-  animation: orrery-appear 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: var(--delay, 900ms);
+  animation: orrery-appear 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--delay, 300ms);
+}
+html[data-dial-drawn] .orrery-dial-ring,
+html[data-dial-drawn] .orrery-dial-body {
+  animation: none;
 }
 /* The "now" hand breathes, slowly: the one thing on the page that moves. */
 @keyframes orrery-breathe {
