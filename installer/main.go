@@ -26,6 +26,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Started again by itself to give Nirnside's window its place on the
+	// taskbar (taskbar_windows.go): that and nothing else.
+	if len(os.Args) > 1 && os.Args[1] == taskbarHelperArg {
+		runTaskbarHelper(os.Args[2:])
+		return
+	}
+
 	fmt.Println(launcherBanner())
 
 	exe, _ := os.Executable()

@@ -53,6 +53,30 @@ work and delete it here.
     restart, are for the owner's next update to show. An update started
     from a version older than this one still shows the old screen: the
     page that is open is the old version's.
+  - *The taskbar icon (27 December 2026).* The owner saw it blurred; the
+    cause and the cure are in `installer/taskbar_windows.go`. Seen on a
+    GitHub Windows runner (build 26100, Edge, 100% scale) with a
+    throwaway workflow that ran the old and the new launcher and took
+    pictures of the taskbar: Edge's ID for the window was
+    `MSEdge.127.0.0.1_/`; the helper set `NemerK.Nirnside` from its own
+    process, by hand and when the launcher started it; the ID was still
+    there forty seconds later; the helper outlived a launcher stopped
+    under it; two normal Edge windows with Nirnside's page in a tab (ID
+    `MSEdge`, titles ending "Microsoft Edge") were left alone; and the
+    taskbar went from the scaled-up favicon to the icon file's own
+    drawing. Not seen, and for the owner's PC to show: a display scale
+    above 100%; the app's own pages after the launcher's (the same
+    window, so the same ID); a window pinned before this (a pin made
+    from Edge's window stays Edge's: unpin it and pin the new button);
+    whether a pinned *shortcut* gathers the running window under it (the
+    shortcut carries no ID of its own yet). Not done: the Store build,
+    where the relaunch command would have to be the package's identity
+    and not a path. If Edge ever names its app windows another way, the
+    helper finds nothing to name and the icon is blurred again; nothing
+    else breaks. The throwaway workflow is not in the repository: to
+    look again, run both launchers on `windows-latest`, take a
+    screenshot, and push the pictures to a branch (artifacts cannot be
+    fetched from every network).
   - *The window's size is whatever Edge last gave it.* Passing a size on
     the command line might also override the size the player set for the
     app's window, so it is left alone until that is tried on Windows.

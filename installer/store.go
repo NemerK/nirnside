@@ -87,6 +87,8 @@ func (in *installer) launchStore(root string, quiet bool) error {
 // The whole run of a Store install: show the window, start the app, stay.
 func runStore(exeDir string) {
 	storeData = defaultInstallDir()
+	// A packaged app is not started by a path, so the window is left as Edge names it (taskbar_windows.go).
+	taskbarOff = true
 	fmt.Println("From the Microsoft Store. Data:", storeData)
 	holdJobForChildren()
 
