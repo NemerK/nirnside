@@ -35,7 +35,8 @@ import (
  * from an .ico at any size the taskbar wants). So the window is given
  * Nirnside's own identity:
  *
- *   - its taskbar button is Nirnside's icon, from nirnside.ico, sharp;
+ *   - its taskbar button is Nirnside's icon, from the app's own
+ *     nirnside.ico (icon.go), sharp;
  *   - it is named Nirnside there, not Microsoft Edge;
  *   - pinning it pins Nirnside.exe, which starts the app. (Pinned as Edge's
  *     window it was a pin to an address that answers only while Nirnside
@@ -244,12 +245,11 @@ func nirnsideIdentity() taskbarIdentity {
 			exe, root = filepath.Join(installed, "Nirnside.exe"), installed
 		}
 	}
+	// The app's own icon file (icon.go: never an old one left in the install
+	// folder); with no app yet, the icon inside this program.
 	icon := exe + ",0"
-	for _, p := range []string{filepath.Join(root, "nirnside.ico"), filepath.Join(root, "app", "nirnside.ico")} {
-		if _, err := os.Stat(p); err == nil {
-			icon = p + ",0"
-			break
-		}
+	if p := currentIcon(root); p != "" {
+		icon = p + ",0"
 	}
 	return taskbarIdentity{command: `"` + exe + `"`, icon: icon}
 }

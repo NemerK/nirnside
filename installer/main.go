@@ -66,6 +66,10 @@ func main() {
 
 	if existing != "" {
 		syncLauncherIntoInstall(existing)
+		// A shortcut made long ago points at an icon in the install folder: keep that one today's (icon.go).
+		if refreshOldIcon(existing) {
+			fmt.Println("[launcher] the old icon in the install folder is now the app's own.")
+		}
 	}
 
 	holdJobForChildren()
