@@ -118,7 +118,7 @@ export function SkyDial({ sky, bodies, children }: { sky: OrrerySky; bodies: Dia
           const color = eventColor(e, false);
           const title = `${e.characterName ? `${e.characterName}: ` : ""}${e.label}`;
           const dot = (
-            <g key={`${e.kind}-${e.characterId}-${e.at}-${i}`} className="orrery-dial-body" style={{ ["--delay" as string]: `${900 + i * 40}ms` }}>
+            <g key={`${e.kind}-${e.characterId}-${e.at}-${i}`} className="orrery-dial-body" style={{ ["--delay" as string]: `${300 + i * 20}ms` }}>
               <circle cx={x} cy={y} r={9} fill={color} opacity={0.35} filter="url(#orrery-glow)" />
               <circle cx={x} cy={y} r={e.kind === "reset" ? 4 : 5} fill={color} stroke="var(--bg)" strokeWidth={1.5} />
               <title>{title}</title>
@@ -138,7 +138,7 @@ export function SkyDial({ sky, bodies, children }: { sky: OrrerySky; bodies: Dia
           const [x, y] = point(dialTurn(b.lastSeen, sky), R_BODIES);
           return (
             <a key={b.id} href={b.href} aria-label={`${b.name}, ${b.className}`}>
-              <g className="orrery-dial-body" style={{ ["--delay" as string]: `${1100 + i * 30}ms` }}>
+              <g className="orrery-dial-body" style={{ ["--delay" as string]: `${400 + i * 15}ms` }}>
                 <circle cx={x} cy={y} r={4.5} fill={b.color} stroke="var(--bg)" strokeWidth={1.5} />
                 <title>{`${b.name} saved here`}</title>
               </g>

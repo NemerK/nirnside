@@ -662,8 +662,10 @@ its clocks (the Mundus stones and Champion constellations are stars).
   act on), aurora is ready or done, ember is danger, gold is only gold.
   Outfit, a geometric sans, for names, pane titles and figures, Figtree to
   read. (Outfit replaced Bodoni Moda in December 2026, when the owner
-  asked for a better face; Bodoni's hairlines broke up on the dark sky.) The one orchestrated motion is the dial drawing itself on load;
-  reduced motion turns it off.
+  asked for a better face; Bodoni's hairlines broke up on the dark sky.) The one orchestrated motion is the dial drawing itself, once, when
+  the window opens, in under a second; coming back to the page shows it
+  at once (owner, December 2026: everything in an instant; `LiveSkyDial`
+  marks the document). Reduced motion turns it off.
 - Sections live in a floating dock at the foot of the window; a strip of
   readouts (reset, last save, account) runs across the top. Character
   pages show the roster as a constellation of crests (`[` and `]` step
