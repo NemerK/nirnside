@@ -41,7 +41,7 @@ not contact GitHub.
   and the ranks you asked for, and nothing else. The game reads it; it is
   not sent anywhere.
 - Your own save file, back into `SavedVariables`, only when you click "Put
-  the kept save back" in Setup. That is offered when the game has left the
+  the kept save back" in Settings. That is offered when the game has left the
   file unreadable or has lost characters from it. What goes back is a file
   the game itself wrote earlier, unchanged, and the file it replaces is
   kept in `data`.

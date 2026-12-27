@@ -12,13 +12,13 @@ const TITLE: Record<InkwashMode, string> = {
   dark: "Light text on a dark page: gentler in a dark room and for eyes that glare troubles",
 };
 
-function apply(mode: InkwashMode) {
+export function applyInkwashMode(mode: InkwashMode) {
   const dark = mode === "dark" || (mode === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.mode = dark ? "dark" : "light";
 }
 
 /** Keep the choice for the server to draw next time (400 days, the longest a browser allows). */
-function remember(mode: InkwashMode) {
+export function rememberInkwashMode(mode: InkwashMode) {
   document.cookie = `${INKWASH_MODE_COOKIE}=${mode}; path=/; max-age=${400 * 24 * 60 * 60}; samesite=lax`;
 }
 
@@ -33,7 +33,7 @@ export function ModeSwitch({ initial, compact = false }: { initial: InkwashMode;
   useEffect(() => {
     if (mode !== "auto") return;
     const query = window.matchMedia("(prefers-color-scheme: dark)");
-    const follow = () => apply("auto");
+    const follow = () => applyInkwashMode("auto");
     follow();
     query.addEventListener("change", follow);
     return () => query.removeEventListener("change", follow);
@@ -41,8 +41,8 @@ export function ModeSwitch({ initial, compact = false }: { initial: InkwashMode;
 
   const choose = (next: InkwashMode) => {
     setMode(next);
-    apply(next);
-    remember(next);
+    applyInkwashMode(next);
+    rememberInkwashMode(next);
   };
 
   return (

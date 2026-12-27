@@ -24,7 +24,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ATLAS_NAV, atlasItemVisible } from "@/lib/ia";
-import type { ModuleDef } from "@/lib/modules";
 import { ActivityReturn } from "../activity-return";
 import { NirnsideMark } from "../nirnside-mark";
 import { NirnsideSettings } from "../nirnside-settings";
@@ -113,12 +112,10 @@ export interface ShellAccount {
 export function AtlasShell({
   account,
   hiddenModules,
-  modules,
   children,
 }: {
   account: ShellAccount | null;
   hiddenModules?: string[];
-  modules?: ModuleDef[];
   children: React.ReactNode;
 }) {
   useCrosshair();
@@ -157,7 +154,7 @@ export function AtlasShell({
           </a>
           <div className="flex items-center justify-between gap-2">
             <ThemeToggle />
-            <NirnsideSettings modules={modules ?? []} hiddenModules={hiddenModules ?? []} compact />
+            <NirnsideSettings compact />
           </div>
           <p className="text-[11px] leading-relaxed text-fg-subtle">
             Local &amp; private. Grouped by account, character, catalog, and plans.
@@ -181,7 +178,7 @@ export function AtlasShell({
           <div className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center gap-3">
               <ThemeToggle />
-              <NirnsideSettings modules={modules ?? []} hiddenModules={hiddenModules ?? []} />
+              <NirnsideSettings />
             </div>
           </div>
         </div>

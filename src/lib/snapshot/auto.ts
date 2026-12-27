@@ -345,7 +345,7 @@ export function rescanNow(reason = "rescan"): DataSourceStatus | null {
   console.log(
     "[nirnside] No SavedVariables found yet. Looking in:\n  " +
       candidatePaths().slice(0, 8).join("\n  ") +
-      "\nPoint Nirnside at your ESO folder in Setup, or enable the addon and log out once.",
+      "\nPoint Nirnside at your ESO folder in Settings, or enable the addon and log out once.",
   );
   pollForRealFile();
   return getMeta<DataSourceStatus>("dataSource");

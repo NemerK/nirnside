@@ -18,7 +18,7 @@ In the game, once
   Character select → AddOns → enable Nirnside Snapshot.
   Log out (or /reloadui). Zoning / instances do not snapshot.
 
-  If Setup did not find ESO by itself, pick
+  If Nirnside did not find ESO by itself, open Settings and pick
   Documents\Elder Scrolls Online  (often live; some installs use liveeu).
 
 Updates

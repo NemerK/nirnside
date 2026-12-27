@@ -113,7 +113,7 @@ export default function InkwashHome() {
           {a ? "Log a character out in game with the Nirnside Snapshot addon on, and it appears here." : "Nirnside hasn't read your account yet. Setup finds your ESO folder and installs the addons."}
         </p>
         <Link href="/inkwash/setup" className="mt-6 inline-flex min-h-[42px] items-center rounded-[10px] bg-accent px-5 text-[15px] font-[560] text-accent-fg hover:brightness-110">
-          Open Setup
+          Open Settings
         </Link>
       </div>
     );

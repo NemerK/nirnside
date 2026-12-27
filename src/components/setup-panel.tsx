@@ -72,7 +72,12 @@ async function fetchStatus(): Promise<SetupStatus> {
   return res.json();
 }
 
-export function SetupPanel({ initial }: { initial: SetupStatus }) {
+/**
+ * `part` shows one piece of it, for Settings, which files them under their
+ * own headings: "connect" is the four steps, "upload" the save from another
+ * PC. Left out, everything is shown.
+ */
+export function SetupPanel({ initial, part }: { initial: SetupStatus; part?: "connect" | "upload" }) {
   const router = useRouter();
   const [status, setStatus] = useState(initial);
   const [path, setPath] = useState(initial.config.esoDir ?? initial.config.snapshotFile ?? "");
@@ -210,7 +215,7 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
 
   return (
     <div className="space-y-6">
-      {status.onGamingPc === false && (
+      {part !== "upload" && status.onGamingPc === false && (
         <Card className="flex items-start gap-3 border-danger/40 p-4">
           <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
           <div className="text-sm text-fg">
@@ -225,8 +230,9 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
           </div>
         </Card>
       )}
+      {part !== "upload" ? (
       <ol className="space-y-6">
-        <Step n={1} title="Point Nirnside at your ESO data folder" done={addonsOk || snapshotOk}>
+        <Step n={1} id="folder" title="Point Nirnside at your ESO data folder" done={addonsOk || snapshotOk}>
           <p className="mb-3 text-sm text-fg-muted">
             This is <span className="font-medium text-fg">not</span> the game install in Steam or Program Files. ESO
             writes your account files under Documents:
@@ -411,7 +417,7 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
           </div>
         </Step>
 
-        <Step n={2} title="Install the addons (automatic)" done={addonsOk}>
+        <Step n={2} id="addons" title="Install the addons (automatic)" done={addonsOk}>
           {addonsOk ? (
             <p className="text-sm text-fg-muted">
               Nirnside copied <span className="font-medium text-fg">Nirnside Snapshot</span> and{" "}
@@ -485,7 +491,9 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
           )}
         </Step>
       </ol>
+      ) : null}
 
+      {part ? null : (
       <Card className="p-4">
         <div className="mb-1 flex items-center gap-2 text-sm font-medium text-fg">
           <RefreshCw className="h-4 w-4 text-accent" />
@@ -511,8 +519,10 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
           {status.update.skipped && !status.update.store ? " · updates skipped" : ""}
         </p>
       </Card>
+      )}
 
-      <Card className="p-4">
+      {part === "connect" ? null : (
+      <Card className="p-4" id="upload">
         <div className="mb-2 text-sm font-medium text-fg">No ESO on this machine?</div>
         <p className="mb-3 text-sm text-fg-muted">
           Copy <code className="rounded bg-surface-2 px-1">NirnsideSnapshot.lua</code> from the PC you play on (under
@@ -529,23 +539,27 @@ export function SetupPanel({ initial }: { initial: SetupStatus }) {
           />
         </label>
       </Card>
+      )}
     </div>
   );
 }
 
 function Step({
   n,
+  id,
   title,
   done,
   children,
 }: {
   n: number;
+  /** The step's anchor, for a link or a search that opens Settings on it. */
+  id?: string;
   title: string;
   done: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <Card className="p-5">
+    <Card className="scroll-mt-3 p-5" id={id}>
       <div className="mb-3 flex items-center gap-3">
         <span
           className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold ${

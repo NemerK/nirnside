@@ -78,7 +78,7 @@ export const PARTY_NAV: PartyNavGroup[] = [
   },
   {
     label: "System",
-    items: [{ id: "setup", label: "Setup", href: "/party/setup", icon: "settings", match: ["/party/setup"], permanent: true }],
+    items: [{ id: "setup", label: "Settings", href: "/party/setup", icon: "settings", match: ["/party/setup"], permanent: true }],
   },
 ];
 

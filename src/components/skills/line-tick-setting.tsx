@@ -109,7 +109,12 @@ export function LineTickSetting({ planTicks }: { planTicks: boolean }) {
               })}
             </div>
             {failed ? <p className="mt-3 text-xs text-danger">That was not saved. Try again.</p> : null}
-            <p className="mt-3 text-xs text-fg-subtle">For every character, on this computer. Also under Setup, in Preferences.</p>
+            <p className="mt-3 text-xs text-fg-subtle">
+              For every character, on this computer.{" "}
+              <a href="/setup?s=skills#planTicks" className="underline underline-offset-2 hover:text-fg">
+                All settings
+              </a>
+            </p>
           </div>
         </Modal>
       ) : null}

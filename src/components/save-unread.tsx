@@ -35,7 +35,7 @@ export function SaveUnread({ kind, at }: { kind: "cut" | "unread" | "fewer"; at:
             ? "The game started the addon from nothing. Nirnside kept the save from before."
             : `${kind === "cut" ? "The game did not finish writing it. " : ""}Nirnside still shows the save before it.`}
         </p>
-        <a href="/setup" className="mt-1 inline-block font-medium text-fg underline underline-offset-2">
+        <a href="/setup?s=data" className="mt-1 inline-block font-medium text-fg underline underline-offset-2">
           What to do
         </a>
       </div>

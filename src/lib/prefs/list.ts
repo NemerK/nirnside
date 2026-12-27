@@ -4,10 +4,14 @@
  *
  * A choice is on or off, and what it is when nobody has chosen is here
  * too. Adding one: a line in `PREFERENCES`, then read it where it applies.
+ * `category` is where Settings lists it (`settings/catalog.ts`): a choice
+ * with a category shows there as a switch with no more work, and gets an
+ * example beside it when one is drawn for it (`components/settings/`).
  */
 export const PREFERENCES = [
   {
     id: "keepSkill",
+    category: "skills",
     label: "Keep the picked skill when switching characters",
     description:
       "On a character's Skills page, the skill you clicked stays picked as you go through the roster, so you can see who has what. The skill line is kept either way.",
@@ -15,10 +19,19 @@ export const PREFERENCES = [
   },
   {
     id: "planTicks",
+    category: "skills",
     label: "Count my plan when ticking skill lines",
     description:
       "Off: a line is ticked when all of its active skills and their morphs are maxed. On: a planned line is ticked at its planned rank (the extra rank if you set one, otherwise the mandatory one), and a line with no plan at its last rank with every skill maxed.",
     fallback: false,
+  },
+  {
+    id: "sounds",
+    category: "look",
+    label: "Sounds in Settings",
+    description:
+      "A soft tick as you move through Settings and flip a switch. Nothing plays anywhere else in Nirnside, and nothing is downloaded: the sounds are made on this computer.",
+    fallback: true,
   },
 ] as const;
 
