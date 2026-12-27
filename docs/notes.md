@@ -64,7 +64,14 @@ work and delete it here.
     under it; two normal Edge windows with Nirnside's page in a tab (ID
     `MSEdge`, titles ending "Microsoft Edge") were left alone; and the
     taskbar went from the scaled-up favicon to the icon file's own
-    drawing. Not seen, and for the owner's PC to show: a display scale
+    drawing. On the owner's PC the same day it drew, sharply, a mark two
+    logos old: his install folder held a `nirnside.ico` from an early
+    install and that file was looked at first (fixed: `installer/icon.go`;
+    seen on the runner with an old icon planted beside the app's, and
+    with no icon file at all, where the one inside the exe is drawn).
+    Windows may go on showing the old picture for a shortcut or a pin
+    made before, until its icon cache is renewed.
+    Not seen, and for the owner's PC to show: a display scale
     above 100%; the app's own pages after the launcher's (the same
     window, so the same ID); a window pinned before this (a pin made
     from Edge's window stays Edge's: unpin it and pin the new button);

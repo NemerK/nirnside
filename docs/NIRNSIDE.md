@@ -893,7 +893,16 @@ One page, `installer/launcher.html`, served by the launcher itself.
   of its own: an Application User Model ID (`NemerK.Nirnside`) and the
   relaunch command, name and icon beside it. The taskbar then draws
   `nirnside.ico` at its own size, names the button Nirnside, and pinning
-  it pins `Nirnside.exe`. Its rules:
+  it pins `Nirnside.exe`. **The icon file is the app's own**
+  (`app\nirnside.ico`, replaced with every update; `currentIcon` in
+  `installer/icon.go`), for the taskbar and for the shortcut alike. An
+  install that began long ago can still hold a `nirnside.ico` in the
+  install folder itself, as old as that install: looked at first, it put
+  a mark two logos old on the owner's taskbar the day this shipped. It
+  is never preferred, and the launcher brings it up to the app's own at
+  each start (`refreshOldIcon`), because a shortcut made back then still
+  points at it. With no app installed yet, the icon inside
+  `Nirnside.exe` is used. Its rules:
   - **only Nirnside's window** (`judgeWindow` in `installer/taskbar.go`,
     tested): Edge's, titled "Nirnside…", and carrying the ID Edge gives
     an app window on `127.0.0.1`. A normal Edge window with Nirnside in a

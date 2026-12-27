@@ -138,13 +138,7 @@ func createShortcuts(dest string) error {
 	// The exe carries its own icon, but the shortcut can also fall back to
 	// targeting start-nirnside.cmd — pin the .ico so the tile never shows the
 	// generic cmd icon.
-	ico := ""
-	for _, p := range []string{filepath.Join(dest, "nirnside.ico"), filepath.Join(dest, "app", "nirnside.ico")} {
-		if _, err := os.Stat(p); err == nil {
-			ico = p
-			break
-		}
-	}
+	ico := currentIcon(dest)
 	iconLine := ""
 	if ico != "" {
 		iconLine = "  $s.IconLocation = '" + psQuote(ico) + ",0'\n"
