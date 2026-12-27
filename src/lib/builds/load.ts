@@ -1,4 +1,5 @@
 import "server-only";
+import { remember } from "../db";
 import { getSets } from "../db/catalog-queries";
 import { listGearBuilds } from "../db/gear-builds";
 import { gameRules } from "../db/game-knowledge";
@@ -35,9 +36,21 @@ function armorWeightOf(kind: SlotKind | null, weight: string | null, type: strin
 }
 
 export function loadBuildPage(): BuildPageData {
+  return remember("builds:page", () => readLoadBuildPage());
+}
+
+function readLoadBuildPage(): BuildPageData {
   const sticker = getStickerbook();
   const catalog = getSets();
   const sets: BuildSetOption[] = [];
+  // A name's keys are worked out once. (Every set was compared with every catalog
+  // entry by working both names' keys out again: 387,000 times on a full account.)
+  const keysByName = new Map<string, string[]>();
+  const keysOf = (name: string): string[] => {
+    let keys = keysByName.get(name);
+    if (!keys) keysByName.set(name, (keys = setMatchKeys(name)));
+    return keys;
+  };
 
   for (const row of sticker) {
     const mythic = isMythicSet(row);
@@ -73,14 +86,14 @@ export function loadBuildPage(): BuildPageData {
     const match = catalog.find(
       (entry) =>
         ((entry.entry.setId ?? 0) > 0 && entry.entry.setId === row.setId) ||
-        setsShareKey(setMatchKeys(entry.entry.name), setMatchKeys(row.name)),
+        setsShareKey(keysOf(entry.entry.name), keysOf(row.name)),
     );
     const crafted = isCraftedCategory(row.category) || (match ? isCraftedCategory(match.entry.category) : false);
     sets.push({
       setId: row.setId,
       name: row.name,
       category: row.subcategory ? `${row.category} · ${row.subcategory}` : row.category,
-      keys: setMatchKeys(row.name),
+      keys: keysOf(row.name),
       kinds: mythic ? kinds.slice(0, 1) : kinds,
       collectedKinds: mythic ? collectedKinds.slice(0, 1) : collectedKinds,
       icons,
@@ -104,7 +117,7 @@ export function loadBuildPage(): BuildPageData {
   }
 
   for (const entry of catalog) {
-    const keys = setMatchKeys(entry.entry.name);
+    const keys = keysOf(entry.entry.name);
     if (sets.some((set) => ((entry.entry.setId ?? 0) > 0 && set.setId === entry.entry.setId) || setsShareKey(set.keys, keys))) {
       continue;
     }
@@ -145,13 +158,36 @@ export function loadBuildPage(): BuildPageData {
   const book = sticker.flatMap((row) =>
     row.pieces.map((piece) => ({
       setId: row.setId,
-      keys: setMatchKeys(row.name),
+      keys: keysOf(row.name),
       name: piece.name,
       slot: piece.slot,
       type: piece.type,
       itemId: piece.itemId ?? null,
     })),
   );
+  // The book's pieces by set id and by key, so an item finds its set's pieces
+  // without walking the whole book (thousands of items, each against every piece).
+  const bookBySet = new Map<number, number[]>();
+  const bookByKey = new Map<string, number[]>();
+  book.forEach((piece, at) => {
+    if (piece.setId > 0) {
+      const list = bookBySet.get(piece.setId);
+      if (list) list.push(at);
+      else bookBySet.set(piece.setId, [at]);
+    }
+    for (const key of piece.keys) {
+      const list = bookByKey.get(key);
+      if (list) list.push(at);
+      else bookByKey.set(key, [at]);
+    }
+  });
+  /** The same pieces, in the book's order, that walking the book for a set id or a shared key gave. */
+  const piecesFor = (setId: number | null | undefined, keys: string[]) => {
+    const at = new Set<number>();
+    if (setId != null && setId > 0) for (const i of bookBySet.get(setId) ?? []) at.add(i);
+    for (const key of keys) for (const i of bookByKey.get(key) ?? []) at.add(i);
+    return [...at].sort((a, b) => a - b).map((i) => book[i]);
+  };
 
   const owned: OwnedGear[] = [];
   const bagOnly = new Map<
@@ -169,10 +205,8 @@ export function loadBuildPage(): BuildPageData {
   >();
   for (const item of getItems()) {
     if (!item.setName) continue;
-    const keys = setMatchKeys(item.setName);
-    const pieces = book.filter(
-      (piece) => (item.setId != null && item.setId > 0 && piece.setId === item.setId) || setsShareKey(piece.keys, keys),
-    );
+    const keys = keysOf(item.setName);
+    const pieces = piecesFor(item.setId, keys);
     const resolved = resolveOwnedPiece({ name: item.name, itemId: item.itemId, equipSlot: item.equipSlot }, pieces);
     if (!resolved) continue;
     const kind = resolved.kind;

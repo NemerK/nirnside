@@ -61,7 +61,15 @@ computer's internet address when it does, as any website would:
 | The first time an icon is shown | `esoicons.uesp.net`, then `assets.rpglogs.com` and `eso-hub.com` | That icon's picture, by the game's own file name. It is then kept in `data` and not asked for again |
 
 An icon request names a game icon (for example `ability_2handed_006`), not
-you or your account.
+you or your account. An icon none of these hosts has is not asked for
+again for fifteen minutes.
+
+The update check asks GitHub about once a minute while a Nirnside window
+is open, and no longer again on every click.
+
+Nirnside also asks itself: a little after it starts, it opens its own
+first pages from its own address on your computer (`127.0.0.1`), so they
+are ready before you click. That request never leaves your computer.
 
 Calendar notifications go nowhere. When you tick "Notify me" on a run,
 Nirnside asks your browser for permission, and the notification is then

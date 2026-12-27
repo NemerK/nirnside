@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getDb } from "./index";
+import { getDb, settingsWrite } from "./index";
 import { bumpLive } from "./live";
 import { normalizeRaid, type Raid, type RaidPlan } from "../game/raids";
 
@@ -39,6 +39,10 @@ function planOrThrow(input: unknown): RaidPlan {
 }
 
 export function createRaid(input: unknown): Raid {
+  return settingsWrite(() => writeCreateRaid(input));
+}
+
+function writeCreateRaid(input: unknown) : Raid {
   const plan = planOrThrow(input);
   const raid: Raid = { id: randomUUID(), createdAt: Math.floor(Date.now() / 1000), ...plan };
   getDb().prepare(`INSERT INTO raids (id, json, createdAt) VALUES (?, ?, ?)`).run(raid.id, JSON.stringify(plan), raid.createdAt);
@@ -47,6 +51,10 @@ export function createRaid(input: unknown): Raid {
 }
 
 export function updateRaid(id: string, input: unknown): Raid {
+  return settingsWrite(() => writeUpdateRaid(id, input));
+}
+
+function writeUpdateRaid(id: string, input: unknown) : Raid {
   const plan = planOrThrow(input);
   const done = getDb().prepare(`UPDATE raids SET json = ? WHERE id = ?`).run(JSON.stringify(plan), id);
   if (done.changes === 0) throw new Error("That raid is no longer on the calendar.");
@@ -56,6 +64,10 @@ export function updateRaid(id: string, input: unknown): Raid {
 }
 
 export function deleteRaid(id: string): void {
+  return settingsWrite(() => writeDeleteRaid(id));
+}
+
+function writeDeleteRaid(id: string) : void {
   getDb().prepare(`DELETE FROM raids WHERE id = ?`).run(id);
   bumpLive("raids");
 }

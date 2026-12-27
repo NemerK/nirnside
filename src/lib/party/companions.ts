@@ -3,7 +3,7 @@
  * the catalog's facts, the account's save and each character's own rows,
  * handed to the pure models (`game/companions.ts`, `game/houses.ts`).
  */
-import { getDb } from "../db";
+import { getDb, remember } from "../db";
 import { getCompanions, getHouses } from "../db/catalog-queries";
 import { gameRules } from "../db/game-knowledge";
 import { getAccount } from "../db/queries";
@@ -54,6 +54,10 @@ export interface CompanionPageData {
 }
 
 export function companionPageData(): CompanionPageData {
+  return remember("party:companions", () => readCompanionPageData());
+}
+
+function readCompanionPageData(): CompanionPageData {
   const account = safe(() => getAccount(), null);
   const rules = safe(() => gameRules(), null);
   const catalog = safe(() => getCompanions().map((r) => r.entry), []);
@@ -73,6 +77,10 @@ export function companionPageData(): CompanionPageData {
 }
 
 export function houseList(): HouseReading[] {
+  return remember("party:houses", () => readHouseList());
+}
+
+function readHouseList(): HouseReading[] {
   const catalog = safe(() => getHouses().map((r) => r.entry), []);
   const owned = safe(() => getAccount()?.houses ?? [], []);
   return readHouses(catalog, owned);

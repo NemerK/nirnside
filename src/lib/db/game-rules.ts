@@ -8,7 +8,7 @@ import { readRules, resetHourFromGame, type GameRules } from "../game/rules";
 import { reportedLastRank, skillLineCap } from "../game/skill-caps";
 import { ESO_DAILY_RESET_HOUR_UTC, type EsoRegion, type ResetClock } from "../game/daily-reset";
 import type { SavedRules } from "../snapshot/schema";
-import { getDb, getMeta } from "./index";
+import { getDb, getMeta, rememberData } from "./index";
 
 function savedAccount(): { region?: string | null; rules?: SavedRules | null } | null {
   try {
@@ -67,11 +67,11 @@ export function learnedLineCaps(): Map<string, number> {
   return out;
 }
 
-let capsCache: { at: number; caps: Map<string, number> } | null = null;
-
-/** A skill line's last rank: the game's when it has reported it, else the reference (`skillLineCap`). */
+/**
+ * A skill line's last rank: the game's when it has reported it, else the reference (`skillLineCap`).
+ * The caps are read once per state of the database (they used to be read again
+ * every five seconds, which parsed every character's whole save each time).
+ */
 export function lineCap(name: string): number | null {
-  const now = Date.now();
-  if (!capsCache || now - capsCache.at > 5_000) capsCache = { at: now, caps: learnedLineCaps() };
-  return skillLineCap(name, capsCache.caps);
+  return skillLineCap(name, rememberData("rules:learnedLineCaps", learnedLineCaps));
 }

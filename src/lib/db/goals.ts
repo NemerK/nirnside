@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getDb } from "./index";
+import { getDb, remember, settingsWrite } from "./index";
 import { getRole } from "./roles";
 import { planChanged } from "./plan-changed";
 import { CLASSES } from "../game/classes";
@@ -65,7 +65,12 @@ function rowToGoal(r: {
   };
 }
 
+/** Every target, oldest first. Remembered until the next write: read it, never write into it. */
 export function listGoals(): Goal[] {
+  return remember("goals", readGoals);
+}
+
+function readGoals(): Goal[] {
   const rows = db()
     .prepare(
       `SELECT id, domain, tier, scope, characterId, scopeKey, target, targetRank, extraRank, note, createdAt
@@ -187,6 +192,22 @@ export function createGoal(input: {
   extraRank?: number;
   note?: string;
 }): Goal {
+  return settingsWrite(() => writeCreateGoal(input));
+}
+
+function writeCreateGoal(input: {
+  domain?: string;
+  tier?: string;
+  scope: string;
+  characterId?: string | null;
+  scopeKey?: string | null;
+  target?: string;
+  /** Legacy field name for skill-line targets (old editor + tests). */
+  lineName?: string;
+  targetRank?: number;
+  extraRank?: number;
+  note?: string;
+}): Goal {
   const domain = ((input.domain ?? (input.lineName ? "skillline" : "skillline")) as GoalDomain) ?? "skillline";
   if (!DOMAINS.includes(domain)) throw new Error("A target is a skill line, an ability, or a script.");
   const tier = assertTier(input.tier ?? "essential");
@@ -256,6 +277,13 @@ export function updateGoal(
   id: string,
   patch: { targetRank?: number; extraRank?: number; note?: string; tier?: string },
 ): Goal {
+  return settingsWrite(() => writeUpdateGoal(id, patch));
+}
+
+function writeUpdateGoal(
+  id: string,
+  patch: { targetRank?: number; extraRank?: number; note?: string; tier?: string },
+) : Goal {
   const existing = getGoal(id);
   if (!existing) throw new Error("That target is gone.");
   let { targetRank, extraRank } = existing;
@@ -290,6 +318,10 @@ export function updateGoal(
 }
 
 export function deleteGoal(id: string): void {
+  return settingsWrite(() => writeDeleteGoal(id));
+}
+
+function writeDeleteGoal(id: string) : void {
   db().prepare("DELETE FROM goals WHERE id = ?").run(id);
   planChanged("target");
 }

@@ -3,7 +3,7 @@
 import { useCrosshair } from "@/components/crosshair";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Backpack,
   BookOpen,
@@ -26,7 +26,6 @@ import {
 import { ATLAS_NAV, atlasItemVisible } from "@/lib/ia";
 import type { ModuleDef } from "@/lib/modules";
 import { ActivityReturn } from "../activity-return";
-import { clearLoadingRetry } from "../loading-recovery";
 import { NirnsideMark } from "../nirnside-mark";
 import { NirnsideSettings } from "../nirnside-settings";
 import { ThemeToggle } from "../theme-toggle";
@@ -124,11 +123,6 @@ export function AtlasShell({
 }) {
   useCrosshair();
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  useEffect(() => {
-    clearLoadingRetry();
-  }, [pathname]);
-
   return (
     <div className="atlas-shell app-bg flex h-full flex-col overflow-hidden md:flex-row">
       <aside className="atlas-rail hidden h-full w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-bg-elev/80 p-4 md:flex">

@@ -2,12 +2,14 @@ import { keptNow, latestRead } from "@/lib/db/health";
 import { liveState } from "@/lib/party/live";
 import { remindedRaids } from "@/lib/party/raids";
 import { LiveRefresh } from "./live-refresh";
+import { NavWait } from "./nav-wait";
 import { RaidNotifier } from "./raids/notifier";
 import { SaveUnread } from "./save-unread";
 
 /**
  * In every look's frame: what keeps an open window current
- * (live-refresh.tsx), and what shows a calendar notification when a run
+ * (live-refresh.tsx), what a click shows while its page is on the way
+ * (nav-wait.tsx), and what shows a calendar notification when a run
  * that asked for one is near (raids/notifier.tsx), and what says that the
  * save file on disk could not be read (save-unread.tsx).
  */
@@ -17,6 +19,7 @@ export function Live() {
   return (
     <>
       <LiveRefresh rev={state.rev} next={state.next} />
+      <NavWait />
       <RaidNotifier raids={remindedRaids()} />
       {read ? <SaveUnread kind={read.kind} at={read.at} /> : null}
     </>

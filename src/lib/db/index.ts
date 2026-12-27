@@ -12,10 +12,45 @@ import { skillLineCap } from "../game/skill-caps";
  */
 const DB_PATH = dbFile();
 
-let _db: Database.Database | null = null;
+/**
+ * One connection and one memory for the whole process (owner, December
+ * 2026: "I want everything to work in an instant").
+ *
+ * The server's code is built into several bundles (pages, route handlers,
+ * the importer), and each has its own copy of this module. Kept on
+ * `globalThis`, the connection and what is remembered from it are the same
+ * for all of them, so a write through any of them is seen by all.
+ */
+interface Shared {
+  path: string;
+  db: Database.Database | null;
+  /** Reads `PRAGMA data_version`: changes when another connection (a script, a second process) commits. */
+  version: Database.Statement | null;
+  /** Reads `total_changes()`: rows this connection has inserted, updated or deleted since it opened. */
+  changes: Database.Statement | null;
+  /** The database as it was when what is kept was last checked against it. */
+  token: string;
+  /** Answers read from what an import or a scan writes (`rememberData`). */
+  keptData: Map<string, unknown>;
+  /** Every other answer (`remember`). */
+  keptAny: Map<string, unknown>;
+  /** Inside `settingsWrite`: what is written now is the player's settings, not the account's data. */
+  settingsDepth: number;
+}
+const SHARED_KEY = "__nirnsideDb";
+const shared: Shared = ((globalThis as unknown as Record<string, Shared | undefined>)[SHARED_KEY] ??= {
+  path: DB_PATH,
+  db: null,
+  version: null,
+  changes: null,
+  token: "",
+  keptData: new Map(),
+  keptAny: new Map(),
+  settingsDepth: 0,
+});
 
 export function getDb(): Database.Database {
-  if (_db) return _db;
+  if (shared.db && shared.path === DB_PATH) return shared.db;
   mkdirSync(dirname(DB_PATH), { recursive: true });
   const db = new Database(DB_PATH);
   db.pragma("journal_mode = WAL");
@@ -24,8 +59,180 @@ export function getDb(): Database.Database {
   // recovers via a real reload). Default busy_timeout is 0.
   db.pragma("busy_timeout = 4000");
   migrate(db);
-  _db = db;
+  shared.path = DB_PATH;
+  shared.db = db;
+  shared.version = db.prepare("PRAGMA data_version").pluck();
+  shared.changes = db.prepare("SELECT total_changes()").pluck();
+  shared.token = "";
+  shared.keptData.clear();
+  shared.keptAny.clear();
   return db;
+}
+
+/**
+ * What the database holds right now, as a token: it is another one after
+ * any write, by this process or by any other. Two cheap reads SQLite keeps
+ * for exactly this; nothing has to remember to say "I changed something".
+ */
+export function dbToken(): string {
+  getDb();
+  return `${shared.version!.get()}:${shared.changes!.get()}`;
+}
+
+/** Throw away what a write has made stale. A write nobody declared could be anything: everything goes. */
+function sync(): string {
+  const now = dbToken();
+  if (now !== shared.token) {
+    shared.keptAny.clear();
+    if (shared.settingsDepth === 0) shared.keptData.clear();
+    shared.token = now;
+  }
+  return now;
+}
+
+/** At most this many answers of a kind are kept between two writes (a search box can ask for many). */
+const KEPT_MAX = 600;
+
+/**
+ * Under NIRNSIDE_GUARD=1 a remembered answer cannot be changed, and an
+ * attempt is written to the log with where it came from, even where the
+ * page catches the error. The checks run every page with it on, to find
+ * code that writes into something it was only meant to read. Never on in a
+ * release: it is slow.
+ */
+const GUARD = process.env.NIRNSIDE_GUARD === "1";
+const guarded = new WeakMap<object, object>();
+/** The guards themselves: one that is handed in again (a kept list of kept rows) is not wrapped twice. */
+const guards = new WeakSet<object>();
+function report(key: string, what: string): never {
+  const error = new Error(`[nirnside] a remembered answer was written into: ${key} (${what})`);
+  console.error(error.stack);
+  throw error;
+}
+function guard<T>(value: T, key: string): T {
+  if (value === null || typeof value !== "object" || guards.has(value as object)) return value;
+  const known = guarded.get(value as object);
+  if (known) return known as T;
+  const collection = value instanceof Map || value instanceof Set;
+  const proxy = new Proxy(value as object, {
+    get(target, prop, receiver) {
+      if (collection) {
+        if (prop === "set" || prop === "add" || prop === "delete" || prop === "clear") return () => report(key, `.${String(prop)}()`);
+        const member = Reflect.get(target, prop, target) as unknown;
+        return typeof member === "function" ? (member as (...args: unknown[]) => unknown).bind(target) : member;
+      }
+      return guard(Reflect.get(target, prop, receiver), key);
+    },
+    set: (_t, prop) => report(key, `set ${String(prop)}`),
+    deleteProperty: (_t, prop) => report(key, `delete ${String(prop)}`),
+    defineProperty: (_t, prop) => report(key, `define ${String(prop)}`),
+  });
+  guarded.set(value as object, proxy);
+  guards.add(proxy);
+  return proxy as T;
+}
+
+function keep<T>(kept: Map<string, unknown>, key: string, read: () => T): T {
+  const before = sync();
+  // Inside a transaction what is read may yet be rolled back: answer, but keep nothing.
+  if (shared.db!.inTransaction) return read();
+  if (kept.has(key)) return kept.get(key) as T;
+  const value = read();
+  // A read that wrote (a table made on first use) is not kept: what it returned may be from before the write.
+  if (sync() !== before) return value;
+  if (kept.size >= KEPT_MAX) {
+    const oldest = kept.keys().next();
+    if (!oldest.done) kept.delete(oldest.value);
+  }
+  const stored = GUARD ? guard(value, key) : value;
+  kept.set(key, stored);
+  return stored;
+}
+
+/**
+ * Read once, answer from memory until the database changes.
+ *
+ * Most of a page's time went on reading the same rows and parsing the same
+ * JSON again for every page: the roster, the account (1.8 MB of it), each
+ * character's save. None of it changes between two writes, and writes are
+ * rare (an import, a target set). So an answer is kept under its key, and
+ * thrown away with every other answer the moment the database's token moves.
+ *
+ * What comes back is shared by every page that asks: **never change it**.
+ * Build a new array or object from it instead. Only for what depends on the
+ * database alone: nothing that reads the clock, a file or the request.
+ */
+export function remember<T>(key: string, read: () => T): T {
+  return keep(shared.keptAny, key, read);
+}
+
+/**
+ * `remember`, for an answer read **only from what an import or a catalog
+ * scan writes**: the tables `characters`, `items`, `stickerbook`,
+ * `achievements`, the completed tables, `catalog`, `game_items`,
+ * `rank_gains`, `curse_records`, and the one value `meta['account']`.
+ *
+ * Such an answer outlives a change to the player's own settings
+ * (`settingsWrite`): setting a target does not make every character's save
+ * be read and parsed again. Use it only for a reader that touches nothing
+ * else: no target, role, order, preference or other `meta` value. In doubt,
+ * use `remember`: that is never wrong, only sooner forgotten.
+ */
+export function rememberData<T>(key: string, read: () => T): T {
+  return keep(shared.keptData, key, read);
+}
+
+/**
+ * Runs a write to **the player's own settings and nothing else**: the tables
+ * `goals`, `roles`, `character_roles`, `raids`, `gear_builds`,
+ * `gallery_photos`, `profile_media`, and any `meta` value but
+ * `meta['account']`. What is remembered of the account's data stays.
+ *
+ * A write not run through here is taken for anything at all and forgets
+ * everything, so leaving a writer out costs speed and never truth. Never run
+ * a write to one of the data tables through here.
+ */
+export function settingsWrite<T>(write: () => T): T {
+  sync();
+  const versionBefore = shared.version!.get();
+  shared.settingsDepth += 1;
+  try {
+    return write();
+  } finally {
+    shared.settingsDepth -= 1;
+    const now = dbToken();
+    if (now !== shared.token) {
+      shared.keptAny.clear();
+      shared.token = now;
+    }
+    // Another connection committed meanwhile: there is no telling what, so the data goes too.
+    if (shared.version!.get() !== versionBefore) shared.keptData.clear();
+  }
+}
+
+type Plain = string | number | boolean | null | undefined | Record<string, unknown>;
+const keyOf = (name: string, args: unknown[]) => (args.length === 0 ? name : `${name}(${JSON.stringify(args)})`);
+
+/** A reader whose answers are remembered, one per set of arguments (plain values only). */
+export function remembered<A extends Plain[], T>(name: string, read: (...args: A) => T): (...args: A) => T {
+  return (...args: A) => remember(keyOf(name, args), () => read(...args));
+}
+
+/** `remembered`, for a reader of the account's data only (see `rememberData`). */
+export function rememberedData<A extends Plain[], T>(name: string, read: (...args: A) => T): (...args: A) => T {
+  return (...args: A) => rememberData(keyOf(name, args), () => read(...args));
+}
+
+/** A data answer if it is in memory now, without reading it when it is not. */
+export function recalledData<T>(key: string): T | undefined {
+  sync();
+  if (shared.db!.inTransaction) return undefined;
+  return shared.keptData.get(key) as T | undefined;
+}
+
+/** How many answers are remembered now (for the checks). */
+export function rememberedCount(): { data: number; any: number } {
+  return { data: shared.keptData.size, any: shared.keptAny.size };
 }
 
 function migrate(db: Database.Database) {
@@ -423,17 +630,29 @@ function clampGoalRanks(db: Database.Database) {
   }
 }
 
+/** `meta['account']` is the account as the last save gave it: data. Every other value is the player's or Nirnside's own. */
+const ACCOUNT_KEY = "account";
+
+/** A value kept under a key. Remembered (the account's is 1.8 MB to parse): treat it as read-only. */
 export function getMeta<T = unknown>(key: string): T | null {
-  const row = getDb().prepare("SELECT value FROM meta WHERE key = ?").get(key) as
-    | { value: string }
-    | undefined;
-  return row ? (JSON.parse(row.value) as T) : null;
+  const read = () => {
+    const row = getDb().prepare("SELECT value FROM meta WHERE key = ?").get(key) as { value: string } | undefined;
+    return row ? (JSON.parse(row.value) as T) : null;
+  };
+  return key === ACCOUNT_KEY ? rememberData(`meta:${key}`, read) : remember(`meta:${key}`, read);
 }
 
+/** Keeps a value under a key. Writing what is already there writes nothing, so nothing remembered is thrown away for it. */
 export function setMeta(key: string, value: unknown): void {
-  getDb()
-    .prepare("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-    .run(key, JSON.stringify(value));
+  const db = getDb();
+  const text = JSON.stringify(value);
+  const now = db.prepare("SELECT value FROM meta WHERE key = ?").get(key) as { value: string } | undefined;
+  if (now && now.value === text) return;
+  const write = () => {
+    db.prepare("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, text);
+  };
+  if (key === ACCOUNT_KEY) write();
+  else settingsWrite(write);
 }
 
 export const DB_FILE = DB_PATH;

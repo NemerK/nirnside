@@ -3,6 +3,7 @@
  * outfit styles filed as the game's window files them (`readOutfitBook`),
  * and which item styles some character can craft (their motif is known).
  */
+import { remember } from "../db";
 import { getCharactersFull, getOutfitStyles } from "../db/queries";
 import { readOutfitBook, type OutfitBook } from "../game/outfits";
 import { knownMotifKeys, motifKey } from "../knowledge/present";
@@ -23,6 +24,10 @@ export interface OutfitBookData {
 }
 
 export function outfitBookData(): OutfitBookData {
+  return remember("party:outfitBook", () => readOutfitBookData());
+}
+
+function readOutfitBookData(): OutfitBookData {
   const book = readOutfitBook(safe(() => getOutfitStyles(), []));
   const motifs = new Set<string>();
   for (const c of liveCharacters(safe(() => getCharactersFull(), []))) for (const key of knownMotifKeys(c.motifs)) motifs.add(key);

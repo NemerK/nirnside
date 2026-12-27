@@ -11,6 +11,9 @@ import { getMeta, setMeta } from "./index";
  */
 const KEY = "live";
 
+/** Set on `globalThis`, like the connection: the server's bundles each have their own copy of this module. */
+export const LIVE_HOOK = "__nirnsideOnLive";
+
 export function liveRev(): number {
   try {
     return getMeta<{ rev?: number }>(KEY)?.rev ?? 0;
@@ -26,4 +29,11 @@ export function bumpLive(reason: string): void {
   } catch {
     /* a window that misses one redraw catches the next */
   }
+  // Whoever wants to know that the data moved (lib/warm.ts reads it again before the next page asks).
+  try {
+    (globalThis as unknown as { [LIVE_HOOK]?: () => void })[LIVE_HOOK]?.();
+  } catch {
+    /* never in the way of the change itself */
+  }
 }
+

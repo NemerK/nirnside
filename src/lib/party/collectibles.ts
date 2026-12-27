@@ -3,6 +3,7 @@
  * catalog's tree and the account's unlocked ids, handed to the pure model
  * (`game/collectibles.ts`).
  */
+import { remember } from "../db";
 import { getCollectibles } from "../db/catalog-queries";
 import { getAccount } from "../db/queries";
 import { readCollection, type Collection } from "../game/collectibles";
@@ -23,6 +24,10 @@ export interface CollectiblesPageData {
 }
 
 export function collectiblesPageData(options: { everything?: boolean } = {}): CollectiblesPageData {
+  return remember(`party:collectibles:${options.everything ? "all" : "own"}`, () => readCollectiblesPageData(options));
+}
+
+function readCollectiblesPageData(options: { everything?: boolean }): CollectiblesPageData {
   const account = safe(() => getAccount(), null);
   const catalog = safe(() => getCollectibles().map((r) => r.entry), []);
   return {

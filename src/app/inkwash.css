@@ -430,13 +430,6 @@ html.inkwash .research-timer {
   animation: inkwash-enter 160ms ease-out both;
 }
 
-/* Loading placeholders: still, not shimmering. */
-.inkwash-placeholder,
-html.inkwash .party-shimmer {
-  background: var(--surface-2);
-  animation: none;
-}
-
 html.inkwash ::-webkit-scrollbar {
   width: 11px;
   height: 11px;

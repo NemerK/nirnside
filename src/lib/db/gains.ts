@@ -1,4 +1,4 @@
-import { getDb } from "./index";
+import { getDb, rememberData } from "./index";
 import type { LineRanks, RankGain } from "../progress/gains";
 
 /** How many level-ups are kept. Older ones fall off the end. */
@@ -34,6 +34,10 @@ export function recordRankGains(gains: RankGain[]): void {
 
 /** The latest level-ups, newest first. */
 export function recentRankGains(limit = 40): RankGain[] {
+  return rememberData(`gains:recent:${limit ?? ""}`, () => readRecentRankGains(limit));
+}
+
+function readRecentRankGains(limit = 40): RankGain[] {
   try {
     return getDb()
       .prepare("SELECT characterId, line, fromRank, toRank, at FROM rank_gains ORDER BY at DESC, id DESC LIMIT ?")

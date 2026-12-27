@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getDb } from "./index";
+import { getDb, settingsWrite } from "./index";
 import { emptyBuild, type SavedBuild } from "../builds/saved";
 import { isTwoHandedWeapon, parseFrontWeapon } from "../builds/slots";
 import { ARMOR_TRAITS, defaultTraitPlan, isArmorWeight, JEWELRY_TRAITS, mixFor, normalizeSlotTraits, WEAPON_TRAITS } from "../builds/traits";
@@ -79,6 +79,10 @@ export function listGearBuilds(): SavedBuild[] {
 }
 
 export function createGearBuild(input: { name: string } & Partial<SavedBuild>): SavedBuild {
+  return settingsWrite(() => writeCreateGearBuild(input));
+}
+
+function writeCreateGearBuild(input: { name: string } & Partial<SavedBuild>) : SavedBuild {
   const name = input.name.trim();
   if (!name) throw new Error("Name the build.");
   const build = rowToBuild({
@@ -94,6 +98,10 @@ export function createGearBuild(input: { name: string } & Partial<SavedBuild>): 
 }
 
 export function updateGearBuild(id: string, input: Partial<SavedBuild>): SavedBuild {
+  return settingsWrite(() => writeUpdateGearBuild(id, input));
+}
+
+function writeUpdateGearBuild(id: string, input: Partial<SavedBuild>) : SavedBuild {
   const existing = db().prepare("SELECT id, name, json, createdAt FROM gear_builds WHERE id = ?").get(id) as
     | { id: string; name: string; json: string; createdAt: number }
     | undefined;
@@ -111,5 +119,9 @@ export function updateGearBuild(id: string, input: Partial<SavedBuild>): SavedBu
 }
 
 export function deleteGearBuild(id: string): void {
+  return settingsWrite(() => writeDeleteGearBuild(id));
+}
+
+function writeDeleteGearBuild(id: string) : void {
   db().prepare("DELETE FROM gear_builds WHERE id = ?").run(id);
 }

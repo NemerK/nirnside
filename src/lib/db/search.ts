@@ -1,9 +1,8 @@
 import "server-only";
 import { getDb } from "./index";
 import { archivedOwnerNames, isArchived } from "../snapshot/roster";
-import type { Character } from "../snapshot/schema";
 import { ensureRoleTables } from "./roles";
-import { getAccount } from "./queries";
+import { getAccount, getCharactersFull } from "./queries";
 
 export interface SearchHit {
   kind: string; // Set, Skill line, Ability, Champion star, Grimoire, Script, Achievement, Character, Item
@@ -82,7 +81,7 @@ export function globalSearch(q: string, limit = 40): SearchResults {
 
   const chars = db
     .prepare(
-      `SELECT c.id, c.name, c.class, c.race, c.json,
+      `SELECT c.id, c.name, c.class, c.race,
          (SELECT GROUP_CONCAT(r.name, ' · ')
           FROM character_roles cr
           JOIN roles r ON r.id = cr.roleId
@@ -102,11 +101,14 @@ export function globalSearch(q: string, limit = 40): SearchResults {
     name: string;
     class: string;
     race: string;
-    json: string;
     roleNames: string | null;
   }[];
+  // Every character's save, as already read (remembered until the next write): a search
+  // used to read and parse all of them again, up to three times for each letter typed.
+  const everyone = getCharactersFull();
+  const fullById = new Map(everyone.map((c) => [c.id, c]));
   for (const c of chars) {
-    const full = safeParse(c.json) as Character | null;
+    const full = fullById.get(c.id) ?? null;
     const archived = full ? isArchived(full) : false;
     const bits = [c.race, c.class, c.roleNames].filter(Boolean);
     account.push({
@@ -117,10 +119,7 @@ export function globalSearch(q: string, limit = 40): SearchResults {
     });
   }
 
-  const allCharRows = db.prepare("SELECT json FROM characters").all() as { json: string }[];
-  const hiddenOwners = archivedOwnerNames(
-    allCharRows.map((r) => JSON.parse(r.json) as Character),
-  );
+  const hiddenOwners = archivedOwnerNames(everyone);
 
   const items = db
     .prepare(
@@ -156,10 +155,9 @@ export function globalSearch(q: string, limit = 40): SearchResults {
     }
   }
 
-  for (const row of allCharRows) {
+  for (const full of everyone) {
     if (account.length >= limit) break;
-    const full = safeParse(row.json) as Character | null;
-    if (!full || isArchived(full)) continue;
+    if (isArchived(full)) continue;
     for (const style of full.motifs ?? []) {
       if (account.length >= limit) break;
       if (style.name.toLowerCase().includes(qLower)) {

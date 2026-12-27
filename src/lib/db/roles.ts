@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getDb } from "./index";
+import { getDb, remember, settingsWrite } from "./index";
 import { planChanged } from "./plan-changed";
 import { ROLE_COLOR_RE, type Role, type RoleAssignments } from "../roles/types";
 import { roleIcon } from "../roles/icons";
@@ -48,13 +48,19 @@ function assertColor(color: string): string {
 }
 
 export function listRoles(): Role[] {
-  return db()
-    .prepare("SELECT id, name, color, icon, sortOrder FROM roles ORDER BY sortOrder ASC, name ASC")
-    .all() as Role[];
+  return remember("roles", () =>
+    db()
+      .prepare("SELECT id, name, color, icon, sortOrder FROM roles ORDER BY sortOrder ASC, name ASC")
+      .all() as Role[],
+  );
 }
 
 /** characterId → role ids. Survives snapshot re-imports. */
 export function listAssignments(): RoleAssignments {
+  return remember("roleAssignments", readAssignments);
+}
+
+function readAssignments(): RoleAssignments {
   const rows = db()
     .prepare(
       `SELECT cr.characterId, cr.roleId
@@ -76,6 +82,10 @@ export function getRole(id: string): Role | null {
 }
 
 export function createRole(rawName: string, rawColor: string, rawIcon?: string | null): Role {
+  return settingsWrite(() => writeCreateRole(rawName, rawColor, rawIcon));
+}
+
+function writeCreateRole(rawName: string, rawColor: string, rawIcon?: string | null) : Role {
   const name = normalizeName(rawName);
   if (!name) throw new Error("Give the role a name.");
   if (name.length > 32) throw new Error("Role names are 32 characters or fewer.");
@@ -95,6 +105,10 @@ export function createRole(rawName: string, rawColor: string, rawIcon?: string |
 }
 
 export function updateRole(id: string, patch: { name?: string; color?: string; icon?: string | null }): Role {
+  return settingsWrite(() => writeUpdateRole(id, patch));
+}
+
+function writeUpdateRole(id: string, patch: { name?: string; color?: string; icon?: string | null }) : Role {
   const existing = getRole(id);
   if (!existing) throw new Error("That role is gone.");
   const name = patch.name != null ? normalizeName(patch.name) : existing.name;
@@ -115,11 +129,19 @@ export function updateRole(id: string, patch: { name?: string; color?: string; i
 }
 
 export function deleteRole(id: string): void {
+  return settingsWrite(() => writeDeleteRole(id));
+}
+
+function writeDeleteRole(id: string) : void {
   db().prepare("DELETE FROM roles WHERE id = ?").run(id);
   planChanged("role");
 }
 
 export function setCharacterRole(characterId: string, roleId: string, assigned: boolean): void {
+  return settingsWrite(() => writeSetCharacterRole(characterId, roleId, assigned));
+}
+
+function writeSetCharacterRole(characterId: string, roleId: string, assigned: boolean) : void {
   const id = characterId.trim();
   if (!id) throw new Error("Missing character.");
   const conn = db();
@@ -134,6 +156,10 @@ export function setCharacterRole(characterId: string, roleId: string, assigned: 
 }
 
 export function clearCharacterRoles(characterId: string): void {
+  return settingsWrite(() => writeClearCharacterRoles(characterId));
+}
+
+function writeClearCharacterRoles(characterId: string) : void {
   const id = characterId.trim();
   if (!id) throw new Error("Missing character.");
   db().prepare("DELETE FROM character_roles WHERE characterId = ?").run(id);

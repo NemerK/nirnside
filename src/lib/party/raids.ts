@@ -4,7 +4,7 @@
  * piece already placed (worn, bag, bank, elsewhere). The reading itself is
  * the pure model's (`game/raids.ts`, `game/setup-ready.ts`).
  */
-import { getDb } from "../db";
+import { getDb, remember } from "../db";
 import { getRaid, listRaids } from "../db/raids";
 import { localNow, nextRaidDay, raidState, readSeat, type CharacterOption, type Day, type PageOption, type Raid, type RemindedRaid, type SeatReading } from "../game/raids";
 import { placeSetupGear, type HeldGear, type OtherGear, type ReadyState } from "../game/setup-ready";
@@ -69,6 +69,10 @@ function heldGear(): { carried: Carried[]; bank: HeldGear[] } {
 
 /** Every character with the Wizard's Wardrobe pages a raid can point at. */
 export function raidCharacters(): CharacterOption[] {
+  return remember("party:raidCharacters", () => readRaidCharacters());
+}
+
+function readRaidCharacters(): CharacterOption[] {
   const byId = wardrobes();
   const held = heldGear();
   const live = roster();

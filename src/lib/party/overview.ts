@@ -2,7 +2,7 @@ import { formatNumber } from "../format";
 import "server-only";
 import { countDown } from "../game/addons";
 import { idleSlots } from "../game/research";
-import { getDb } from "../db";
+import { getDb, remember } from "../db";
 import {
   getAccount,
   getCompletedAchievementIds,
@@ -192,6 +192,10 @@ export function collectionsSummary(a: Account): CollectionsSummary {
 }
 
 export function achievementsSummary(): { label: string; done: number; total: number }[] {
+  return remember("overview:achievements", () => readAchievementsSummary());
+}
+
+function readAchievementsSummary(): { label: string; done: number; total: number }[] {
   const done = new Set(safe(() => getCompletedAchievementIds(), []));
   return PITHKA_TABS.map((t) => {
     const ids = allTrackedIds(t.rows);
@@ -214,6 +218,10 @@ export interface PlanRow {
  * ranks only (cheap); ability and script targets count in the Planner.
  */
 export function planProgress(): PlanRow[] {
+  return remember("overview:planProgress", () => readPlanProgress());
+}
+
+function readPlanProgress(): PlanRow[] {
   const plan = loadPlan({ light: true });
   if (plan.goals.length === 0) return [];
   return plan.people.map((p) => {

@@ -17,7 +17,6 @@ import { presentSkillBook, SKILL_CATEGORY_ORDER } from "@/lib/skills/present";
 import { lineCap } from "@/lib/db/game-knowledge";
 import { isClassMasteryLineName } from "@/lib/game/class-mastery";
 import { briefsFromLore } from "@/lib/skills/skill-brief";
-import { presentRecipeLists, presentResearch, characterHasKnowledgeScan } from "@/lib/knowledge/present";
 import type { Character, Wardrobe as WardrobeData } from "@/lib/snapshot/schema";
 import { SkillBook } from "@/components/skill-book";
 import { SkillCatalogProvider } from "@/components/skill-hover";
@@ -27,7 +26,8 @@ import { Wardrobe } from "@/components/wardrobe";
 import { CharacterChampion } from "@/components/character-champion";
 import { CharacterScripts, type CharacterScript } from "@/components/character-scripts";
 import { KnowledgeDetail } from "@/components/knowledge-board";
-import { getRecipes } from "@/lib/db/catalog-queries";
+import { recipeBookStamp } from "@/lib/db/catalog-queries";
+import { knowledgeView } from "@/lib/party/knowledge";
 import { SkillPointsCharacter } from "@/components/skyshards/character";
 import { skillPointsFor } from "@/lib/party/skyshards";
 import { isCharacterSection, sectionLabel } from "@/lib/party/sections";
@@ -313,34 +313,12 @@ function GearModule({ c }: { c: Character }) {
   );
 }
 
-/** Every recipe and plan from the catalog scan; empty until one (Catalog 0.2.11+). */
-function recipeBookEntries() {
-  try {
-    return getRecipes().map((r) => r.entry);
-  } catch {
-    return [];
-  }
-}
-
 function CraftingModule({ c }: { c: Character }) {
   return (
     <div className="party-module p-5">
     <KnowledgeDetail
-      character={
-        {
-          id: c.id,
-          name: c.name,
-          className: c.class,
-          scanned: characterHasKnowledgeScan(c),
-          research: presentResearch(c.research),
-          motifs: c.motifs ?? [],
-          recipes: presentRecipeLists(c.recipeLists, "provisioning").lists,
-          plans: presentRecipeLists(c.recipeLists, "furnishing").lists,
-          craftLevels: c.craftLevels ?? null,
-          scribingCount: c.scribingScripts.length,
-        }
-      }
-      recipeBook={recipeBookEntries()}
+      character={knowledgeView(c)}
+      recipeBookStamp={safe(() => recipeBookStamp(), null)}
     />
     </div>
   );
