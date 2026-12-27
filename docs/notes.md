@@ -37,6 +37,23 @@ work and delete it here.
 
 ## Open questions
 
+- **The launcher's window (December 2026): what is not settled or not seen.**
+  - *The logo.* The owner asked for a new one and has not picked yet
+    (three rounds are on the "Nirnside logo directions" canvas; he leaned
+    towards the Mundus stone of the constellations round). The launcher
+    ships with the nirnroot sprig. A new mark goes into `src/app/icon.svg`
+    first, and `scripts/make-icon.mjs`, `NirnsideMark` and the launcher's
+    page (header and its own icon) follow from it.
+  - *Nobody has seen it in the real window yet.* It was checked in a
+    sandbox browser at 900, 1280 and 1920 wide, against the launcher's own
+    server, never in Edge's app window on Windows.
+  - *The window's size is whatever Edge last gave it.* Passing a size on
+    the command line might also override the size the player set for the
+    app's window, so it is left alone until that is tried on Windows.
+  - *Waiting for a click.* It opens Nirnside by itself after 1.2 s, as
+    before. The owner was asked whether it should wait for the button, as
+    other launchers do, and said to go with it as shown.
+
 - **Speed (December 2026): what is still heavy, and what it cost.**
   - *Atlas's Stickerbook, Collections and Inventory* still send
     everything they hold and draw all of it: 14, 16 and 7 MB a page and
