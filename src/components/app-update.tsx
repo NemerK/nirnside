@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { ArrowDownToLine } from "lucide-react";
-import { NirnsideMark } from "./nirnside-mark";
+import { UPDATE_LEAVE_MS, UpdateScreen } from "./update-screen";
 
 interface UpdateStatus {
   available: boolean;
@@ -38,6 +38,10 @@ interface AppUpdateState {
   step: string;
   detail: string;
   percent: number;
+  /** The launcher is reporting how far the update has come; without it no figure is shown. */
+  measured: boolean;
+  /** The new version has answered: the screen takes its way out, then the window reloads. */
+  ready: boolean;
   start: () => void;
   back: () => void;
 }
@@ -59,7 +63,9 @@ function useAppUpdate(): AppUpdateState {
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState("Updating Nirnside");
   const [detail, setDetail] = useState("Downloading the latest version. This window reloads when it is ready.");
-  const [percent, setPercent] = useState(8);
+  const [percent, setPercent] = useState(0);
+  const [measured, setMeasured] = useState(false);
+  const [ready, setReady] = useState(false);
   const boot = useRef<number | null>(null);
 
   useEffect(() => {
@@ -111,7 +117,10 @@ function useAppUpdate(): AppUpdateState {
               const launcher = (await res.json()) as LauncherState;
               if (launcher.step) setStep(launcher.step);
               if (launcher.detail) setDetail(launcher.detail);
-              if (typeof launcher.percent === "number") setPercent(launcher.percent);
+              if (typeof launcher.percent === "number") {
+                setPercent(launcher.percent);
+                setMeasured(true);
+              }
               if (launcher.phase === "error") {
                 setError(launcher.error || "The update did not finish.");
                 return;
@@ -131,7 +140,10 @@ function useAppUpdate(): AppUpdateState {
         }
 
         if (health?.ok && health.bootedAt && boot.current != null && health.bootedAt !== boot.current) {
-          window.location.reload();
+          // The new version answers. The screen takes its way out (a second, none with reduced motion), then the window reloads.
+          setReady(true);
+          const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.setTimeout(() => window.location.reload(), still ? 0 : UPDATE_LEAVE_MS);
           return;
         }
         if (health?.ok && health.bootedAt && boot.current == null) boot.current = health.bootedAt;
@@ -156,7 +168,9 @@ function useAppUpdate(): AppUpdateState {
     setPhase("updating");
     setStep("Updating Nirnside");
     setDetail("Downloading the latest version. This window reloads when it is ready.");
-    setPercent(8);
+    setPercent(0);
+    setMeasured(false);
+    setReady(false);
     try {
       const res = await fetch("/api/update", { method: "POST" });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -177,6 +191,8 @@ function useAppUpdate(): AppUpdateState {
     step,
     detail,
     percent,
+    measured,
+    ready,
     start: () => void onUpdate(),
     back: () => {
       setWatching(false);
@@ -186,29 +202,10 @@ function useAppUpdate(): AppUpdateState {
   };
 }
 
-/** The whole window while an update downloads and the app restarts. */
-function UpdateScreen({ update }: { update: AppUpdateState }) {
-  const { error, step, detail, percent } = update;
+/** The whole window while an update downloads and the app restarts: the launcher's picture (`update-screen.tsx`). */
+function Updating({ update }: { update: AppUpdateState }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg px-6" role="status" aria-live="polite">
-      <div className="w-full max-w-md text-center">
-        <NirnsideMark className="mx-auto h-14 w-14" />
-        <h1 className="mt-5 text-xl font-semibold text-fg">{error ? "Update did not finish" : step}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-fg-muted">{error || detail}</p>
-        {!error && (
-          <div className="mt-6 h-2 overflow-hidden rounded-full border border-border bg-bg-elev" aria-hidden>
-            <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${Math.max(4, Math.min(100, percent))}%` }} />
-          </div>
-        )}
-        {error ? (
-          <button type="button" onClick={update.back} className="mt-6 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:brightness-110">
-            Back to Nirnside
-          </button>
-        ) : (
-          <p className="mt-4 text-xs text-fg-subtle">Your account stays on this PC. Nothing is uploaded.</p>
-        )}
-      </div>
-    </div>
+    <UpdateScreen step={update.step} detail={update.detail} percent={update.percent} measured={update.measured} ready={update.ready} error={update.error} onBack={update.back} />
   );
 }
 
@@ -216,7 +213,7 @@ function UpdateScreen({ update }: { update: AppUpdateState }) {
 export function AppUpdate() {
   const update = useAppUpdate();
   const { status } = update;
-  if (update.phase === "updating") return <UpdateScreen update={update} />;
+  if (update.phase === "updating") return <Updating update={update} />;
   if (!status?.available) return null;
 
   return (
@@ -242,7 +239,7 @@ export function UpdateButton({ className = "rounded-full", labelClassName = "" }
   const update = useAppUpdate();
   const { status } = update;
   // The frames blur what is behind them, which would pin a fixed screen inside the frame: draw it on the body.
-  if (update.phase === "updating") return createPortal(<UpdateScreen update={update} />, document.body);
+  if (update.phase === "updating") return createPortal(<Updating update={update} />, document.body);
   if (!status?.available) return null;
   const what = `A Nirnside update is ready${status.label ? ` (${status.label})` : ""}. It installs in this window; your account stays on this PC.`;
   return (
