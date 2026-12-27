@@ -3,6 +3,7 @@ import { CLASSES } from "../game/classes";
 import { lineNamesMatch, normalizeLineName, skillLineProgress } from "../goals/progress";
 import { effectiveGoal } from "../goals/effective";
 import type { Goal, GoalIndexes, GoalScope, GoalSubject, LineMeta } from "../goals/types";
+import type { LineDone } from "../skills/done";
 
 /**
  * The Progress grid: every skill line down the side, every live character
@@ -52,6 +53,12 @@ export interface LineCell {
   reason?: string;
   /** Another class's line this character trains through subclassing. Shown, never targeted. */
   subclassed?: boolean;
+  /**
+   * The line's skills done in every form, of those with a rank to reach
+   * (skills/done.ts). Another fact than the rank: a line at its cap can
+   * still have skills to level. Absent where the save has no skills for it.
+   */
+  skills?: LineDone;
 }
 
 export interface LineRow {
@@ -160,6 +167,8 @@ export function buildLineGrid(input: {
   lines: GridLineSource[];
   lineIndex: [string, LineMeta][];
   goals: Goal[];
+  /** A character's skills done on a line, where a save has them (party/skills-done.ts). */
+  skillsDone?: (subjectId: string, lineName: string) => LineDone | undefined;
 }): LineGrid {
   const indexes: GoalIndexes = { lines: new Map(input.lineIndex) };
   const columns: GridColumn[] = input.subjects.map((s) => ({
@@ -182,7 +191,12 @@ export function buildLineGrid(input: {
     if (seen.has(dedupe)) continue;
     seen.add(dedupe);
 
-    const cells = input.subjects.map((s) => cellFor(s, line, input.goals, indexes));
+    const cells = input.subjects.map((s) => {
+      const cell = cellFor(s, line, input.goals, indexes);
+      // Only where the character has the line: its rank is known, so its skills can be.
+      const skills = cell.state === "done" || cell.state === "short" ? input.skillsDone?.(s.id, line.name) : undefined;
+      return skills && skills.total > 0 ? { ...cell, skills } : cell;
+    });
     const applicable = cells.filter((c) => c.state !== "na" && !c.subclassed);
     const row: LineRow = {
       name: line.name,

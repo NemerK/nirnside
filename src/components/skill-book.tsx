@@ -12,7 +12,7 @@ import { SkillHover } from "@/components/skill-hover";
 import { Ago } from "@/components/live-time";
 import type { AbilitySlotView, AbilityView, SkillCategoryView, SkillLineView } from "@/lib/skills/present";
 import { romanRank } from "@/lib/skills/ability";
-import { formDone, lineDone, passiveDone, skillDone, skillDoneWords, type Done } from "@/lib/skills/done";
+import { formDone, lineDone, lineDoneState, lineDoneWords, lineFinished, passiveDone, skillDone, skillDoneWords, type Done } from "@/lib/skills/done";
 import { CheckBox, checkState } from "@/components/check-box";
 import { HaveMark } from "@/components/have";
 import { CLASS_MASTERY_POINTS } from "@/lib/game/class-mastery";
@@ -418,6 +418,7 @@ export function SkillBook({
                   {group.lines.map((l) => {
                     const known = l.abilities.filter((a) => a.purchased).length;
                     const active = l.id === line?.id;
+                    const skills = lineDone(l.abilities);
                     return (
                       <li key={l.id}>
                         <button
@@ -431,7 +432,15 @@ export function SkillBook({
                             {l.name}
                             {l.subclassed ? <span className="text-accent"> · subclass</span> : null}
                           </span>
-                          <span className="shrink-0 text-xs tabular-nums text-fg-subtle">{l.rank}</span>
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            <span className="text-xs tabular-nums text-fg-subtle">{l.rank}</span>
+                            {/* The line's skills: a green check once every one is done in every form. */}
+                            {skills.total > 0 ? (
+                              <HaveMark state={lineDoneState(skills)} have={skills.done} total={skills.total} title={lineDoneWords(skills)} size={14} />
+                            ) : (
+                              <span className="inline-block w-[14px]" aria-hidden />
+                            )}
+                          </span>
                         </button>
                         {active && l.abilities.length > 0 && (
                           <p className="px-2.5 pb-1 text-[11px] text-fg-subtle">
@@ -562,10 +571,11 @@ export function SkillBook({
                   {(() => {
                     const d = lineDone(line.abilities);
                     return d.total > 0 ? (
-                      <span title="Skills at their last rank in every form, passives at theirs">
-                        {" · "}
-                        <span className={d.done >= d.total ? "text-ok" : undefined}>
-                          {d.done} of {d.total} done
+                      <span title="Skills at their last rank in every form, passives at theirs" className="inline-flex items-center gap-1.5 align-middle">
+                        <span aria-hidden>{" · "}</span>
+                        <HaveMark state={lineDoneState(d)} have={d.done} total={d.total} title={lineDoneWords(d)} size={14} />
+                        <span className={lineFinished(d) ? "text-ok" : undefined}>
+                          {lineFinished(d) ? `Finished: all ${d.total} done` : `${d.done} of ${d.total} done`}
                         </span>
                       </span>
                     ) : null;

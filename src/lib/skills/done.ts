@@ -18,9 +18,16 @@
  * game remembers the rank through a respec). Where the save gives no rank:
  * a skill that is not purchased is not done; one that is purchased is not
  * known, and is shown as that.
+ *
+ * A line is finished when every skill of it is done in every form, and
+ * every passive is at its last rank (owner, December 2026: a checkmark on
+ * finished skill lines, per character). That is another fact than the
+ * line's own rank: a line at rank 50 can still have skills to level.
  */
 import { MAX_ABILITY_RANK } from "../game/skills";
+import type { SkillMorph } from "../snapshot/schema";
 import { haveState, type HaveState } from "../ui/have";
+import { abilityIsKnown } from "./ability";
 
 /** A yes, a no, or the save does not say. */
 export type Done = boolean | null;
@@ -79,8 +86,14 @@ export function skillDone(ability: AbilityLike): SkillDone | null {
   return { state: known ? haveState(done, forms.length) : "unknown", done, total: forms.length, forms };
 }
 
+/** How many of a line's skills are done in every form, of those with a rank to reach. */
+export interface LineDone {
+  done: number;
+  total: number;
+}
+
 /** A line: how many of its skills are done in every form, of those with a rank to reach. */
-export function lineDone(abilities: readonly AbilityLike[]): { done: number; total: number } {
+export function lineDone(abilities: readonly AbilityLike[]): LineDone {
   let done = 0;
   let total = 0;
   for (const a of abilities) {
@@ -90,6 +103,41 @@ export function lineDone(abilities: readonly AbilityLike[]): { done: number; tot
     if (s.state === "all") done += 1;
   }
   return { done, total };
+}
+
+/**
+ * The same count for a line as a save carries it, read as the skill book
+ * reads it (purchased is `abilityIsKnown`, so the two never disagree).
+ */
+export function saveLineDone(abilities: readonly SkillMorph[]): LineDone {
+  return lineDone(
+    abilities.map((a) => ({
+      purchased: abilityIsKnown(a),
+      passive: a.passive === true,
+      crafted: a.crafted === true,
+      rank: a.rank,
+      maxRank: a.maxRank ?? null,
+      morphs: a.morphs ?? [],
+    })),
+  );
+}
+
+/** Finished: the line has skills with a rank to reach, and every one of them is done in every form. */
+export function lineFinished(line: LineDone | null | undefined): boolean {
+  return !!line && line.total > 0 && line.done >= line.total;
+}
+
+/** A line's mark: all, some or none of its skills done; unknown where it has none with a rank to reach. */
+export function lineDoneState(line: LineDone): HaveState {
+  return haveState(line.done, line.total);
+}
+
+/** The words for a line's mark: "All 14 skills at their last rank in every form", "12 of 14 skills …". */
+export function lineDoneWords(line: LineDone): string {
+  if (line.total <= 0) return "No skills with a rank to reach";
+  const skills = line.total === 1 ? "skill" : "skills";
+  if (line.done >= line.total) return line.total === 1 ? "Its one skill is at its last rank in every form" : `All ${line.total} ${skills} at their last rank in every form`;
+  return `${line.done} of ${line.total} ${skills} at their last rank in every form`;
 }
 
 /** The words for a skill's mark: "All 3 forms at their last rank", "2 of 3 forms at their last rank". */

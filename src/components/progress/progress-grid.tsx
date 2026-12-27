@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Search, Target } from "lucide-react";
+import { Check, ChevronRight, Search, Target } from "lucide-react";
 import { classColor } from "@/lib/classes";
 import type { Goal } from "@/lib/goals/types";
 import { cellFill, type GridColumn, type LineCell, type LineGrid, type LineRow } from "@/lib/progress/grid";
+import { lineDoneWords, lineFinished } from "@/lib/skills/done";
 import { TargetSheet, type TargetSubject } from "@/components/targets/target-sheet";
 
 type Open = { subject: TargetSubject; characterId: string | null } | null;
@@ -37,7 +38,7 @@ function cellTitle(column: GridColumn, row: LineRow, cell: LineCell): string {
     default:
       return `${who}: ${row.name} rank ${cell.rank}${row.cap ? ` of ${row.cap}` : ""}${
         cell.subclassed ? " (subclassed — not counted towards targets)" : ""
-      }.${targetText}`;
+      }.${cell.skills ? ` ${lineDoneWords(cell.skills)}.` : ""}${targetText}`;
   }
 }
 
@@ -80,6 +81,12 @@ function Cell({ column, row, cell, onPick }: { column: GridColumn; row: LineRow;
             style={cell.atMandatory ? { background: "var(--rank-extra)" } : undefined}
             aria-hidden
           />
+        ) : null}
+        {/* Every skill of the line done in every form: its own fact, beside the rank. */}
+        {lineFinished(cell.skills) ? (
+          <span className="absolute bottom-[2px] right-[2px] flex h-[10px] w-[10px] items-center justify-center rounded-full bg-ok text-bg" aria-hidden>
+            <Check strokeWidth={4} className="h-[7px] w-[7px]" />
+          </span>
         ) : null}
       </button>
     </td>
@@ -234,7 +241,11 @@ export function ProgressGrid({
           {allCollapsed ? "Expand all groups" : "Collapse all groups"}
         </button>
         <p className="ml-auto hidden text-[12px] text-fg-subtle xl:block">
-          Click a line or a cell to set a target · <span className="text-ok">green</span> finished · a dot has a target ·{" "}
+          Click a line or a cell to set a target · <span className="text-ok">green</span> finished ·{" "}
+          <span className="inline-flex h-[10px] w-[10px] translate-y-px items-center justify-center rounded-full bg-ok text-bg" aria-hidden>
+            <Check strokeWidth={4} className="h-[7px] w-[7px]" />
+          </span>{" "}
+          every skill and morph maxed · a dot has a target ·{" "}
           <span style={{ color: "var(--rank-extra)" }}>tinted</span> mandatory reached, extra ahead · – not found · ? no save
         </p>
       </div>
