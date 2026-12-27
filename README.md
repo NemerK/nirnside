@@ -44,7 +44,7 @@ mechanic-accurate and deliberately omits volatile per-patch numbers.
 
 | Part | Path | What it does |
 | --- | --- | --- |
-| Web app | `src/app` | Next.js UI: Home, Characters, Inventory, Stickerbook, Achievements, Encyclopedia, Search, Setup |
+| Web app | `src/app` | Next.js UI: Home, Characters, Inventory, Stickerbook, Achievements, Encyclopedia, Search, Settings |
 | Account contract | `src/lib/snapshot/schema.ts` | The single shape of a snapshot (Zod-validated) |
 | Catalog contract | `src/lib/catalog/schema.ts` | The shape of catalog entries + source precedence |
 | Catalog seed | `data/catalog/*.json` | Mechanic-accurate reference data (sets, skills, CP, scribing, achievements) |
@@ -86,7 +86,7 @@ The project is public: **https://github.com/NemerK/nirnside**
    not signed yet; the [Code signing policy](docs/code-signing.md) says
    where that stands and how to check your download.
 4. In ESO: character select → AddOns → enable **Nirnside Snapshot**, then
-   log out (or `/reloadui`). Use **Setup** in the app if it does not find
+   log out (or `/reloadui`). Use **Settings** in the app if it does not find
    `Documents\Elder Scrolls Online` by itself.
 
 That is the whole install. No Nirnside account, no extra server, nothing uploaded.
@@ -160,9 +160,9 @@ OneDrive / known Documents folders, then `liveeu` / `live` / `pts`) and:
 2. **Watches** for `NirnsideSnapshot.lua`. When the game writes it, the app
    imports it and live-refreshes. Home shows the exact file being read.
 
-### If it doesn’t find ESO — Setup page
+### If it doesn’t find ESO — Settings
 
-Open **Setup** in the sidebar (or Home → Open Setup). You can:
+Open **Settings** in the menu (or Home → Open Settings), under Game and addons. You can:
 
 - Click a folder it already found
 - Paste a path
@@ -188,7 +188,7 @@ The Library already comes with Nirnside's own scan of the live game. To read
 the catalog on your own character instead (tooltip numbers as your character
 sees them):
 
-1. Enable **Nirnside Catalog** in the AddOns menu (already installed by Setup).
+1. Enable **Nirnside Catalog** in the AddOns menu (already installed by Nirnside).
 2. **While AFK** (not in combat), run `/nirncatalog`, then `/reloadui`.
 
 Nirnside finds `NirnsideCatalog.lua` next to your snapshot, imports it as
@@ -197,13 +197,13 @@ Nirnside finds `NirnsideCatalog.lua` next to your snapshot, imports it as
 
 ### Power-user overrides
 
-You should not need these. Setup covers unusual folders.
+You should not need these. Settings covers unusual folders.
 
 | Env var | Default | Meaning |
 | --- | --- | --- |
-| `NIRNSIDE_SV_FILE` | *(auto-detected / Setup)* | Force a specific SavedVariables file |
-| `NIRNSIDE_SV_DIR` | *(auto-detected / Setup)* | Force the SavedVariables folder |
-| `NIRNSIDE_ESO_DIR` | *(auto-detected / Setup)* | Force the `Elder Scrolls Online` folder |
+| `NIRNSIDE_SV_FILE` | *(auto-detected / Settings)* | Force a specific SavedVariables file |
+| `NIRNSIDE_SV_DIR` | *(auto-detected / Settings)* | Force the SavedVariables folder |
+| `NIRNSIDE_ESO_DIR` | *(auto-detected / Settings)* | Force the `Elder Scrolls Online` folder |
 | `NIRNSIDE_DB` | `data/nirnside.db` | Local SQLite database path |
 
 You can still import/watch manually (`npm run import -- <file>`,

@@ -5,7 +5,7 @@ import { ThemeProvider, themeScript } from "@/components/theme-provider";
 import { ShellSwitcher } from "@/components/shell-switcher";
 import type { ShellAccount } from "@/components/atlas/shell";
 import { getAccount } from "@/lib/db/queries";
-import { getDisabledModules, TOGGLEABLE_MODULES } from "@/lib/modules";
+import { getDisabledModules } from "@/lib/modules";
 import { Live } from "@/components/live";
 
 // Bundled with the app (same Geist as before): the build and the app both work offline.
@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="h-full overflow-hidden">
         <ThemeProvider>
-          <ShellSwitcher account={account} hiddenModules={hiddenModules} modules={TOGGLEABLE_MODULES}>
+          <ShellSwitcher account={account} hiddenModules={hiddenModules}>
             {children}
           </ShellSwitcher>
         </ThemeProvider>

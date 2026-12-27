@@ -1,0 +1,323 @@
+"use client";
+
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { BellRing, ChevronRight } from "lucide-react";
+import { HaveMark } from "@/components/have";
+import { CheckBox } from "@/components/check-box";
+import { NirnsideMark } from "@/components/nirnside-mark";
+import { lineTick } from "@/lib/skills/complete";
+import type { LookId } from "@/lib/looks";
+
+/**
+ * The examples beside the choices (owner, 28 December 2026: "a display
+ * next to each one to display how it would look"). Each is drawn from the
+ * choice as it stands, and where a rule decides the picture the rule
+ * itself is asked (the ticks come from `lineTick`, not from a drawing of
+ * what it would say). The characters and ranks in them are made up, and
+ * every example says it is one.
+ */
+
+/* ---- Skills: what a tick means ---- */
+
+/** A made-up character's lines, picked so the two ways of ticking differ on them. */
+const EXAMPLE_LINES = [
+  { name: "Dual Wield", rank: 50, cap: 50, skills: { done: 6, total: 6 } },
+  { name: "Restoration Staff", rank: 34, cap: 50, mandatory: 20, skills: { done: 1, total: 6 } },
+  { name: "Assault", rank: 6, cap: 10, mandatory: 6, extra: 10, skills: { done: 5, total: 5 } },
+  { name: "Bow", rank: 50, cap: 50, skills: { done: 4, total: 6 } },
+  { name: "Blacksmithing", rank: 50, cap: 50, skills: { done: 0, total: 0 } },
+] as const;
+
+export function TickExample({ withPlan }: { withPlan: boolean }) {
+  return (
+    <div className="set-mini" role="img" aria-label={withPlan ? "Example: lines ticked with the plan counted in" : "Example: lines ticked by their skills alone"}>
+      {EXAMPLE_LINES.map((l) => {
+        const tick = lineTick({ withPlan, rank: l.rank, cap: l.cap, mandatory: "mandatory" in l ? l.mandatory : null, extra: "extra" in l ? l.extra : null, skills: l.skills });
+        const plan = "extra" in l ? `plan ${l.mandatory}, extra ${l.extra}` : "mandatory" in l ? `plan ${l.mandatory}` : null;
+        return (
+          <div key={l.name} className="set-mini-row" title={tick?.words ?? "No mark: this line has no skill to level"}>
+            <span>
+              {l.name}
+              {plan ? <em> · {plan}</em> : null}
+            </span>
+            <em>{l.rank}</em>
+            {/* Keyed by its state, so a mark that changes arrives again. */}
+            <span key={`${withPlan}-${tick?.state ?? "none"}`} className="set-pop inline-flex w-[14px] justify-center">
+              {tick ? <HaveMark state={tick.state} have={tick.have} total={tick.total} title={tick.words} size={14} /> : null}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---- Skills: the picked skill, kept or not ---- */
+
+const EXAMPLE_SKILLS = ["Flurry", "Twin Slashes", "Whirlwind"];
+
+export function KeepSkillExample({ keep }: { keep: boolean }) {
+  const column = (who: string, lit: boolean) => (
+    <div className="set-mini min-w-0 flex-1">
+      <div className="set-mini-row">
+        <span className="font-semibold text-fg">{who}</span>
+      </div>
+      {EXAMPLE_SKILLS.map((s) => (
+        <div key={s} className="set-mini-row" data-lit={lit && s === "Twin Slashes" ? "" : undefined}>
+          <span>{s}</span>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div className="flex items-center gap-1.5" role="img" aria-label={keep ? "Example: the next character opens on the same skill" : "Example: the next character opens with no skill picked"}>
+      {column("First", true)}
+      <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
+      <div key={String(keep)} className="set-pop min-w-0 flex-1">
+        {column("Next", keep)}
+      </div>
+    </div>
+  );
+}
+
+/* ---- Sound ---- */
+
+const BAR_PEAKS = ["55%", "95%", "70%", "100%", "45%"];
+
+export function SoundExample({ on, onPlay }: { on: boolean; onPlay: () => void }) {
+  const [beat, setBeat] = useState(0);
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div key={beat} className="set-bars" data-on={on ? "" : undefined} data-playing={beat ? "" : undefined} aria-hidden>
+        {BAR_PEAKS.map((to, i) => (
+          <i key={i} style={{ "--i": i, "--to": to } as CSSProperties} />
+        ))}
+      </div>
+      <button
+        type="button"
+        className="set-btn"
+        onClick={() => {
+          setBeat((b) => b + 1);
+          onPlay();
+        }}
+      >
+        Hear it
+      </button>
+    </div>
+  );
+}
+
+/* ---- The looks ---- */
+
+/** Each look's own colours, for its small window: taken from its stylesheet, and held to it (`scripts/settings.test.mjs`). */
+const LOOK_INK: Record<LookId, { bg: string; panel: string; line: string; ink: string; accent: string }> = {
+  party: { bg: "#141019", panel: "#1c1624", line: "#30263b", ink: "#eee7f2", accent: "#a99cff" },
+  orrery: { bg: "#070a16", panel: "#0f1529", line: "#212a47", ink: "#e9edf8", accent: "#a9d6ff" },
+  lorebook: { bg: "#0c0b0a", panel: "#171512", line: "#332d24", ink: "#e4dcc6", accent: "#d2ad72" },
+  inkwash: { bg: "#efece8", panel: "#f9f7f4", line: "#d4d1ca", ink: "#282b33", accent: "#426aa2" },
+  atlas: { bg: "#14161c", panel: "#20242d", line: "#323846", ink: "#d8dbe3", accent: "#8aa0e8" },
+};
+
+const at = (left: number, top: number, width: number, height: number, more: CSSProperties = {}): CSSProperties => ({ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`, ...more });
+
+/** A look as a small window: its colours, and the one thing its frame is known by. Drawn, not a screenshot. */
+export function LookWindow({ look }: { look: LookId }) {
+  const c = LOOK_INK[look];
+  const text = (left: number, top: number, width: number, strong = false) => <i style={at(left, top, width, 3.2, { background: c.ink, opacity: strong ? 0.85 : 0.32, borderRadius: 2 })} />;
+  const panel = (left: number, top: number, width: number, height: number, more: CSSProperties = {}) => <i style={at(left, top, width, height, { background: c.panel, boxShadow: `inset 0 0 0 1px ${c.line}`, borderRadius: look === "lorebook" ? 1 : 4, ...more })} />;
+  let body: ReactNode;
+  if (look === "orrery") {
+    // The sky dial, the readouts across the top, the dock at the foot.
+    body = (
+      <>
+        {text(8, 9, 16, true)}
+        {text(62, 9, 12)}
+        {text(78, 9, 12)}
+        <i style={{ left: "30%", top: "20%", width: "40%", aspectRatio: "1", borderRadius: "50%", boxShadow: `inset 0 0 0 1.5px ${c.accent}`, opacity: 0.9 }} />
+        <i style={{ left: "37%", top: "31%", width: "26%", aspectRatio: "1", borderRadius: "50%", boxShadow: `inset 0 0 0 1px ${c.line}` }} />
+        <i style={{ left: "48.5%", top: "20%", width: "3%", aspectRatio: "1", borderRadius: "50%", background: "#74e0b4" }} />
+        {panel(28, 84, 44, 9, { borderRadius: 99 })}
+      </>
+    );
+  } else if (look === "lorebook") {
+    // The iron frame down the side, plates with a bronze bracket at each corner.
+    body = (
+      <>
+        {panel(0, 0, 24, 100, { borderRadius: 0 })}
+        <i style={at(5, 12, 3, 4.5, { background: c.accent, transform: "rotate(45deg)" })} />
+        {text(11, 12.5, 9, true)}
+        {text(6, 24, 13)}
+        {text(6, 33, 11)}
+        {text(6, 42, 13)}
+        {panel(30, 12, 64, 34)}
+        {panel(30, 54, 30, 34)}
+        {panel(64, 54, 30, 34)}
+        {[[30, 12], [91.5, 12], [30, 42], [91.5, 42]].map(([l, t], i) => (
+          <i key={i} style={at(l, t, 2.5, 4, { background: c.accent })} />
+        ))}
+        {text(35, 20, 22, true)}
+        {text(35, 29, 40)}
+      </>
+    );
+  } else if (look === "inkwash") {
+    // Paper, a wash of sky at the top, a brush stroke beside where you are.
+    body = (
+      <>
+        <i style={at(0, 0, 100, 34, { background: `linear-gradient(180deg, ${c.accent}55, transparent)` })} />
+        {panel(0, 0, 22, 100, { borderRadius: 0, background: c.panel })}
+        <i style={at(3.5, 22, 1.6, 7, { background: c.ink, borderRadius: 2 })} />
+        {text(8, 24, 10, true)}
+        {text(8, 35, 9)}
+        {text(8, 45, 11)}
+        {text(29, 14, 26, true)}
+        {panel(29, 30, 30, 26)}
+        {panel(63, 30, 30, 26)}
+        {panel(29, 62, 64, 26)}
+        {text(33, 70, 40)}
+        {text(33, 78, 30)}
+      </>
+    );
+  } else if (look === "party") {
+    // The rail of sections, character cards.
+    body = (
+      <>
+        {panel(0, 0, 20, 100, { borderRadius: 0 })}
+        <i style={at(3, 20, 14, 8, { background: `${c.accent}33`, borderRadius: 4 })} />
+        {text(6, 22.5, 8, true)}
+        {text(6, 35, 9)}
+        {text(6, 45, 8)}
+        {text(26, 12, 22, true)}
+        {[26, 50, 74].map((l) => (
+          <i key={l} style={at(l, 26, 20, 62, { background: c.panel, boxShadow: `inset 0 0 0 1px ${c.line}`, borderRadius: 5 })} />
+        ))}
+        {[29.5, 53.5, 77.5].map((l) => (
+          <i key={l} style={{ left: `${l}%`, top: "33%", width: "8%", aspectRatio: "1", borderRadius: "50%", background: c.accent, opacity: 0.8 }} />
+        ))}
+        {[29, 53, 77].map((l) => (
+          <i key={l} style={at(l, 60, 13, 3.2, { background: c.ink, opacity: 0.32, borderRadius: 2 })} />
+        ))}
+      </>
+    );
+  } else {
+    // Atlas: the sidebar and a table.
+    body = (
+      <>
+        {panel(0, 0, 22, 100, { borderRadius: 0 })}
+        {text(5, 12, 11, true)}
+        {text(5, 25, 12)}
+        {text(5, 34, 10)}
+        {text(5, 43, 12)}
+        {text(28, 12, 20, true)}
+        {panel(28, 24, 66, 64)}
+        {[34, 46, 58, 70].map((t) => (
+          <i key={t} style={at(32, t, 58, 0.8, { background: c.line })} />
+        ))}
+        {[29, 41, 53, 65, 77].map((t, i) => (
+          <i key={t} style={at(32, t, i === 1 ? 26 : 18 + i * 3, 3.2, { background: i === 1 ? c.accent : c.ink, opacity: i === 1 ? 0.9 : 0.3, borderRadius: 2 })} />
+        ))}
+      </>
+    );
+  }
+  return (
+    <div className="set-look-win" style={{ "--w-bg": c.bg, "--w-line": c.line } as CSSProperties} aria-hidden>
+      {body}
+    </div>
+  );
+}
+
+/* ---- Light or dark ---- */
+
+/** The light and the dark side of the two looks that have both, in their own colours (`inkwash.css`, `globals.css`; held by the same test). */
+const SIDES = {
+  inkwash: { light: { bg: "#efece8", panel: "#f9f7f4", ink: "#282b33", line: "#d4d1ca" }, dark: { bg: "#1a1917", panel: "#242320", ink: "#dfdcd4", line: "#403e3b" } },
+  atlas: { light: { bg: "#f4f5f7", panel: "#ffffff", ink: "#1c1f26", line: "#e3e6ec" }, dark: { bg: "#14161c", panel: "#20242d", ink: "#d8dbe3", line: "#323846" } },
+} as const;
+
+/** Both sides, side by side; the one in use is ringed (on Auto: the one this computer asks for now). */
+export function ModeExample({ look, dark }: { look: "inkwash" | "atlas"; dark: boolean }) {
+  const side = (name: "light" | "dark") => {
+    const c = SIDES[look][name];
+    return (
+      <div data-in-use={(name === "dark") === dark ? "" : undefined}>
+        <div className="set-look-win" style={{ "--w-bg": c.bg, "--w-line": c.line } as CSSProperties}>
+          <i style={at(10, 14, 40, 6, { background: c.ink, opacity: 0.9, borderRadius: 2 })} />
+          <i style={at(10, 32, 80, 50, { background: c.panel, boxShadow: `inset 0 0 0 1px ${c.line}`, borderRadius: 4 })} />
+          {[44, 56, 68].map((t, i) => (
+            <i key={t} style={at(18, t, 58 - i * 12, 4.5, { background: c.ink, opacity: 0.45, borderRadius: 2 })} />
+          ))}
+        </div>
+        <small>{name === "light" ? "Light" : "Dark"}</small>
+      </div>
+    );
+  };
+  return (
+    <div className="set-modes" role="img" aria-label={dark ? "Example: the dark side is in use" : "Example: the light side is in use"}>
+      {side("light")}
+      {side("dark")}
+    </div>
+  );
+}
+
+/* ---- Sections: the menu as it would stand ---- */
+
+export function MenuExample({ items }: { items: readonly { id: string; label: string; on: boolean; icon: ReactNode }[] }) {
+  return (
+    <div className="set-mini" role="img" aria-label={`Example: the menu with ${items.filter((i) => i.on).length} sections`}>
+      <div className="set-mini-row">
+        <span className="font-semibold text-fg">Home</span>
+      </div>
+      {items.map((m) => (
+        <div key={m.id} className="set-mini-row" data-gone={m.on ? undefined : ""}>
+          {m.icon}
+          <span>{m.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---- Dailies: a character's Today as it would list ---- */
+
+export function TodayExample({ labels, more }: { labels: readonly string[]; more: number }) {
+  return (
+    <div className="set-mini" role="img" aria-label={`Example: a character's Today with ${labels.length + more} dailies`}>
+      <div className="set-mini-row">
+        <span className="font-semibold text-fg">Today</span>
+        <em>{labels.length + more} tracked</em>
+      </div>
+      {labels.map((l, i) => (
+        <div key={l} className="set-mini-row">
+          <span>{l}</span>
+          <CheckBox state={i === 0 ? "done" : "open"} />
+        </div>
+      ))}
+      {more > 0 ? (
+        <div className="set-mini-row">
+          <em>and {more} more</em>
+        </div>
+      ) : null}
+      {labels.length === 0 ? (
+        <div className="set-mini-row">
+          <em>Nothing tracked</em>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---- Notifications ---- */
+
+export function ToastExample({ off }: { off: boolean }) {
+  return (
+    <div className="set-toast" data-off={off ? "" : undefined} role="img" aria-label="Example: a reminder as this computer shows it">
+      <NirnsideMark small className="h-7 w-7 rounded-md" />
+      <div className="min-w-0">
+        <strong>
+          <BellRing className="mr-1 inline h-3 w-3 align-[-1px]" aria-hidden />
+          Veteran trial in 30 minutes
+        </strong>
+        <span>Tonight 20:00, with your healer.</span>
+      </div>
+    </div>
+  );
+}

@@ -181,7 +181,7 @@ imports, and a save from another account
 first (`sameAccount` in `src/lib/snapshot/same-account.ts`). The catalog
 and what the player set are not touched.
 
-**Data health says only what is so** (December 2026). Setup's check on
+**Data health says only what is so** (December 2026). Settings' check on
 what Nirnside holds (`game/health.ts`) names a mistake only when it is
 one, and asks the player to do something only when doing it helps. Two
 things the game gives one name, each under its own id, are two things. A
@@ -433,7 +433,7 @@ including a server. Database access lives in `src/lib/db/`.
   book writes its pick into the address in place (`skill`, `morph`); a
   skill is kept under its base form's name, because two characters can
   have taken different morphs of it (`lib/skills/pick.ts`). Picking
-  another line drops it. The player can turn this off in Setup.
+  another line drops it. The player can turn this off in Settings.
 - **A skill says when it is done** (owner, December 2026: a tick on a
   skill that is done, and a mark outside it when the skill and both of its
   morphs are). Done is the save's answer and nothing else
@@ -460,7 +460,7 @@ including a server. Database access lives in `src/lib/db/`.
   (`lib/party/skills-done.ts`); the cell's green fill stays what it was,
   the rank against the cap or the target.
   **The player may count the plan into that tick** (owner, 27 December
-  2026: a setting, the default staying as above). With Setup's
+  2026: a setting, the default staying as above). With the
   `planTicks` on, a line is ticked by the first of these that applies
   (`lineComplete` in `lib/skills/complete.ts`): the plan's extra rank
   reached; else the plan's mandatory rank reached; else, for a line no
@@ -471,7 +471,7 @@ including a server. Database access lives in `src/lib/db/`.
   it reads that (`lib/party/line-ticks.ts` for a character's pages,
   `LineCell.tick` in the grid), so no two places can disagree. The gear
   beside "Skill lines" on a character's Skills page sets it
-  (`LineTickSetting`), as does Setup; the grid's legend says which rule
+  (`LineTickSetting`), as does Settings; the grid's legend says which rule
   is on.
 - **A role carries the icon its player picks** (owner, December 2026:
   an assortment befitting the game, heavy armor for a tank, dual wield
@@ -488,12 +488,71 @@ including a server. Database access lives in `src/lib/db/`.
   and `RoleMarks` on every look's roster). Roles are made, colored and
   given icons in one window (`RoleManagerModal`), opened from "Manage
   roles" in any character's role menu.
-- **Setup's Preferences are how Nirnside behaves, where the player may
-  choose** (owner, December 2026). Each choice is listed once, with its
-  words and what it is until chosen, in `lib/prefs/list.ts`; the answers
-  are kept in `meta['preferences']` (`lib/prefs/store.ts`), and
-  `PreferencesPanel` draws a switch for each. A new one is a line in that
-  list, read where it applies.
+- **Settings is one place, and it takes the whole window** (owner, 28
+  December 2026: the settings were primitive; make them modern like the
+  update screen, with an operating system's navigation and animations,
+  "maybe even a tiny sound"; and "anything adjustable should be in its
+  own category and changeable from there", with "a display next to each
+  one to display how it would look"). The page is `/setup` in every look
+  (the menu calls it Settings), one page re-exported by each, drawn by
+  `components/settings/space.tsx`:
+  - **Categories down the side, one adjustable thing a row.** The
+    categories and everything in them are listed once, in
+    `lib/settings/catalog.ts`: the rail, the search box and a link that
+    opens Settings at one thing (`/setup?s=skills#planTicks`) all read
+    it. A page lists its own things first, then every yes-or-no choice
+    filed under it. **Anything the player can adjust has a row here**,
+    also when it can be changed where it shows (the gear on Skills, a
+    look's own switcher, Today's list): a new adjustable thing is not
+    done until it is in the catalog. Nothing is in two places in
+    Settings, and Atlas's older settings window is a link to it.
+  - **A yes-or-no choice is a line in `lib/prefs/list.ts`**, with its
+    words, what it is until chosen, and its `category`. The answers are
+    kept in `meta['preferences']` (`lib/prefs/store.ts`). With a category
+    it shows in Settings as a switch with nothing more written; read it
+    where it applies.
+  - **An example beside the choice**, where there is something to show
+    (`components/settings/previews.tsx`), drawn live from the choice.
+    Where a rule decides the picture the rule itself is asked: the ticks
+    in the Skills example come from `lineTick`. The characters in an
+    example are made up, and its caption says so. Each look's small
+    window is in that look's real colours (`scripts/settings.test.mjs`
+    reads them from the stylesheets).
+  - **It wears the look it was opened in.** `settings.css` has no colour
+    of its own (the same test holds it to that): only the look's tokens,
+    radii and typefaces, so it is glass in Orrery, iron in Lorebook and
+    ink on paper in Inkwash. It stands where the page stands, inside
+    the look's frame, and covers the window from there; the frame is not
+    shown meanwhile, and whatever around the page would pin a fixed box
+    to itself (a frame's frosted glass, a page's arrival) lets go while
+    Settings is open (`.set-anchor` in `settings.css`). It is **not put
+    on the body by a portal**: a node added to the body while the page
+    was still being taken over from the server made React throw the page
+    away and draw it again, in Atlas, now and then. The server sends
+    Settings whole, so nothing flashes. The frame's update button is not
+    seen meanwhile, so it is in Settings too (Updates and about).
+  - **Motion says where you are**: a highlight that glides between
+    categories, a page that comes from below when reached going down the
+    list and from above going up, rows a beat apart, switches that
+    settle, an example that answers its switch. Inkwash, the still look,
+    keeps only the fades; reduced motion stills everything.
+  - **Keys, as a console's settings take them**: up and down move
+    through the categories, right or Enter goes into the page, left
+    comes back, "/" searches, Escape leaves, to the page Settings was
+    opened from. The category is kept in the address in place, so
+    Settings is one step of the window's history. A control that is
+    saving is busy, never disabled: a disabled button drops the
+    keyboard's focus.
+  - **The sounds are made here** (`lib/settings/sound.ts`): short tones
+    from the browser's own synthesizer, no file shipped or fetched and
+    nobody's recording. Quiet (a test caps the volume), played only in
+    Settings and only in answer to a key or a click, and one switch
+    turns them off (`sounds`). On is two notes up and off two notes
+    down. They shipped unheard: a sandbox has no ears, so what they
+    are like is the owner's to say (`docs/notes.md`).
+  - **With nothing read from the game yet, Settings opens on Game and
+    addons**, which is where that is mended; a read that fails must not
+    stop the page opening (`safe` in the page).
 - **A yes or no is a tick box, after the name** (owner, December 2026).
   In a list of things that are done or not (a dungeon's quest, a skyshard,
   a daily), the name comes first and the box stands after it at the row's
@@ -700,7 +759,7 @@ its clocks (the Mundus stones and Champion constellations are stars).
   pages show the roster as a constellation of crests (`[` and `]` step
   along), their Champion Points as a ring by discipline.
 - Addresses mirror Party's under `/orrery`; `toOrreryHref` maps Atlas and
-  Party links. The deep tools (inventory, Library, Planner, Setup, Craft, a
+  Party links. The deep tools (inventory, Library, Planner, Settings, Craft, a
   character's sub-pages) are Party's pages, re-exported in the Orrery frame.
 
 ### The Lorebook look
@@ -945,6 +1004,7 @@ Write these once; a new look lays them out.
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery, Lorebook and Inkwash, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
+| Settings: the whole-window space, its parts, examples and pages; the catalog, the choices and the sounds (§7, "Settings is one place") | `src/components/settings/`, `src/app/settings.css`, `src/lib/settings/`, `src/lib/prefs/`, `src/app/(atlas)/setup` |
 | The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery, Lorebook and Inkwash show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail. While it installs, every look shows the launcher's picture (`UpdateScreen`; §7, "The launcher's window") | `src/components/app-update.tsx`, `src/components/update-screen.tsx`, `src/app/update.css` |
 | **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
 | What a click shows while its page is on the way: nothing for a page that comes at once, a line across the top after 150 ms, one real reload for a page that never comes (`NavWait`, drawn by `Live` in every frame). There is no placeholder page (§3, "Speed") | `src/components/nav-wait.tsx` |
@@ -986,7 +1046,7 @@ Write these once; a new look lays them out.
      the addons to ESOUI.
 
   Nirnside reminds whoever runs it: from the first save made on a new
-  patch, the Library and Setup's data health say the catalog is one patch
+  patch, the Library and Settings' data health say the catalog is one patch
   behind (`catalogBehind` in `game/health.ts`, `CatalogPatchNotice`). For a
   player the next Nirnside update clears it; for the owner it is the cue
   to scan and publish.
@@ -1054,6 +1114,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Snapshot shape | `src/lib/snapshot/schema.ts` |
 | Database | `src/lib/db/index.ts` (schema, and what is remembered: §3 "Speed"), `import.ts`, `queries.ts`, `items.ts`, `game-items.ts`, `game-knowledge.ts` |
 | Speed: what is remembered, the warm-up, what a click shows | §3 "Speed", `src/lib/db/index.ts`, `src/lib/warm.ts`, `src/components/nav-wait.tsx` |
+| Settings | `src/components/settings/`, `src/lib/settings/catalog.ts`, `src/lib/prefs/list.ts`, `src/app/settings.css` (§7, "Settings is one place") |
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |

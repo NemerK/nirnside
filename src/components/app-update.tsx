@@ -230,6 +230,24 @@ export function AppUpdate() {
 }
 
 /**
+ * Settings → Updates: says where this copy stands, and offers the update
+ * when one is ready. The same check and the same screen as everywhere.
+ */
+export function UpdateStatus({ className = "" }: { className?: string }) {
+  const update = useAppUpdate();
+  const { status } = update;
+  if (update.phase === "updating") return createPortal(<Updating update={update} />, document.body);
+  if (!status) return <span className={className}>Checking…</span>;
+  if (!status.available) return <span className={className}>You have the newest version.</span>;
+  return (
+    <button type="button" onClick={update.start} className={`update-button rounded-full ${className}`} aria-label="Update Nirnside: an update is ready">
+      <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
+      <span>Update{status.label ? ` to ${status.label}` : ""}</span>
+    </button>
+  );
+}
+
+/**
  * Party, Orrery and Lorebook: a green button in the frame, there only
  * while an update is ready (green is "ready" in every look). `className`
  * gives it the frame's shape; `labelClassName` lets a narrow rail keep

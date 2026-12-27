@@ -31,7 +31,7 @@ const SECTION_LABEL: Record<string, string> = {
   achievements: "Achievements",
   encyclopedia: "Encyclopedia",
   collections: "Collections",
-  setup: "Setup",
+  setup: "Settings",
   search: "Search",
 };
 

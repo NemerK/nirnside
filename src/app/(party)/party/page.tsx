@@ -51,7 +51,7 @@ export default function ProfilePage() {
             : "Nirnside hasn't read your account yet. Setup finds your ESO folder and installs the addon."}
         </p>
         <Link href="/party/setup" className="mt-6 inline-block rounded-lg bg-accent px-4 py-2 font-medium text-accent-fg">
-          Open Setup
+          Open Settings
         </Link>
       </div>
     );

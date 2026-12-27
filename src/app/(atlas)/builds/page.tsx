@@ -27,7 +27,7 @@ export default function BuildsPage() {
             href="/setup"
             className="inline-flex items-center gap-2 rounded-lg border border-accent/40 bg-accent-soft px-4 py-2 text-sm font-medium text-accent hover:bg-accent hover:text-accent-fg"
           >
-            Open Setup
+            Open Settings
           </Link>
           <LoadDemoButton />
         </div>

@@ -90,7 +90,7 @@ function Onboarding({
             className="inline-flex items-center gap-2 rounded-lg border border-accent/40 bg-accent-soft px-4 py-2 text-sm font-medium text-accent hover:bg-accent hover:text-accent-fg"
           >
             <MonitorSmartphone className="h-4 w-4" />
-            Open Setup
+            Open Settings
           </Link>
         </EmptyState>
       ) : (

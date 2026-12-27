@@ -68,7 +68,7 @@ export default function LorebookOverview() {
           }
         />
         <Link href="/lorebook/setup" className="inline-block bg-accent px-4 py-2 text-[15px] text-accent-fg">
-          Open Setup
+          Open Settings
         </Link>
       </div>
     );

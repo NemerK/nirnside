@@ -5,13 +5,15 @@ export function Card({
   children,
   className = "",
   as: As = "div",
+  id,
 }: {
   children: ReactNode;
   className?: string;
   as?: "div" | "section";
+  id?: string;
 }) {
   return (
-    <As className={`rounded-xl border border-border bg-surface/70 ${className}`}>{children}</As>
+    <As id={id} className={`rounded-xl border border-border bg-surface/70 ${className}`}>{children}</As>
   );
 }
 

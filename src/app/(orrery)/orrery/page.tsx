@@ -72,7 +72,7 @@ export default function OrrerySky() {
             : "Nirnside hasn't read your account yet. Setup finds your ESO folder and installs the addons."}
         </p>
         <Link href="/orrery/setup" className="mt-6 inline-block rounded-full bg-accent px-5 py-2 text-[14px] font-medium text-accent-fg">
-          Open Setup
+          Open Settings
         </Link>
       </div>
     );

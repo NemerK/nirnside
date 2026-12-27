@@ -162,7 +162,7 @@ export const ATLAS_NAV: IaGroup[] = [
     items: [
       {
         id: "setup",
-        label: "Setup",
+        label: "Settings",
         href: "/setup",
         blurb: "Find ESO, install addons, choose modules and look.",
         permanent: true,

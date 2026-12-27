@@ -53,6 +53,19 @@ work and delete it here.
     restart, are for the owner's next update to show. An update started
     from a version older than this one still shows the old screen: the
     page that is open is the old version's.
+  - *Settings (28 December 2026).* The whole-window Settings was looked at
+    in a sandbox browser in all five looks, at 800 to 1920 wide, with the
+    keyboard, with reduced motion, and with the guard on. Not done, and
+    worth doing: the pieces it shows that were written before it keep
+    their older dress inside the new page (the four setup steps, the
+    health checks, the pictures); a character's own list of dailies and
+    the roster's order are still set where they show, with no row here;
+    the rail does not say when an update is ready (Updates and about
+    does). **The sounds shipped unheard**: the notes are counted in the
+    test browser and their volume is capped by a test, but nobody had
+    listened; if they grate, change `SOUNDS` in `lib/settings/sound.ts`
+    or turn the choice's default off. The small windows of the looks are
+    drawings in each look's real colours, not pictures of the app.
   - *The taskbar icon (27 December 2026).* The owner saw it blurred; the
     cause and the cure are in `installer/taskbar_windows.go`. Seen on a
     GitHub Windows runner (build 26100, Edge, 100% scale) with a

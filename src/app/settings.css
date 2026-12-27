@@ -1,0 +1,1117 @@
+/*
+ * Settings (components/settings/): the whole window, as an operating
+ * system's settings are (owner, 28 December 2026: modern like the update
+ * screen, an OS's navigation, animations, a live example beside each
+ * choice).
+ *
+ * It wears the look it was opened in: every colour here is one of the
+ * look's own tokens (--bg, --surface, --accent…), its radii and its
+ * typefaces, so it is night glass in Orrery, iron in Lorebook and ink on
+ * paper in Inkwash with nothing said twice. No colour of its own, no gold.
+ *
+ * Motion: one arrival; a highlight that glides between categories; a page
+ * that comes from the side it was reached from; switches that settle. All
+ * of it stops for reduced motion, and Inkwash, the still look, keeps only
+ * the fades.
+ */
+
+/* While Settings is open the frame around it is not shown and cannot be
+   tabbed into: Settings is the whole window. The frame is whatever child of
+   the body holds Settings; Settings itself is shown again below. */
+body > :has(.set-anchor) {
+  visibility: hidden;
+}
+/* The window itself does not scroll while Settings has it: only the page inside Settings does. */
+html:has(.set-anchor),
+html:has(.set-anchor) body {
+  overflow: hidden !important;
+}
+/* Settings stands inside the look's frame and covers the window from there
+   (position: fixed). Anything around it that would pin a fixed box to
+   itself, as a frame's frosted glass or a page's arrival does, lets go
+   while Settings is open. Nothing of it is seen meanwhile. */
+:has(.set-anchor) {
+  transform: none !important;
+  perspective: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  contain: none !important;
+  container-type: normal !important;
+  content-visibility: visible !important;
+  will-change: auto !important;
+  opacity: 1 !important;
+  /* A page's arrival that moves it pins a fixed box for as long as it runs or holds, even at rest. */
+  animation: none !important;
+  transition: none !important;
+}
+
+.set {
+  --set-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --set-spring: cubic-bezier(0.3, 1.4, 0.45, 1);
+  --set-r: var(--radius-xl, 14px);
+  --set-r-sm: var(--radius-md, 8px);
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  visibility: visible;
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans, system-ui), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  /* Clipped, not hidden: nothing may scroll the space itself, not even a script bringing a row into view. */
+  overflow: clip;
+  animation: set-open 260ms var(--set-ease) both;
+}
+.set[data-leaving] {
+  animation: set-close 170ms ease-in both;
+}
+@keyframes set-open {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes set-close {
+  to {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+}
+
+/* The picture behind: Nirnside's orrery, as in the launcher, in the look's own ink and very faint. */
+.set-sky {
+  position: absolute;
+  right: -14vh;
+  bottom: -22vh;
+  width: 78vh;
+  aspect-ratio: 1;
+  color: var(--accent);
+  opacity: 0.09;
+  pointer-events: none;
+}
+.set-sky svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+.set-sky circle,
+.set-sky line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.set-sky .set-sky-dot {
+  fill: currentColor;
+  stroke: none;
+}
+.set-sky-turn {
+  transform-origin: 0 0;
+  animation: set-turn var(--t, 160s) linear infinite;
+}
+@keyframes set-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- The top strip ---- */
+.set-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 24px 14px;
+  position: relative;
+  z-index: 2;
+}
+.set-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    color 140ms,
+    border-color 140ms,
+    transform 180ms var(--set-ease);
+}
+.set-leave:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+.set-leave:hover svg {
+  transform: translateX(-2px);
+}
+.set-leave svg {
+  transition: transform 180ms var(--set-ease);
+}
+.set-leave:active {
+  transform: scale(0.97);
+}
+.set-title {
+  margin: 0;
+  font: 500 22px/1 var(--font-display, var(--font-sans, system-ui)), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.set-who {
+  color: var(--fg-subtle);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.set-top-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Search */
+.set-search {
+  position: relative;
+  width: min(22rem, 34vw);
+}
+.set-search input {
+  width: 100%;
+  height: 36px;
+  padding: 0 34px 0 34px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color 140ms,
+    box-shadow 140ms,
+    background 140ms;
+}
+.set-search input::placeholder {
+  color: var(--fg-subtle);
+}
+.set-search input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.set-search > svg {
+  position: absolute;
+  left: 11px;
+  top: 10px;
+  width: 16px;
+  height: 16px;
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+.set-search kbd {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font: 11px/18px var(--font-sans, system-ui), system-ui, sans-serif;
+  text-align: center;
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+.set-found {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--set-r);
+  background: var(--surface);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.28);
+  max-height: min(60vh, 26rem);
+  overflow-y: auto;
+  animation: set-drop 160ms var(--set-ease) both;
+}
+@keyframes set-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.set-found button {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--set-r-sm);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.set-found button[data-at],
+.set-found button:hover {
+  background: var(--accent-soft);
+}
+.set-found small {
+  color: var(--fg-subtle);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.set-found-none {
+  padding: 10px;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+/* ---- The rail ---- */
+.set-rail {
+  position: relative;
+  z-index: 1;
+  padding: 6px 12px 20px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.set-glide {
+  position: absolute;
+  left: 16px;
+  right: 12px;
+  top: 0;
+  height: var(--h, 44px);
+  transform: translateY(var(--y, 0px));
+  border-radius: var(--set-r);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent);
+  transition:
+    transform 320ms var(--set-spring),
+    height 220ms var(--set-ease);
+  pointer-events: none;
+}
+.set-glide::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.set-glide[data-fresh] {
+  transition: none;
+}
+.set-cat {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  border-radius: var(--set-r);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 160ms;
+  animation: set-rise 380ms var(--set-ease) both;
+  animation-delay: calc(60ms + var(--i, 0) * 28ms);
+}
+.set-cat:hover {
+  color: var(--fg);
+}
+.set-cat[aria-selected="true"] {
+  color: var(--fg);
+  font-weight: 600;
+}
+.set-cat svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 260ms var(--set-spring);
+}
+.set-cat[aria-selected="true"] svg {
+  color: var(--accent);
+  transform: scale(1.08);
+}
+.set-cat small {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--fg-subtle);
+  white-space: nowrap;
+}
+.set-cat small[data-tone="warn"] {
+  color: var(--danger);
+}
+.set-cat small[data-tone="ok"] {
+  color: var(--ok);
+}
+.set :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.set-cat:focus-visible {
+  outline-offset: -2px;
+}
+.set-rail-foot {
+  margin: 18px 12px 0 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--fg-subtle);
+  font-size: 12px;
+}
+.set-rail-foot kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: 11px/16px var(--font-sans, system-ui), system-ui, sans-serif;
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+/* ---- The page of a category ---- */
+.set-pane {
+  position: relative;
+  z-index: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 4px 28px 56px 12px;
+  scrollbar-gutter: stable;
+}
+.set-page {
+  max-width: 64rem;
+}
+.set-page[data-dir="1"] {
+  animation: set-from-below 300ms var(--set-ease) both;
+}
+.set-page[data-dir="-1"] {
+  animation: set-from-above 300ms var(--set-ease) both;
+}
+.set-page[data-dir="0"] {
+  animation: set-rise 380ms var(--set-ease) 80ms both;
+}
+@keyframes set-from-below {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@keyframes set-from-above {
+  from {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+@keyframes set-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.set-head {
+  padding: 6px 4px 18px;
+}
+.set-head h2 {
+  margin: 0;
+  font: 500 clamp(26px, 3.2vw, 36px) / 1.1 var(--font-display, var(--font-sans, system-ui)), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.set-head p {
+  margin: 8px 0 0;
+  color: var(--fg-muted);
+  font-size: 15px;
+  max-width: 44rem;
+}
+
+/* One adjustable thing: its words and control, and its example beside it. */
+.set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--set-r);
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  overflow: hidden;
+  scroll-margin-top: 12px;
+  animation: set-rise 360ms var(--set-ease) both;
+  animation-delay: calc(70ms + var(--i, 0) * 45ms);
+  transition:
+    border-color 200ms,
+    box-shadow 300ms;
+}
+.set-row[data-shows] {
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+}
+.set-row[data-found] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.set-row-main {
+  padding: 18px 20px;
+  min-width: 0;
+}
+.set-row-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.set-row h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.set-row-words {
+  margin: 4px 0 0;
+  color: var(--fg-muted);
+  font-size: 13.5px;
+  max-width: 38rem;
+}
+.set-row-body {
+  margin-top: 14px;
+}
+.set-row-show {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border-left: 1px solid var(--border);
+  background: color-mix(in oklab, var(--surface-2) 70%, transparent);
+  min-width: 0;
+}
+/* A long row scrolls past its example, which stays in view beside it. */
+.set-row-show > :first-child {
+  position: sticky;
+  top: 16px;
+}
+.set-row-show > figcaption,
+.set-show-cap {
+  color: var(--fg-subtle);
+  font-size: 11.5px;
+}
+.set-note {
+  margin: 10px 0 0;
+  color: var(--fg-subtle);
+  font-size: 12.5px;
+}
+
+/* A switch that settles. */
+.set-switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition:
+    background 200ms,
+    border-color 200ms;
+}
+.set-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--fg-muted);
+  transition:
+    transform 300ms var(--set-spring),
+    background 200ms,
+    width 160ms;
+}
+.set-switch:active::after {
+  width: 22px;
+}
+.set-switch[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.set-switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+  background: var(--accent-fg);
+}
+.set-switch[aria-checked="true"]:active::after {
+  transform: translateX(16px);
+}
+.set-switch[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* One of several, with the pick gliding. */
+.set-seg {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.set-seg-glide {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  transform: translateX(calc(var(--at) * 100%));
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    0 1px 3px rgb(0 0 0 / 0.18);
+  transition: transform 300ms var(--set-spring);
+}
+.set-seg button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms;
+}
+.set-seg button[aria-checked="true"] {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* Buttons in a page. */
+.set-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--set-r-sm);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--set-ease),
+    border-color 140ms,
+    background 140ms;
+}
+.set-btn:hover {
+  border-color: var(--accent);
+}
+.set-btn:active {
+  transform: scale(0.97);
+}
+.set-btn[data-kind="go"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.set-btn[data-kind="danger"]:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.set-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.set-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Chips to tick, in groups (the sections, the dailies). */
+.set-group + .set-group {
+  margin-top: 14px;
+}
+.set-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.set-group-head h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.set-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--fg-subtle);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.set-link:hover {
+  color: var(--fg);
+}
+.set-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.set-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 160ms,
+    border-color 160ms,
+    color 160ms,
+    transform 160ms var(--set-ease);
+}
+.set-chip:active {
+  transform: scale(0.96);
+}
+.set-chip-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 4px;
+  color: transparent;
+  transition:
+    background 160ms,
+    border-color 160ms,
+    color 160ms;
+}
+.set-chip-box svg {
+  width: 11px;
+  height: 11px;
+}
+.set-chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  color: var(--fg);
+}
+.set-chip[aria-pressed="true"] .set-chip-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* A list of switches (the sections). */
+.set-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-list li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.set-list li + li {
+  border-top: 1px solid var(--border);
+}
+.set-list-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--set-r-sm);
+  color: var(--fg-subtle);
+  transition:
+    color 200ms,
+    border-color 200ms,
+    background 200ms;
+}
+.set-list li[data-on] .set-list-icon {
+  color: var(--accent);
+  border-color: color-mix(in oklab, var(--accent) 35%, transparent);
+  background: var(--accent-soft);
+}
+.set-list-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.set-list strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.set-list span.set-list-words {
+  display: block;
+  color: var(--fg-subtle);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- The examples ---- */
+.set-mini {
+  border: 1px solid var(--border);
+  border-radius: var(--set-r-sm);
+  background: var(--bg);
+  overflow: hidden;
+  font-size: 12px;
+}
+.set-mini-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: var(--fg-muted);
+  transition:
+    opacity 260ms,
+    max-height 300ms var(--set-ease),
+    padding 300ms var(--set-ease),
+    background 200ms;
+  max-height: 34px;
+  overflow: hidden;
+}
+.set-mini-row + .set-mini-row {
+  border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+}
+.set-mini-row[data-gone] {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  border-top-width: 0;
+}
+.set-mini-row[data-lit] {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.set-mini-row > span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-mini-row em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-subtle);
+}
+.set-mini-row svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.set-pop {
+  animation: set-pop 320ms var(--set-spring) both;
+}
+@keyframes set-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* The looks, each as a small window in its own colours. */
+.set-looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 10px;
+}
+.set-look {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 6px 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--set-r);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 180ms,
+    transform 220ms var(--set-ease),
+    box-shadow 220ms;
+}
+.set-look:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+.set-look[aria-checked="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  color: var(--fg);
+}
+.set-look strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 4px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.set-look span.set-look-words {
+  display: block;
+  margin: 2px 4px 0;
+  font-size: 11.5px;
+  color: var(--fg-subtle);
+  line-height: 1.35;
+}
+.set-look-win {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: calc(var(--set-r) - 4px);
+  overflow: hidden;
+  background: var(--w-bg);
+  box-shadow: inset 0 0 0 1px var(--w-line);
+}
+.set-look-win i {
+  position: absolute;
+  display: block;
+}
+
+/* The sound's example: five bars that jump when it plays. */
+.set-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  height: 44px;
+}
+.set-bars i {
+  width: 6px;
+  height: calc(var(--to, 80%) * 0.38);
+  border-radius: 3px;
+  background: var(--fg-subtle);
+  transition: background 200ms;
+}
+.set-bars[data-on] i {
+  background: var(--accent);
+}
+.set-bars[data-playing] i {
+  animation: set-bar 420ms var(--set-ease) both;
+  animation-delay: calc(var(--i) * 40ms);
+}
+@keyframes set-bar {
+  30% {
+    height: var(--to, 80%);
+  }
+}
+
+/* A notification, as the computer would show it. */
+.set-toast {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--set-r-sm);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  font-size: 12px;
+}
+.set-toast strong {
+  display: block;
+  color: var(--fg);
+  font-size: 12.5px;
+}
+.set-toast span {
+  color: var(--fg-muted);
+}
+.set-toast[data-off] {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+/* Older panels shown inside a page (the setup steps, the checks) sit flush. */
+.set-embed {
+  margin-top: 14px;
+  animation: set-rise 360ms var(--set-ease) both;
+  animation-delay: calc(70ms + var(--i, 0) * 45ms);
+}
+
+.set-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.set-facts dt {
+  color: var(--fg-subtle);
+}
+.set-facts dd {
+  margin: 0;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+/* Narrow windows: the example goes under its words, the rail thins to icons. */
+@media (max-width: 1060px) {
+  .set-row[data-shows] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-row-show {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 820px) {
+  .set {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  .set-cat {
+    grid-template-columns: 22px;
+    justify-content: center;
+    padding: 8px;
+  }
+  .set-cat > span,
+  .set-cat small,
+  .set-rail-foot,
+  .set-who {
+    display: none;
+  }
+  .set-rail {
+    padding: 6px 8px 20px;
+  }
+  .set-glide {
+    left: 8px;
+    right: 8px;
+  }
+  .set-pane {
+    padding-right: 14px;
+  }
+}
+
+/* Inkwash is the still look: it keeps the fades and lets go of the travel. */
+html.inkwash .set-page,
+html.inkwash .set-row,
+html.inkwash .set-embed,
+html.inkwash .set-cat {
+  animation-name: set-fade;
+  animation-duration: 200ms;
+}
+html.inkwash .set-sky {
+  opacity: 0.07;
+}
+html.inkwash .set-sky-turn {
+  animation: none;
+}
+@keyframes set-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .set,
+  .set *,
+  .set *::before,
+  .set *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Each row a beat after the one above it. */
+.set-page > :nth-child(2) { --i: 0; }
+.set-page > :nth-child(3) { --i: 1; }
+.set-page > :nth-child(4) { --i: 2; }
+.set-page > :nth-child(5) { --i: 3; }
+.set-page > :nth-child(6) { --i: 4; }
+.set-page > :nth-child(n + 7) { --i: 5; }
+
+/* Light and dark, side by side: the one in use is ringed. */
+.set-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.set-modes > div {
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--set-r-sm);
+  opacity: 0.55;
+  transition:
+    opacity 220ms,
+    border-color 220ms,
+    transform 300ms var(--set-spring);
+}
+.set-modes > div[data-in-use] {
+  opacity: 1;
+  border-color: var(--accent);
+  transform: scale(1.03);
+}
+.set-modes small {
+  display: block;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
