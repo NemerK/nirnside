@@ -19,6 +19,7 @@ import { getSkillLineByName, getSkillsForLine, getScripts, setHref, catalogAbili
 import { hrefForMythicOrSet } from "@/lib/collections/mythic-links";
 import type { Character, Wardrobe as WardrobeData } from "@/lib/snapshot/schema";
 import { readCharacter } from "@/lib/game/understand";
+import { characterLineTicks } from "@/lib/party/line-ticks";
 import { abilityLines, classLines, gameRules, lineCap, mundusTexts } from "@/lib/db/game-knowledge";
 import { rolesForCharacter } from "@/lib/roles/filter";
 import { presentSkillBook } from "@/lib/skills/present";
@@ -112,6 +113,14 @@ export default async function CharacterPage({ params, searchParams }: PageProps<
   } catch {
     lore = new Map();
   }
+  // Each line's tick, in the way the player chose (Setup's planTicks): the same one the other looks' rail shows.
+  const ticks = (() => {
+    try {
+      return characterLineTicks(c);
+    } catch {
+      return null;
+    }
+  })();
   const skillBook = presentSkillBook(
     c.skillLines,
     lore,
@@ -124,7 +133,7 @@ export default async function CharacterPage({ params, searchParams }: PageProps<
         return null;
       }
     },
-  );
+  ).map((category) => ({ ...category, lines: ticks ? category.lines.map((line) => ({ ...line, tick: ticks.of(line.name) })) : category.lines }));
   const goals = safeList(() => listGoals());
   const lines = safeList(() => skillLineChoices());
   const hrefForLine: Record<string, string> = {};

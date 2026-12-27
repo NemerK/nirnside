@@ -16,6 +16,7 @@ import { RoleMarks } from "@/components/role-badge";
 import { RosterFilters } from "@/components/party/roster-filters";
 import { buildLineGrid } from "@/lib/progress/grid";
 import { skillsDoneLookup } from "@/lib/party/skills-done";
+import { getPreferences } from "@/lib/prefs/store";
 import { account, rosterRows, ROSTER_FILTERS, rosterTags } from "@/lib/party/overview";
 import { skyshardTallies, type SkyshardTally } from "@/lib/party/skyshards";
 import { Ago } from "@/components/live-time";
@@ -143,7 +144,7 @@ function SkillGrid({ ids }: { ids: string[] }) {
   const { lines, lineIndex } = compareLines(characters);
   const goals = safe(() => listGoals(), []);
   const roles = safe(() => listRoles(), []).map((r) => ({ id: r.id, name: r.name }));
-  const grid = buildLineGrid({ subjects, lines, lineIndex, goals, skillsDone: safe(() => skillsDoneLookup(), undefined) });
+  const grid = buildLineGrid({ subjects, lines, lineIndex, goals, skillsDone: safe(() => skillsDoneLookup(), undefined), planTicks: safe(() => getPreferences().planTicks, false) });
   // The grid scrolls inside the screen, so line and character names stay in view.
   return (
     <div className="flex flex-col" style={{ height: "calc(100dvh - 12.5rem)" }}>

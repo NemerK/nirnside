@@ -1,14 +1,15 @@
 import { linesWithKeptCurses, readCurses } from "@/lib/game/curses";
 import { keptCurses } from "@/lib/db/curses";
 import { getPreferences } from "@/lib/prefs/store";
-import { lineDoneState, lineDoneWords, saveLineDone, type LineDone } from "@/lib/skills/done";
+import type { LineTick } from "@/lib/skills/complete";
+import { characterLineTicks, lineLastRank } from "@/lib/party/line-ticks";
+import { LineTickSetting } from "@/components/skills/line-tick-setting";
 import { formFromAddress } from "@/lib/skills/pick";
 import { HaveMark } from "@/components/have";
 import { ThresholdBar } from "@/components/targets/threshold-bar";
 import { characterLineSteps } from "@/lib/party/plan";
 import { stepLine, type Step } from "@/lib/goals/standing";
 import Link from "next/link";
-import { reportedLastRank } from "@/lib/game/skill-caps";
 import { notFound } from "next/navigation";
 import { getAccount, getCharacter } from "@/lib/db/queries";
 import { getScripts, getSkillLineByName, setHref, catalogAbilityLoreFor } from "@/lib/db/catalog-queries";
@@ -57,8 +58,8 @@ type RailLine = {
   subclassed: boolean;
   step?: Step;
   curse?: { active: boolean };
-  /** Its skills done in every form, of those with a rank to reach (lib/skills/done). */
-  skills: LineDone;
+  /** Its tick, in the way the player chose (lib/skills/complete); null where it carries no mark. */
+  tick: LineTick | null;
 };
 
 /** Every skill line of the character, grouped as in game: one click opens any line. */
@@ -68,24 +69,27 @@ function SkillRail({
   base,
   view,
   scripts,
+  planTicks,
 }: {
   groups: { category: string; lines: RailLine[] }[];
   selected: string | null;
   base: string;
   view: "lines" | "scribing";
   scripts: { known: number; total: number };
+  /** The ticks count the plan in (Setup's `planTicks`), for the gear that sets it. */
+  planTicks: boolean;
 }) {
   return (
     <nav
       aria-label="Skill lines"
       className="party-module max-h-[calc(100dvh-8.5rem)] overflow-y-auto p-2 lg:sticky lg:top-[6.75rem]"
     >
-      <div className="mb-2 grid grid-cols-2 gap-1 rounded-lg bg-surface-2/60 p-0.5 text-[12px]" role="group" aria-label="Show">
+      <div className="mb-2 grid grid-cols-[1fr_1fr_auto] gap-1 rounded-lg bg-surface-2/60 p-0.5 text-[12px]" role="group" aria-label="Show">
         <Link
           href={selected ? `${base}/skills?line=${encodeURIComponent(selected)}` : `${base}/skills`}
           aria-current={view === "lines" ? "page" : undefined}
           scroll={false}
-          className={`rounded-md px-2 py-1 text-center ${view === "lines" ? "bg-surface text-fg" : "text-fg-muted hover:text-fg"}`}
+          className={`whitespace-nowrap rounded-md px-1 py-1 text-center ${view === "lines" ? "bg-surface text-fg" : "text-fg-muted hover:text-fg"}`}
         >
           Skill lines
         </Link>
@@ -93,10 +97,11 @@ function SkillRail({
           href={`${base}/skills?view=scribing`}
           aria-current={view === "scribing" ? "page" : undefined}
           scroll={false}
-          className={`rounded-md px-2 py-1 text-center ${view === "scribing" ? "bg-surface text-fg" : "text-fg-muted hover:text-fg"}`}
+          className={`whitespace-nowrap rounded-md px-1 py-1 text-center ${view === "scribing" ? "bg-surface text-fg" : "text-fg-muted hover:text-fg"}`}
         >
           Scribing <span className="tabular-nums text-fg-subtle">{scripts.known}/{scripts.total}</span>
         </Link>
+        <LineTickSetting planTicks={planTicks} />
       </div>
       {groups.map((g) => (
         <section key={g.category} className="mb-2">
@@ -129,9 +134,9 @@ function SkillRail({
                           {l.rank}
                           {plan && aim ? <span className="text-fg-muted"> → {aim}</span> : l.cap && !done ? <span className="text-fg-subtle/70">/{l.cap}</span> : null}
                         </span>
-                        {/* The line's active skills: a green check once every one is done in every form. Passives are not counted. */}
-                        {l.skills.total > 0 ? (
-                          <HaveMark state={lineDoneState(l.skills)} have={l.skills.done} total={l.skills.total} title={lineDoneWords(l.skills)} size={14} />
+                        {/* The line's tick, in the way the player chose: by default its active skills done in every form. */}
+                        {l.tick ? (
+                          <HaveMark state={l.tick.state} have={l.tick.have} total={l.tick.total} title={l.tick.words} size={14} />
                         ) : (
                           <span className="inline-block w-[14px]" aria-hidden />
                         )}
@@ -186,15 +191,17 @@ function SkillsModule({
       name: l.name,
       category: l.category,
       rank: l.rank,
-      cap: reportedLastRank(l.lastRank, l.maxRank) ?? lineCap(l.name),
+      cap: lineLastRank(l),
       subclassed: !!l.subclassed,
       curse: curseOf(l.name) ? { active: curseOf(l.name)!.active } : undefined,
-      skills: saveLineDone(l.abilities),
+      tick: null,
     }));
   // The plan for this character, drawn on the lines it covers.
   const capOf = (name: string) => railLines.find((l) => l.name.toLowerCase() === name.trim().toLowerCase())?.cap ?? lineCap(name);
   const steps = characterLineSteps(c, capOf);
   for (const l of railLines) l.step = steps.get(l.name.toLowerCase());
+  const ticks = characterLineTicks(c, skillLines, steps);
+  for (const l of railLines) l.tick = ticks.of(l.name);
   const groups = [...new Set(railLines.map((l) => l.category))]
     .sort((a, b) => order(a) - order(b))
     .map((category) => ({
@@ -222,7 +229,7 @@ function SkillsModule({
     }));
     return (
       <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <SkillRail groups={groups} selected={null} base={base} view="scribing" scripts={scriptCount} />
+        <SkillRail groups={groups} selected={null} base={base} view="scribing" scripts={scriptCount} planTicks={ticks.withPlan} />
         <div className="min-w-0">
           <CharacterScripts scripts={scripts} />
         </div>
@@ -258,12 +265,13 @@ function SkillsModule({
   const current = fullBook.find((cg) => cg.lines.some((l) => l.name === selected?.name)) ?? fullBook[0];
   const found = current?.lines.find((l) => l.name === selected?.name) ?? current?.lines[0];
   const curse = found ? curseOf(found.name) : undefined;
-  const lineView = found && curse ? { ...found, curse: { active: curse.active, kept: curse.from === "kept", asOf: curse.asOf } } : found;
+  const withCurse = found && curse ? { ...found, curse: { active: curse.active, kept: curse.from === "kept", asOf: curse.asOf } } : found;
+  const lineView = withCurse ? { ...withCurse, tick: ticks.of(withCurse.name) } : withCurse;
   const book = current && lineView ? [{ ...current, lines: [lineView] }] : [];
 
   return (
     <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <SkillRail groups={groups} selected={selected?.name ?? null} base={base} view="lines" scripts={scriptCount} />
+      <SkillRail groups={groups} selected={selected?.name ?? null} base={base} view="lines" scripts={scriptCount} planTicks={ticks.withPlan} />
       <div className="min-w-0">
         {book.length === 0 ? (
           <p className="party-module px-5 py-8 text-center text-fg-muted">No skills captured yet.</p>

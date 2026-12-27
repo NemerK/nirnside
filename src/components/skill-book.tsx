@@ -12,7 +12,8 @@ import { SkillHover } from "@/components/skill-hover";
 import { Ago } from "@/components/live-time";
 import type { AbilitySlotView, AbilityView, SkillCategoryView, SkillLineView } from "@/lib/skills/present";
 import { romanRank } from "@/lib/skills/ability";
-import { formDone, lineDone, lineDoneState, lineDoneWords, lineFinished, passiveDone, skillDone, skillDoneWords, type Done } from "@/lib/skills/done";
+import { formDone, lineDone, passiveDone, skillDone, skillDoneWords, type Done } from "@/lib/skills/done";
+import { lineTick } from "@/lib/skills/complete";
 import { CheckBox, checkState } from "@/components/check-box";
 import { HaveMark } from "@/components/have";
 import { CLASS_MASTERY_POINTS } from "@/lib/game/class-mastery";
@@ -242,6 +243,14 @@ function classRank(name: string): number {
 }
 
 /** Class lines sit under the class that owns them. A subclass stays with its own class. */
+/**
+ * A line's tick: the one the page set (it knows the plan and the player's
+ * choice), else the line's own skills, done in every form.
+ */
+function tickOf(line: SkillLineView) {
+  return line.tick !== undefined ? line.tick : lineTick({ withPlan: false, rank: line.rank, cap: null, skills: lineDone(line.abilities) });
+}
+
 function lineGroups(lines: SkillLineView[], categoryName: string, characterClass?: string | null) {
   const isClass = categoryName.trim().toLowerCase() === "class";
   if (!isClass) return [{ title: null as string | null, lines }];
@@ -418,7 +427,7 @@ export function SkillBook({
                   {group.lines.map((l) => {
                     const known = l.abilities.filter((a) => a.purchased).length;
                     const active = l.id === line?.id;
-                    const skills = lineDone(l.abilities);
+                    const tick = tickOf(l);
                     return (
                       <li key={l.id}>
                         <button
@@ -434,9 +443,9 @@ export function SkillBook({
                           </span>
                           <span className="flex shrink-0 items-center gap-1.5">
                             <span className="text-xs tabular-nums text-fg-subtle">{l.rank}</span>
-                            {/* The line's active skills: a green check once every one is done in every form. Passives are not counted. */}
-                            {skills.total > 0 ? (
-                              <HaveMark state={lineDoneState(skills)} have={skills.done} total={skills.total} title={lineDoneWords(skills)} size={14} />
+                            {/* The line's tick, in the way the player chose: by default its active skills done in every form. */}
+                            {tick ? (
+                              <HaveMark state={tick.state} have={tick.have} total={tick.total} title={tick.words} size={14} />
                             ) : (
                               <span className="inline-block w-[14px]" aria-hidden />
                             )}
@@ -569,14 +578,12 @@ export function SkillBook({
                     ? `${line.abilities.filter((a) => a.purchased).length}/${CLASS_MASTERY_POINTS} Class Mastery Points spent`
                     : `Line rank ${line.rank}`}
                   {(() => {
-                    const d = lineDone(line.abilities);
-                    return d.total > 0 ? (
-                      <span title="Active and ultimate skills at their last rank in every form. Passives are bought, not leveled, and are not counted." className="inline-flex items-center gap-1.5 align-middle">
+                    const t = line.classMastery ? null : tickOf(line);
+                    return t ? (
+                      <span title={t.words} className="inline-flex items-center gap-1.5 align-middle">
                         <span aria-hidden>{" · "}</span>
-                        <HaveMark state={lineDoneState(d)} have={d.done} total={d.total} title={lineDoneWords(d)} size={14} />
-                        <span className={lineFinished(d) ? "text-ok" : undefined}>
-                          {lineFinished(d) ? `Finished: all ${d.total} done` : `${d.done} of ${d.total} done`}
-                        </span>
+                        <HaveMark state={t.state} have={t.have} total={t.total} title={t.words} size={14} />
+                        <span className={t.complete ? "text-ok" : undefined}>{t.label}</span>
                       </span>
                     ) : null;
                   })()}

@@ -459,6 +459,20 @@ including a server. Database access lives in `src/lib/db/`.
   of every character who has finished that line
   (`lib/party/skills-done.ts`); the cell's green fill stays what it was,
   the rank against the cap or the target.
+  **The player may count the plan into that tick** (owner, 27 December
+  2026: a setting, the default staying as above). With Setup's
+  `planTicks` on, a line is ticked by the first of these that applies
+  (`lineComplete` in `lib/skills/complete.ts`): the plan's extra rank
+  reached; else the plan's mandatory rank reached; else, for a line no
+  target covers, its last rank reached with every active skill done in
+  every form (a line of passives alone: its last rank). Where a plan
+  covers the line its skills are not asked for as well. One function
+  gives the tick in either way (`lineTick`), and everything that draws
+  it reads that (`lib/party/line-ticks.ts` for a character's pages,
+  `LineCell.tick` in the grid), so no two places can disagree. The gear
+  beside "Skill lines" on a character's Skills page sets it
+  (`LineTickSetting`), as does Setup; the grid's legend says which rule
+  is on.
 - **A role carries the icon its player picks** (owner, December 2026:
   an assortment befitting the game, heavy armor for a tank, dual wield
   swords for a damage dealer, and so on). Roles are the player's own

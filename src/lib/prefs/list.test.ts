@@ -8,6 +8,12 @@ test("the picked skill is kept until the player turns that off", () => {
   assert.equal(cleanPreferences({ keepSkill: false }).keepSkill, false);
 });
 
+test("a line's tick leaves the plan out until the player asks for it", () => {
+  assert.equal(DEFAULT_PREFERENCES.planTicks, false);
+  assert.equal(cleanPreferences({ planTicks: true }).planTicks, true);
+  assert.equal(cleanPreferences({ planTicks: true }).keepSkill, true, "one choice does not move another");
+});
+
 test("an answer that is not yes or no changes nothing, and unknown choices are dropped", () => {
   assert.deepEqual(cleanPreferences({ keepSkill: "no", other: true }), DEFAULT_PREFERENCES);
   assert.deepEqual(cleanPreferences("nonsense"), DEFAULT_PREFERENCES);

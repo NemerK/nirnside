@@ -13,6 +13,13 @@ export const PREFERENCES = [
       "On a character's Skills page, the skill you clicked stays picked as you go through the roster, so you can see who has what. The skill line is kept either way.",
     fallback: true,
   },
+  {
+    id: "planTicks",
+    label: "Count my plan when ticking skill lines",
+    description:
+      "Off: a line is ticked when all of its active skills and their morphs are maxed. On: a planned line is ticked at its planned rank (the extra rank if you set one, otherwise the mandatory one), and a line with no plan at its last rank with every skill maxed.",
+    fallback: false,
+  },
 ] as const;
 
 export type PreferenceId = (typeof PREFERENCES)[number]["id"];
