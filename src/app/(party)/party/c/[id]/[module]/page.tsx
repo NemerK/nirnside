@@ -1,7 +1,9 @@
 import { linesWithKeptCurses, readCurses } from "@/lib/game/curses";
 import { keptCurses } from "@/lib/db/curses";
 import { getPreferences } from "@/lib/prefs/store";
+import { lineDoneState, lineDoneWords, saveLineDone, type LineDone } from "@/lib/skills/done";
 import { formFromAddress } from "@/lib/skills/pick";
+import { HaveMark } from "@/components/have";
 import { ThresholdBar } from "@/components/targets/threshold-bar";
 import { characterLineSteps } from "@/lib/party/plan";
 import { stepLine, type Step } from "@/lib/goals/standing";
@@ -47,7 +49,17 @@ function skillLineHref(name: string, className?: string | null): string | null {
   return row ? `/encyclopedia/skills/${encodeURIComponent(row.entry.id)}` : null;
 }
 
-type RailLine = { name: string; category: string; rank: number; cap: number | null; subclassed: boolean; step?: Step; curse?: { active: boolean } };
+type RailLine = {
+  name: string;
+  category: string;
+  rank: number;
+  cap: number | null;
+  subclassed: boolean;
+  step?: Step;
+  curse?: { active: boolean };
+  /** Its skills done in every form, of those with a rank to reach (lib/skills/done). */
+  skills: LineDone;
+};
 
 /** Every skill line of the character, grouped as in game: one click opens any line. */
 function SkillRail({
@@ -112,9 +124,17 @@ function SkillRail({
                           <span className={`ml-1 text-[11px] ${l.curse.active ? "text-ok" : "text-fg-subtle"}`}>{l.curse.active ? "active" : "not active"}</span>
                         ) : null}
                       </span>
-                      <span className={`shrink-0 text-[12px] tabular-nums ${done ? "text-ok" : plan ? "text-fg" : "text-fg-subtle"}`} title={plan ? stepLine(plan) : undefined}>
-                        {l.rank}
-                        {plan && aim ? <span className="text-fg-muted"> → {aim}</span> : l.cap && !done ? <span className="text-fg-subtle/70">/{l.cap}</span> : null}
+                      <span className="flex shrink-0 items-center gap-1.5 self-center">
+                        <span className={`text-[12px] tabular-nums ${done ? "text-ok" : plan ? "text-fg" : "text-fg-subtle"}`} title={plan ? stepLine(plan) : undefined}>
+                          {l.rank}
+                          {plan && aim ? <span className="text-fg-muted"> → {aim}</span> : l.cap && !done ? <span className="text-fg-subtle/70">/{l.cap}</span> : null}
+                        </span>
+                        {/* The line's skills: a green check once every one is done in every form. */}
+                        {l.skills.total > 0 ? (
+                          <HaveMark state={lineDoneState(l.skills)} have={l.skills.done} total={l.skills.total} title={lineDoneWords(l.skills)} size={14} />
+                        ) : (
+                          <span className="inline-block w-[14px]" aria-hidden />
+                        )}
                       </span>
                     </span>
                     {plan ? (
@@ -169,6 +189,7 @@ function SkillsModule({
       cap: reportedLastRank(l.lastRank, l.maxRank) ?? lineCap(l.name),
       subclassed: !!l.subclassed,
       curse: curseOf(l.name) ? { active: curseOf(l.name)!.active } : undefined,
+      skills: saveLineDone(l.abilities),
     }));
   // The plan for this character, drawn on the lines it covers.
   const capOf = (name: string) => railLines.find((l) => l.name.toLowerCase() === name.trim().toLowerCase())?.cap ?? lineCap(name);

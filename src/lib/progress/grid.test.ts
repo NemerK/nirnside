@@ -89,6 +89,30 @@ describe("buildLineGrid", () => {
     assert.ok(!names.includes("Ardent Flame"));
   });
 
+  it("carries a character's skills done on the lines they have, and nowhere else", () => {
+    const asked: string[] = [];
+    const grid = buildLineGrid({
+      subjects: [nb, fresh],
+      lines,
+      lineIndex,
+      goals: [],
+      skillsDone: (id, line) => {
+        asked.push(`${id}:${line}`);
+        return line === "Assassination" ? { done: 9, total: 9 } : line === "Assault" ? { done: 0, total: 0 } : undefined;
+      },
+    });
+    const row = (name: string) => grid.groups.flatMap((g) => g.rows).find((r) => r.name === name)!;
+    assert.deepEqual(row("Assassination").cells[0].skills, { done: 9, total: 9 });
+    // A line with nothing that has a rank to reach carries no count.
+    assert.equal(row("Assault").cells[0].skills, undefined);
+    // A character no save has scanned has no rank on the line, so nothing is asked or shown for them.
+    assert.equal(row("Assassination").cells[1].skills, undefined);
+    assert.ok(asked.every((a) => a.startsWith("nb:")), asked.join(", "));
+    // Without the lookup the grid is as it was.
+    const plain = buildLineGrid({ subjects: [nb], lines, lineIndex, goals: [] });
+    assert.equal(plain.groups.flatMap((g) => g.rows).every((r) => r.cells.every((c) => c.skills === undefined)), true);
+  });
+
   it("orders class groups before weapon and alliance war", () => {
     const grid = buildLineGrid({ subjects: [nb], lines, lineIndex, goals: [] });
     assert.deepEqual(

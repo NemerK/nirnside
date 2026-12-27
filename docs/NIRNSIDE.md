@@ -444,6 +444,17 @@ including a server. Database access lives in `src/lib/db/`.
   skill's mark (`HaveMark`: green when all three forms are done, a ring
   filled as far as they are); and the line's heading counts the skills
   done in every form. Purchased stays its own fact beside it.
+  **A line says when it is finished** (owner, December 2026: a checkmark
+  on finished skill lines, per character). Finished is every skill of the
+  line done in every form and every passive at its last rank
+  (`lineFinished`, `saveLineDone`), which is another fact than the line's
+  own rank: a line at 50 can still have morphs to level. The same
+  `HaveMark` stands after the line's rank in a character's list of lines
+  (every look's rail, and Atlas's skill book) and in the line's heading,
+  and the roster's Skill lines grid puts a small green check in the cell
+  of every character who has finished that line
+  (`lib/party/skills-done.ts`); the cell's green fill stays what it was,
+  the rank against the cap or the target.
 - **A role carries the icon its player picks** (owner, December 2026:
   an assortment befitting the game, heavy armor for a tank, dual wield
   swords for a damage dealer, and so on). Roles are the player's own
