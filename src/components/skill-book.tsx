@@ -434,7 +434,7 @@ export function SkillBook({
                           </span>
                           <span className="flex shrink-0 items-center gap-1.5">
                             <span className="text-xs tabular-nums text-fg-subtle">{l.rank}</span>
-                            {/* The line's skills: a green check once every one is done in every form. */}
+                            {/* The line's active skills: a green check once every one is done in every form. Passives are not counted. */}
                             {skills.total > 0 ? (
                               <HaveMark state={lineDoneState(skills)} have={skills.done} total={skills.total} title={lineDoneWords(skills)} size={14} />
                             ) : (
@@ -571,7 +571,7 @@ export function SkillBook({
                   {(() => {
                     const d = lineDone(line.abilities);
                     return d.total > 0 ? (
-                      <span title="Skills at their last rank in every form, passives at theirs" className="inline-flex items-center gap-1.5 align-middle">
+                      <span title="Active and ultimate skills at their last rank in every form. Passives are bought, not leveled, and are not counted." className="inline-flex items-center gap-1.5 align-middle">
                         <span aria-hidden>{" · "}</span>
                         <HaveMark state={lineDoneState(d)} have={d.done} total={d.total} title={lineDoneWords(d)} size={14} />
                         <span className={lineFinished(d) ? "text-ok" : undefined}>

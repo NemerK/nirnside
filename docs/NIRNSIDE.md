@@ -445,9 +445,13 @@ including a server. Database access lives in `src/lib/db/`.
   filled as far as they are); and the line's heading counts the skills
   done in every form. Purchased stays its own fact beside it.
   **A line says when it is finished** (owner, December 2026: a checkmark
-  on finished skill lines, per character). Finished is every skill of the
-  line done in every form and every passive at its last rank
-  (`lineFinished`, `saveLineDone`), which is another fact than the line's
+  on finished skill lines, per character). Finished is every active and
+  ultimate skill of the line done in every form (`lineFinished`,
+  `saveLineDone`). **Passives are not counted** (owner, December 2026:
+  "only active skills and their morphs"): a passive has no progress of
+  its own, it becomes purchasable as the line's rank rises, so it keeps
+  its own tick in the skill book and a line of passives alone carries no
+  mark. Finished is another fact than the line's
   own rank: a line at 50 can still have morphs to level. The same
   `HaveMark` stands after the line's rank in a character's list of lines
   (every look's rail, and Atlas's skill book) and in the line's heading,

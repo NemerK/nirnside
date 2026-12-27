@@ -129,7 +129,7 @@ function SkillRail({
                           {l.rank}
                           {plan && aim ? <span className="text-fg-muted"> → {aim}</span> : l.cap && !done ? <span className="text-fg-subtle/70">/{l.cap}</span> : null}
                         </span>
-                        {/* The line's skills: a green check once every one is done in every form. */}
+                        {/* The line's active skills: a green check once every one is done in every form. Passives are not counted. */}
                         {l.skills.total > 0 ? (
                           <HaveMark state={lineDoneState(l.skills)} have={l.skills.done} total={l.skills.total} title={lineDoneWords(l.skills)} size={14} />
                         ) : (

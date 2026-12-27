@@ -19,10 +19,18 @@
  * a skill that is not purchased is not done; one that is purchased is not
  * known, and is shown as that.
  *
- * A line is finished when every skill of it is done in every form, and
- * every passive is at its last rank (owner, December 2026: a checkmark on
- * finished skill lines, per character). That is another fact than the
- * line's own rank: a line at rank 50 can still have skills to level.
+ * A line is finished when every active and ultimate skill of it is done in
+ * every form (owner, December 2026: a checkmark on finished skill lines,
+ * per character). That is another fact than the line's own rank: a line at
+ * rank 50 can still have skills to level.
+ *
+ * Passives are not part of it (owner, December 2026: "only active skills
+ * and their morphs"). A passive has no progress of its own: it becomes
+ * purchasable as the line's rank rises and is bought with skill points,
+ * so it says how points were spent, not how far the line was leveled. A
+ * passive keeps its own tick in the skill book and counts for no line. A
+ * line of passives alone (a race's, a craft's) has nothing to finish and
+ * carries no mark.
  */
 import { MAX_ABILITY_RANK } from "../game/skills";
 import type { SkillMorph } from "../snapshot/schema";
@@ -86,17 +94,22 @@ export function skillDone(ability: AbilityLike): SkillDone | null {
   return { state: known ? haveState(done, forms.length) : "unknown", done, total: forms.length, forms };
 }
 
-/** How many of a line's skills are done in every form, of those with a rank to reach. */
+/** How many of a line's active and ultimate skills are done in every form. Passives are not counted. */
 export interface LineDone {
   done: number;
   total: number;
 }
 
-/** A line: how many of its skills are done in every form, of those with a rank to reach. */
+/**
+ * A line: how many of its active and ultimate skills are done in every
+ * form. Passives are left out (they are bought, not leveled), and so is
+ * what has no rank to reach.
+ */
 export function lineDone(abilities: readonly AbilityLike[]): LineDone {
   let done = 0;
   let total = 0;
   for (const a of abilities) {
+    if (a.passive) continue;
     const s = skillDone(a);
     if (!s) continue;
     total += 1;
@@ -122,19 +135,19 @@ export function saveLineDone(abilities: readonly SkillMorph[]): LineDone {
   );
 }
 
-/** Finished: the line has skills with a rank to reach, and every one of them is done in every form. */
+/** Finished: the line has active or ultimate skills, and every one of them is done in every form. */
 export function lineFinished(line: LineDone | null | undefined): boolean {
   return !!line && line.total > 0 && line.done >= line.total;
 }
 
-/** A line's mark: all, some or none of its skills done; unknown where it has none with a rank to reach. */
+/** A line's mark: all, some or none of its skills done; unknown where it has none to level (passives alone). */
 export function lineDoneState(line: LineDone): HaveState {
   return haveState(line.done, line.total);
 }
 
 /** The words for a line's mark: "All 14 skills at their last rank in every form", "12 of 14 skills …". */
 export function lineDoneWords(line: LineDone): string {
-  if (line.total <= 0) return "No skills with a rank to reach";
+  if (line.total <= 0) return "No skills to level";
   const skills = line.total === 1 ? "skill" : "skills";
   if (line.done >= line.total) return line.total === 1 ? "Its one skill is at its last rank in every form" : `All ${line.total} ${skills} at their last rank in every form`;
   return `${line.done} of ${line.total} ${skills} at their last rank in every form`;
