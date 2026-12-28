@@ -593,6 +593,42 @@ including a server. Database access lives in `src/lib/db/`.
     there at any time ("Read the list");
   - it never opens over the update screen: the window is about to reload
     and shows it then.
+- **The app moves the way Settings moves** (owner, 28 December 2026:
+  Settings' animation style for the rest of the app; "I don't mean change
+  how Orrery looks, just the animation style and how smooth it feels").
+  One mover in every frame (`Motion` in `components/motion.tsx`, through
+  `Live`; the rule and the timings in `lib/ui/motion.ts`, which a test
+  holds to Settings' own):
+  - **the highlight glides.** In every menu and row of tabs the mark on
+    the current link flies from the link that had it to the one that has
+    it now. What flies is a copy of the link's own box with nothing in it,
+    so the look's rules draw it; the link puts its own mark away for the
+    flight and has it back when the copy lands;
+  - **the page arrives from the side moved towards**: down a menu, from
+    below; up it, from above; along a row of tabs, from that side; nowhere
+    a menu shows (another character on the same tab), it rises. Its blocks
+    come a beat apart. A menu that was there before and leads where it
+    led stays put with what stands above it, so a character's bar and
+    tabs do not arrive again with every tab;
+  - **it is told nothing by the looks.** A menu is a `nav` with an
+    `aria-label`, its current link the one with `aria-current="page"`, and
+    the page is what stands in `[data-arrive]` in the frame. A new row of
+    tabs joins in by being written that way;
+  - **windows and menus open the same way everywhere** (`motion.css`): a
+    window (`Modal`) rises into place and goes the way Settings goes, also
+    when its own button closes it (`useCloseModal`); what drops open under
+    a button comes down a little (`nirn-drop`, and any menu or list of
+    choices);
+  - **nothing looks different at rest, and nothing is held afterwards.**
+    `motion.css` has no colour, size or type of its own; every animation
+    lets go of its element when it ends, and a block moves by `translate`
+    so its own transform is kept. No page is drawn anew to be animated:
+    the templates that did that are gone, and a redraw in place, a filter
+    or a sort is not an arrival;
+  - **still where stillness is asked for**: nothing moves with reduced
+    motion; Inkwash keeps one short fade; Settings keeps its own way in;
+    the first page of a window is simply there. Nobody waits for it: the
+    last block has begun within a third of a second.
 - **A yes or no is a tick box, after the name** (owner, December 2026).
   In a list of things that are done or not (a dungeon's quest, a skyshard,
   a daily), the name comes first and the box stands after it at the row's
@@ -790,7 +826,7 @@ its clocks (the Mundus stones and Champion constellations are stars).
   act on), aurora is ready or done, ember is danger, gold is only gold.
   Outfit, a geometric sans, for names, pane titles and figures, Figtree to
   read. (Outfit replaced Bodoni Moda in December 2026, when the owner
-  asked for a better face; Bodoni's hairlines broke up on the dark sky.) The one orchestrated motion is the dial drawing itself, once, when
+  asked for a better face; Bodoni's hairlines broke up on the dark sky.) Beyond what every look does when a page changes (§7, "The app moves the way Settings moves"), the one orchestrated motion is the dial drawing itself, once, when
   the window opens, in under a second; coming back to the page shows it
   at once (owner, December 2026: everything in an instant; `LiveSkyDial`
   marks the document). Reduced motion turns it off.
@@ -1053,6 +1089,7 @@ Write these once; a new look lays them out.
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
 | Settings: the whole-window space, its parts, examples and pages; the catalog, the choices and the sounds (§7, "Settings is one place") | `src/components/settings/`, `src/app/settings.css`, `src/lib/settings/`, `src/lib/prefs/`, `src/app/(atlas)/setup` |
 | What's new on opening: the rule (`newsSince`), the file and what was seen (`read.ts`), the window (`WhatsNewWindow`, also opened from Settings) and what opens it in every frame (`WhatsNew`, in `Live`) | `src/lib/whats-new/`, `src/components/whats-new.tsx`, `whats-new-window.tsx`, `src/app/api/whats-new`, `data/whats-new.json` |
+| How the app moves: the highlight that glides in every menu and row of tabs, the page that arrives from the side moved towards, windows and menus that open and close (§7, "The app moves the way Settings moves") | `src/components/motion.tsx`, `src/lib/ui/motion.ts`, `src/app/motion.css`, `src/components/modal.tsx` |
 | The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery, Lorebook and Inkwash show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail. While it installs, every look shows the launcher's picture (`UpdateScreen`; §7, "The launcher's window") | `src/components/app-update.tsx`, `src/components/update-screen.tsx`, `src/app/update.css` |
 | **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes. **A redraw is never asked of a server that has not just answered**: asked of one that is gone, Next loads the address as a document and the window ends on the browser's "can't reach this page" with nothing to bring it back. So `/api/live` is asked first every time, also for a moment that has passed, and while the window installs an update nothing is asked at all (`isUpdating` in `lib/ui/updating.ts`) | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
 | What a click shows while its page is on the way: nothing for a page that comes at once, a line across the top after 150 ms, one real reload for a page that never comes (`NavWait`, drawn by `Live` in every frame). There is no placeholder page (§3, "Speed") | `src/components/nav-wait.tsx` |
@@ -1166,6 +1203,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Speed: what is remembered, the warm-up, what a click shows | §3 "Speed", `src/lib/db/index.ts`, `src/lib/warm.ts`, `src/components/nav-wait.tsx` |
 | Settings | `src/components/settings/`, `src/lib/settings/catalog.ts`, `src/lib/prefs/list.ts`, `src/app/settings.css` (§7, "Settings is one place") |
 | What's new (the log, the launcher's five, the window on opening) | `data/whats-new.json`, `src/lib/whats-new/`, `src/components/whats-new-window.tsx`, `installer/news.go` |
+| Motion | `src/components/motion.tsx`, `src/lib/ui/motion.ts`, `src/app/motion.css` (§7, "The app moves the way Settings moves") |
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |

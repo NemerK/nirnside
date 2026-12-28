@@ -63,7 +63,7 @@ function AtlasNav({ hiddenModules, onNavigate }: { hiddenModules?: string[]; onN
   const hidden = new Set(hiddenModules ?? []);
 
   return (
-    <nav className="flex flex-col gap-5">
+    <nav aria-label="Main" className="flex flex-col gap-5">
       {ATLAS_NAV.map((group) => {
         const items = group.items.filter((item) => atlasItemVisible(item, hidden));
         if (items.length === 0) return null;
@@ -82,6 +82,7 @@ function AtlasNav({ hiddenModules, onNavigate }: { hiddenModules?: string[]; onN
                     key={item.href}
                     href={item.href}
                     title={item.blurb}
+                    aria-current={active ? "page" : undefined}
                     onClick={onNavigate}
                     className={`group flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
                       active
@@ -213,7 +214,7 @@ export function AtlasShell({
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 py-6 md:px-8 md:py-8">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
             <ActivityReturn />
-            {children}
+            <div data-arrive className="contents">{children}</div>
           </div>
         </main>
       </div>

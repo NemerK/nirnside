@@ -122,7 +122,7 @@ export function CharacterSwitcher({
           role="dialog"
           aria-label="Choose a character"
           onKeyDown={onKey}
-          className="absolute left-0 top-12 z-50 w-[min(760px,calc(100vw-2.5rem))] rounded-2xl border border-border-strong bg-surface p-3 shadow-2xl shadow-black/50"
+          className="nirn-drop absolute left-0 top-12 z-50 w-[min(760px,calc(100vw-2.5rem))] rounded-2xl border border-border-strong bg-surface p-3 shadow-2xl shadow-black/50"
         >
           <label className="relative mb-2 block">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />

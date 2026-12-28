@@ -125,7 +125,7 @@ export function CommandPalette({
   let index = -1;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[rgb(5_8_15/0.6)] px-4 pt-[12vh]"
+      className="nirn-veil fixed inset-0 z-50 flex items-start justify-center bg-[rgb(5_8_15/0.6)] px-4 pt-[12vh]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -133,7 +133,7 @@ export function CommandPalette({
       <div
         role="dialog"
         aria-label="Search"
-        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-[var(--shadow-pop)]"
+        className="nirn-window flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-[var(--shadow-pop)]"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search className="h-4 w-4 shrink-0 text-fg-subtle" />

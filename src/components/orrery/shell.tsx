@@ -161,7 +161,7 @@ export function OrreryShell({
       <MembersContext.Provider value={members}>
         <main className="area-art-host mx-auto w-full max-w-[1480px] flex-1 px-5 pb-32 pt-4 md:px-8">
           <AreaScene />
-          {children}
+          <div data-arrive>{children}</div>
         </main>
       </MembersContext.Provider>
 

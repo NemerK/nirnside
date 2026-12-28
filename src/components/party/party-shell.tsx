@@ -179,7 +179,7 @@ export function PartyShell({
       <MembersContext.Provider value={members}>
         <main className="area-art-host min-w-0 flex-1 px-4 pb-12 pt-5 md:px-8">
           <AreaScene />
-          {children}
+          <div data-arrive>{children}</div>
         </main>
       </MembersContext.Provider>
 

@@ -314,7 +314,7 @@ export function LorebookShell({
         <MembersContext.Provider value={members}>
           <main id="page" className="area-art-host mx-auto w-full max-w-[1400px] flex-1 px-5 pb-16 pt-7 md:px-9">
             <AreaScene />
-            {children}
+            <div data-arrive>{children}</div>
           </main>
         </MembersContext.Provider>
       </div>
