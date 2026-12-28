@@ -183,7 +183,7 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
           look === "inkwash"
             ? "Inkwash is made for long reading, and no one setting suits every eye. Auto follows this computer."
             : look === "aether"
-              ? "Aether is a desktop, and a desktop follows its computer: a pale sky by day, the night after dark. Auto does that by itself."
+              ? "Aether has a light side and a dark one, and moves the same in both. Auto follows your computer."
               : look === "atlas"
               ? "Atlas by day or at night. Auto follows this computer."
               : LOOK_NOTES[look]

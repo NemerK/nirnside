@@ -37,6 +37,28 @@ work and delete it here.
 
 ## Open questions
 
+- **Aether (28 December 2026): what is not settled or not seen.** The
+  owner has seen pictures of an earlier desktop version only, and none of
+  the moving, which is the whole point of the look: what a flight feels
+  like (its length, the spring, how far the camera dives) is his to say.
+  It was flown in a sandbox browser with no graphics card, in light and
+  in dark, with the owner's twenty characters; how smooth it is on a real
+  computer has not been seen. Known and not done:
+  - the browser's back and forward have no still to fly, so the page
+    arrives by itself in the direction of the move (as a key press in
+    the search does);
+  - a place heavier than `STILL_LIMIT` (the Library's sets) flies as its
+    face, also when coming back to it, and is not scrolled to where it
+    was left;
+  - lists that scroll inside a page are not scrolled in its still;
+  - there is no pull or swipe: every move is a click or a key;
+  - the pages inside the cards are the shared ones in Aether's colours.
+    The owner first asked for "a whole new imagination" of them too, then
+    said he meant the feel of moving; whether the insides should follow
+    is open;
+  - a tile for a part that is switched off leaves a hole on the map;
+  - checks are by hand: `npm test` holds the figures and the stylesheet
+    (`lib/aether/*.test.ts`), but nothing in it sees a card fly.
 - **Motion everywhere** (28 December 2026) has not been seen by the owner
   on his computer; it was watched in a sandbox browser frame by frame.
   Chips, switches, picked rows and the ways out of windows, side panels

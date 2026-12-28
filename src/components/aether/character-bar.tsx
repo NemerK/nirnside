@@ -8,12 +8,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Crest } from "@/components/party/character-switcher";
 import { classColor } from "@/lib/classes";
 import { CHARACTER_SECTIONS } from "@/lib/party/sections";
+import { aether } from "./engine";
 import { useAetherMembers } from "./shell";
 
 /**
- * The toolbar of a character's window: who this is, with the one before
- * and after, and the character's pages as a segmented row. Stepping keeps
- * the page you are on ([ and ] do the same).
+ * The head of a character's card: who this is, with the one before and
+ * after (they glide in from their side), and the character's pages as a
+ * segmented row. Stepping keeps the page you are on ([ and ] do the same).
  */
 export function AetherCharacterBar({ id }: { id: string }) {
   const pathname = usePathname();
@@ -35,8 +36,11 @@ export function AetherCharacterBar({ id }: { id: string }) {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
-      if (e.key === "[" && prevHref) router.push(prevHref);
-      if (e.key === "]" && nextHref) router.push(nextHref);
+      const to = e.key === "[" ? prevHref : e.key === "]" ? nextHref : null;
+      if (!to) return;
+      // The same glide a click on the arrow gets.
+      aether.begin(to, null);
+      router.push(to);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

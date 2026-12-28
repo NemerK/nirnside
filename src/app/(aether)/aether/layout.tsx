@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import "../../aether.css";
+import { AetherMap } from "@/components/aether/map";
 import { AetherShell } from "@/components/aether/shell";
 import { Live } from "@/components/live";
 import { AETHER_MODE_COOKIE, AETHER_MODE_SCRIPT, aetherMode } from "@/lib/aether/mode";
@@ -24,7 +25,7 @@ const text = localFont({
 
 export const metadata: Metadata = {
   title: "Nirnside — Aether",
-  description: "Your Elder Scrolls Online account as a desktop: a dock, widgets and windows, in light and in dark, on your own machine.",
+  description: "Your Elder Scrolls Online account as one space you move through: a map to dive into, cards that fly, in light and in dark, on your own machine.",
 };
 
 export const viewport: Viewport = {
@@ -44,7 +45,7 @@ function safe<T>(fn: () => T, fallback: T): T {
 
 /**
  * The Aether look's root layout: the frame's roster read (lib/party/shell.ts),
- * the reset clock, and light or dark. A chosen mode is drawn by the server;
+ * the reset clock, the map that lies under every card, and light or dark. A chosen mode is drawn by the server;
  * "auto" is settled before the first paint by a line in the head.
  */
 export default async function AetherLayout({ children }: { children: React.ReactNode }) {
@@ -56,7 +57,7 @@ export default async function AetherLayout({ children }: { children: React.React
     <html lang="en" className={`aether ${display.variable} ${text.variable} h-full antialiased`} data-mode={mode === "auto" ? undefined : mode} suppressHydrationWarning>
       <head>{mode === "auto" ? <script dangerouslySetInnerHTML={{ __html: AETHER_MODE_SCRIPT }} /> : null}</head>
       <body className="min-h-full">
-        <AetherShell account={account} members={members} disabled={disabled} reset={reset} mode={mode}>
+        <AetherShell account={account} members={members} disabled={disabled} reset={reset} mode={mode} map={<AetherMap />}>
           {children}
         </AetherShell>
         <Live />

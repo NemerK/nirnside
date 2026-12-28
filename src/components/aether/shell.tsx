@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   Backpack,
   BookOpen,
   CalendarCheck,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Diamond,
   Handshake,
   Layers,
@@ -17,6 +19,7 @@ import {
   ListChecks,
   Search,
   Settings,
+  SquareStack,
   Swords,
   Trophy,
   Users,
@@ -34,7 +37,9 @@ import { CommandPalette } from "@/components/party/command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
 import { toAetherHref } from "@/lib/aether/links";
 import type { AetherMode } from "@/lib/aether/mode";
-import { widgetArrival, windowOpening } from "@/lib/aether/motion";
+import { ancestors, MAP, neighbours, placeOf, SETTINGS } from "@/lib/aether/places";
+import { aether, type Card } from "./engine";
+import { AetherFan } from "./fan";
 import { AetherModeSwitch } from "./mode-switch";
 
 export const AETHER_ICONS: Record<PartyIcon, LucideIcon> = {
@@ -53,57 +58,58 @@ export const AETHER_ICONS: Record<PartyIcon, LucideIcon> = {
   swords: Swords,
   settings: Settings,
 };
-const RELABEL: Record<string, string> = { home: "Desktop" };
 
 const MembersContext = createContext<PartyMember[]>([]);
-/** The roster, for a character page's toolbar. Read once by the Aether layout. */
+/** The roster, for a character's card. Read once by the Aether layout. */
 export function useAetherMembers(): PartyMember[] {
   return useContext(MembersContext);
 }
 
-/** Party's navigation, at Aether's addresses: the apps in the dock. */
-export function aetherApps(off: Set<string>) {
-  return PARTY_NAV.map((g) => ({
-    label: g.label,
-    items: g.items
-      .filter((i) => navItemVisible(i, off))
-      .map((i) => ({ ...i, label: RELABEL[i.id] ?? i.label, href: toAetherHref(i.href), match: i.match.map(toAetherHref) })),
-  })).filter((g) => g.items.length > 0);
+/** Party's navigation, at Aether's addresses: the parts of Nirnside, in the order they stand side by side. */
+export function aetherParts(off: Set<string>) {
+  return PARTY_NAV.flatMap((g) => g.items)
+    .filter((i) => i.id !== "home" && navItemVisible(i, off))
+    .map((i) => ({ id: i.id, label: i.label, icon: i.icon, href: toAetherHref(i.href), key: placeOf(toAetherHref(i.href)).key }));
 }
 
-function active(match: string[], pathname: string): boolean {
-  return match.some((m) => (m === "/aether" ? pathname === "/aether" : m.endsWith("/") ? pathname.startsWith(m) : pathname === m || pathname.startsWith(`${m}/`)));
-}
-
-/** An app's icon: a rounded tile in the app's own tint (aether.css), with its sign on it. */
-export function AppTile({ id, icon }: { id: string; icon: PartyIcon }) {
+/** A part's sign: a rounded chip in the part's own colour (aether.css). */
+export function PartChip({ id, icon }: { id: string; icon: PartyIcon }) {
   const Icon = AETHER_ICONS[icon];
   return (
-    <span className={`aether-tile aether-app-${id}`} aria-hidden>
+    <span className={`aether-chip aether-app-${id}`} aria-hidden>
       <Icon strokeWidth={2.2} />
     </span>
   );
 }
 
-/** The time on this computer, in the bar, as a desktop has it. */
-function BarClock() {
+/** The time on this computer. */
+function Clock() {
   const now = useNow();
   const at = new Date(now * 1000);
-  const day = at.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-  const time = at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   return (
-    <span className="aether-bar-item hidden lg:inline-flex" suppressHydrationWarning title="The time on this computer">
-      <span suppressHydrationWarning>{day}</span>
-      <b suppressHydrationWarning>{time}</b>
+    <span className="aether-status-item hidden lg:inline-flex" suppressHydrationWarning title="The time on this computer">
+      <b suppressHydrationWarning>{at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</b>
     </span>
   );
 }
 
+const NO_CARDS: Card[] = [];
+function typing(t: EventTarget | null): boolean {
+  const el = t as HTMLElement | null;
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+}
+/** Something lies over the page (a window, a side panel, an open menu, Settings): keys are its own. */
+function covered(): boolean {
+  return !!document.querySelector('[role="dialog"], dialog[open], [aria-modal="true"], [data-leaving], .set-anchor, .aether-status details[open]');
+}
+
 /**
- * Aether's frame: a desktop. The menu bar says which app is open and what
- * time it is in the game; the dock holds every part of Nirnside as an app;
- * the first page is the desktop's widgets and every other page is a window
- * that opens out of its app's icon.
+ * Aether's frame. There is no menu and no dock: there is a **map** of every
+ * part of Nirnside, always there underneath, and whatever is open is a
+ * **card** over it. Opening dives into the map; going back comes out of
+ * it; a neighbour glides in from its side; and the cards opened lately fan
+ * out to choose from. The moving is the engine's (engine.ts); this draws
+ * the stage and listens for what the player asks.
  */
 export function AetherShell({
   account,
@@ -111,6 +117,7 @@ export function AetherShell({
   disabled,
   reset,
   mode,
+  map,
   children,
 }: {
   account: PartyAccount | null;
@@ -118,13 +125,19 @@ export function AetherShell({
   disabled: string[];
   reset: { at: number; hourUtc: number } | null;
   mode: AetherMode;
+  /** The map, drawn by the server (map.tsx). It stays mounted under every card. */
+  map: ReactNode;
   children: ReactNode;
 }) {
   useCrosshair();
   const pathname = usePathname();
+  const router = useRouter();
   const [palette, setPalette] = useState(false);
+  const [fan, setFan] = useState(false);
   const off = useMemo(() => new Set(disabled), [disabled]);
-  const groups = useMemo(() => aetherApps(off), [off]);
+  const parts = useMemo(() => aetherParts(off), [off]);
+  const here = useMemo(() => placeOf(pathname), [pathname]);
+  const part = parts.find((p) => p.key === here.root) ?? null;
 
   const togglePalette = useCallback(() => setPalette((v) => !v), []);
   const openPalette = useCallback(() => setPalette(true), []);
@@ -132,44 +145,192 @@ export function AetherShell({
   useLookLinks(toAetherHref);
   useRememberLook("aether");
 
-  const pages = useMemo<PartyLink[]>(() => groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label: i.label, href: i.href, blurb: g.label }))), [groups]);
-  const here = groups.flatMap((g) => g.items).find((i) => active(i.match, pathname)) ?? null;
-  const home = pathname === "/aether";
+  const pages = useMemo<PartyLink[]>(() => parts.map((p) => ({ id: p.id, label: p.label, href: p.href, blurb: "Open" })), [parts]);
+  const cards = useSyncExternalStore(aether.subscribe, aether.list, () => NO_CARDS);
 
-  // A window opens out of its app's icon; the desktop's widgets arrive a beat apart. Not on the first page: that is simply there.
-  const frame = useRef<HTMLElement>(null);
-  const before = useRef<string | null | undefined>(undefined);
-  const app = here?.id ?? null;
+  // What only the frame knows about a place: its name, its colour, its neighbours.
+  const nameOf = useCallback(
+    (key: string): string | null => {
+      if (key === MAP) return "Map";
+      const p = parts.find((x) => x.key === key);
+      if (p) return p.label;
+      const who = /^\/aether\/c\/([^/]+)$/.exec(key);
+      if (who) return members.find((m) => encodeURIComponent(m.id) === who[1] || m.id === who[1])?.name ?? null;
+      return null;
+    },
+    [parts, members],
+  );
+  const tintOf = useCallback((key: string) => parts.find((p) => p.key === placeOf(key).root)?.id ?? "home", [parts]);
+  const orderOf = useCallback(
+    (parent: string | null): string[] => {
+      if (parent === MAP) return parts.map((p) => p.key).filter((k) => k !== SETTINGS);
+      if (parent === "/aether/characters") return members.map((m) => `/aether/c/${encodeURIComponent(m.id)}`);
+      return [];
+    },
+    [parts, members],
+  );
+
+  const root = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLElement>(null);
+  const flights = useRef<HTMLDivElement>(null);
+  const arriving = useRef<HTMLDivElement>(null);
+  const names = useRef({ nameOf, tintOf, orderOf });
   useLayoutEffect(() => {
-    const was = before.current;
-    before.current = app;
-    if (was === undefined || was === app) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (home) {
-      document.querySelectorAll<HTMLElement>(".aether-widget").forEach((el, i) => {
-        const { keyframes, options } = widgetArrival(i);
-        el.animate(keyframes, options);
-      });
-      return;
+    names.current = { nameOf, tintOf, orderOf };
+  });
+
+  // The stage, once. The first page is simply there.
+  const first = useRef(pathname);
+  useLayoutEffect(() => {
+    if (!root.current || !mapRef.current || !sheet.current || !flights.current) return;
+    return aether.attach(
+      {
+        root: root.current,
+        map: mapRef.current,
+        sheet: sheet.current,
+        flights: flights.current,
+        toHref: toAetherHref,
+        order: (p) => names.current.orderOf(p),
+        name: (k) => names.current.nameOf(k),
+        tint: (k) => names.current.tintOf(k),
+      },
+      first.current,
+    );
+  }, []);
+
+  // A page has been drawn: land the flight that waited for it (or let it arrive by itself).
+  const before = useRef(pathname);
+  useLayoutEffect(() => {
+    if (before.current === pathname) return;
+    before.current = pathname;
+    const moved = aether.arrived(pathname);
+    // The app's own page arrival stands back when the card itself moved (components/motion.tsx).
+    if (moved) arriving.current?.setAttribute("data-arrive-hold", "");
+    else arriving.current?.removeAttribute("data-arrive-hold");
+  }, [pathname]);
+
+  /** Go somewhere by a key or a button: the same flight a click gets. */
+  const go = useCallback(
+    (href: string, source: Element | null = null, rise = false) => {
+      aether.begin(href, source, rise);
+      router.push(href);
+    },
+    [router],
+  );
+  const openFan = useCallback(() => {
+    aether.stillNow();
+    setFan(true);
+  }, []);
+
+  // A click on any link to another place takes off at once; the page is asked for by the link itself.
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || typeof a.href !== "string" || a.dataset?.look || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      if (a.closest("[data-no-flight]")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      const to = toAetherHref(url.pathname);
+      if (!to.startsWith("/aether")) return;
+      aether.begin(to, a);
     }
-    const el = frame.current;
-    if (!el) return;
-    const icon = document.querySelector('nav[aria-label="Dock"] a[aria-current="page"] .aether-tile')?.getBoundingClientRect() ?? null;
-    const { keyframes, options } = windowOpening(el.getBoundingClientRect(), icon);
-    el.animate(keyframes, options);
-  }, [app, home]);
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  // The keys: Escape comes back out one level, M is the map, ` fans the cards, Ctrl with an arrow glides to a neighbour.
+  const side = useMemo(() => neighbours(here.key, orderOf(here.parent)), [here, orderOf]);
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.metaKey || e.altKey || typing(e.target)) return;
+      if (fan) {
+        if (e.key === "Escape" || e.code === "Backquote") {
+          e.preventDefault();
+          setFan(false);
+        }
+        return;
+      }
+      if (palette || covered()) return;
+      if (e.ctrlKey) {
+        const to = e.key === "ArrowLeft" ? side.left : e.key === "ArrowRight" ? side.right : null;
+        if (to && here.depth === 1) {
+          e.preventDefault();
+          go(to);
+        }
+        return;
+      }
+      if (e.code === "Backquote") {
+        e.preventDefault();
+        openFan();
+      } else if (e.key === "Escape" && here.parent) {
+        e.preventDefault();
+        go(here.parent);
+      } else if ((e.key === "m" || e.key === "M") && here.depth > 0) {
+        e.preventDefault();
+        go(MAP);
+      } else if (here.depth === 0 && e.key.startsWith("Arrow")) {
+        if (stepOnMap(mapRef.current, e.key)) e.preventDefault();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fan, palette, here, side, go, openFan]);
+
+  // On the map a tile leans towards the pointer and the light on it follows.
+  useEffect(() => {
+    const host = mapRef.current;
+    if (!host || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let last: HTMLElement | null = null;
+    let frame = 0;
+    const letGo = () => {
+      last?.style.removeProperty("--lean-x");
+      last?.style.removeProperty("--lean-y");
+      last = null;
+    };
+    function onMove(e: PointerEvent) {
+      if (e.pointerType === "touch") return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const tile = (e.target as Element | null)?.closest?.<HTMLElement>(".aether-tile") ?? null;
+        if (tile !== last) letGo();
+        if (!tile) return;
+        last = tile;
+        const r = tile.getBoundingClientRect();
+        tile.style.setProperty("--lean-x", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+        tile.style.setProperty("--lean-y", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+      });
+    }
+    host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointerleave", letGo);
+    return () => {
+      cancelAnimationFrame(frame);
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", letGo);
+    };
+  }, []);
+
+  const above = ancestors(here);
+  const view = here.depth === 0 ? "map" : "card";
+  const leftPart = here.depth === 1 && side.left ? parts.find((p) => p.key === side.left) : null;
+  const rightPart = here.depth === 1 && side.right ? parts.find((p) => p.key === side.right) : null;
 
   return (
-    <div className="min-h-dvh">
-      <div className="aether-wallpaper" aria-hidden />
+    <div ref={root} className="aether-root" data-view={view} data-fan={fan ? "" : undefined}>
+      <div className={`aether-field aether-app-${part?.id ?? "home"}`} aria-hidden />
 
-      <header className="aether-bar aether-glass">
-        <Link href="/aether" className="flex items-center gap-2" title="The desktop: everything at a glance">
-          <NirnsideMark small className="h-[22px] w-[22px] shrink-0" />
-          <span className="aether-bar-app">{here && !home ? here.label : "Nirnside"}</span>
-        </Link>
+      <header className="aether-status">
+        <button type="button" className="aether-status-item" onClick={() => (here.depth > 0 ? go(MAP) : undefined)} title="The map: every part of Nirnside at once (M)" aria-label="The map" aria-pressed={here.depth === 0}>
+          <NirnsideMark small className="h-[20px] w-[20px] shrink-0" />
+          <b className="aether-title">Nirnside</b>
+        </button>
+        <button type="button" className="aether-status-item" onClick={() => (fan ? setFan(false) : openFan())} title="The cards: what you opened lately ( ` )" aria-label={`Cards, ${cards.length} open`} aria-expanded={fan}>
+          <SquareStack className="h-4 w-4" aria-hidden />
+          {cards.length > 0 ? <b>{cards.length}</b> : null}
+        </button>
         {account ? (
-          <span className="hidden text-fg-subtle md:inline">
+          <span className="hidden truncate text-[13px] text-fg-subtle md:inline">
             {account.displayName}
             {account.region ? ` · ${account.region}` : ""}
             {account.esoPlus ? " · ESO Plus" : ""}
@@ -177,7 +338,7 @@ export function AetherShell({
         ) : null}
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-1">
           {reset ? (
-            <span className="aether-bar-item" title={`Dailies reset every day at ${String(reset.hourUtc).padStart(2, "0")}:00 UTC`}>
+            <span className="aether-status-item" title={`Dailies reset every day at ${String(reset.hourUtc).padStart(2, "0")}:00 UTC`}>
               Reset in
               <b>
                 <Countdown to={reset.at} />
@@ -185,7 +346,7 @@ export function AetherShell({
             </span>
           ) : null}
           {account ? (
-            <span className="aether-bar-item hidden sm:inline-flex" title="Everything here is as of each character's last save">
+            <span className="aether-status-item hidden sm:inline-flex" title="Everything here is as of each character's last save">
               Saved
               <b>
                 <Ago at={account.lastSnapshot} />
@@ -193,70 +354,112 @@ export function AetherShell({
             </span>
           ) : null}
           <UpdateButton className="rounded-full" />
-          <button type="button" className="aether-bar-item" onClick={openPalette} title="Search (Ctrl K)" aria-label="Search">
+          <button type="button" className="aether-status-item" onClick={openPalette} title="Search (Ctrl K)" aria-label="Search">
             <Search className="h-4 w-4" aria-hidden />
           </button>
           <AetherModeSwitch initial={mode} />
           <LookMenu
             current="aether"
-            summaryClassName="aether-bar-item cursor-pointer"
+            summaryClassName="aether-status-item cursor-pointer"
             panelClassName="rounded-[16px] border border-border bg-bg-elev p-1.5 shadow-[var(--shadow-pop)]"
             itemClassName="rounded-[10px]"
           />
-          <BarClock />
+          <Clock />
         </div>
       </header>
 
       <MembersContext.Provider value={members}>
-        {home ? (
-          <main className="aether-desktop">{children}</main>
-        ) : (
-          <main className="aether-stage">
-            <section ref={frame} className="aether-window" aria-label={here?.label ?? "Nirnside"}>
-              <div className="aether-window-bar">
-                <Link href="/aether" className="aether-window-key" title="Back to the desktop">
-                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-                  Desktop
-                </Link>
-                <p className="aether-window-title">
-                  {here ? <AppTile id={here.id} icon={here.icon} /> : null}
-                  {here?.label ?? "Nirnside"}
-                </p>
-                <span />
-              </div>
-              <div className="aether-window-body area-art-host">
-                <AreaScene />
-                {/* Between apps the window itself moves (above); inside one app the page's parts arrive as in every look. */}
-                <div data-arrive data-arrive-own="Dock">
-                  {children}
-                </div>
-              </div>
-            </section>
+        {/* The map: always there, under every card. Hidden from keys and readers while a card is open. */}
+        <div ref={mapRef} className="aether-map" inert={view !== "map" || fan} aria-hidden={view !== "map" || fan}>
+          {map}
+        </div>
+
+        <div className="aether-deck" inert={view !== "card" || fan}>
+          {/* The cards this one lies on: every place above it, to come back out to. */}
+          <nav aria-label="The places above" className="aether-trail" data-depth={here.depth}>
+            {above.map((key) => (
+              <Link key={key} href={key} title={key === MAP ? "Back out to the map (M)" : `Back out to ${nameOf(key) ?? "the place above"} (Esc)`}>
+                {key === MAP ? <LayoutGrid className="h-3.5 w-3.5" aria-hidden /> : null}
+                {nameOf(key) ?? cards.find((c) => c.key === key)?.name ?? "Back"}
+              </Link>
+            ))}
+            {part ? (
+              <span className="aether-trail-here">
+                <PartChip id={part.id} icon={part.icon} />
+                {here.depth === 1 ? part.label : (nameOf(here.key) ?? cards.find((c) => c.key === here.key)?.name ?? part.label)}
+              </span>
+            ) : null}
+          </nav>
+          {leftPart ? (
+            <Link href={leftPart.href} className={`aether-peek left aether-app-${leftPart.id}`} title={`${leftPart.label} (Ctrl ←)`}>
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+              <span>{leftPart.label}</span>
+            </Link>
+          ) : null}
+          {rightPart ? (
+            <Link href={rightPart.href} className={`aether-peek right aether-app-${rightPart.id}`} title={`${rightPart.label} (Ctrl →)`}>
+              <ChevronRight className="h-4 w-4" aria-hidden />
+              <span>{rightPart.label}</span>
+            </Link>
+          ) : null}
+          <main ref={sheet} className="aether-sheet area-art-host" aria-label={part?.label ?? "Nirnside"}>
+            <AreaScene />
+            <div ref={arriving} data-arrive>
+              {children}
+            </div>
           </main>
-        )}
+        </div>
       </MembersContext.Provider>
 
-      <div className="aether-dock-wrap">
-        <nav aria-label="Dock" className="aether-dock aether-glass">
-          {groups.map((g, gi) => (
-            <div key={g.label} className="flex items-end">
-              {gi > 0 ? <span className="aether-dock-gap" aria-hidden /> : null}
-              <ul>
-                {g.items.map((i) => (
-                  <li key={i.id}>
-                    <Link href={i.href} aria-current={active(i.match, pathname) ? "page" : undefined} className="aether-app">
-                      <AppTile id={i.id} icon={i.icon} />
-                      <span className="aether-app-name">{i.label}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-      </div>
+      {/* Where the cards fly. Nothing here can be clicked, focused or read. */}
+      <div ref={flights} className="aether-flights" aria-hidden inert />
+
+      {fan ? (
+        <AetherFan
+          cards={cards}
+          here={here.key}
+          onClose={() => setFan(false)}
+          onChoose={(key, el) => {
+            setFan(false);
+            if (key !== here.key) go(key, el, true);
+          }}
+        />
+      ) : null}
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} pages={pages} characters={members} toHref={toAetherHref} />
     </div>
   );
+}
+
+/** On the map the arrows step from tile to tile, to the nearest one that way. */
+function stepOnMap(map: HTMLElement | null, key: string): boolean {
+  if (!map) return false;
+  const tiles = [...map.querySelectorAll<HTMLElement>("a.aether-tile, .aether-tile a[data-step]")];
+  if (tiles.length === 0) return false;
+  const at = document.activeElement instanceof HTMLElement && map.contains(document.activeElement) ? document.activeElement : null;
+  if (!at) {
+    tiles[0].focus();
+    return true;
+  }
+  const a = at.getBoundingClientRect();
+  const ax = a.left + a.width / 2;
+  const ay = a.top + a.height / 2;
+  const dx = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
+  const dy = key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0;
+  let best: HTMLElement | null = null;
+  let bestScore = Infinity;
+  for (const t of tiles) {
+    if (t === at) continue;
+    const r = t.getBoundingClientRect();
+    const along = (r.left + r.width / 2 - ax) * dx + (r.top + r.height / 2 - ay) * dy;
+    const across = Math.abs((r.left + r.width / 2 - ax) * dy) + Math.abs((r.top + r.height / 2 - ay) * dx);
+    if (along <= 4) continue;
+    const score = along + across * 2.2;
+    if (score < bestScore) {
+      bestScore = score;
+      best = t;
+    }
+  }
+  best?.focus();
+  return true;
 }

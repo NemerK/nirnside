@@ -11,7 +11,7 @@ import { toPartyHref } from "@/lib/party/links";
 
 /** Every look's switcher lists these. */
 export const LOOKS = [
-  { id: "aether", label: "Aether", href: "/aether", blurb: "A desktop: a dock, widgets and windows, light and dark" },
+  { id: "aether", label: "Aether", href: "/aether", blurb: "One space to move through: a map to dive into, cards that fly; light and dark" },
   { id: "inkwash", label: "Inkwash", href: "/inkwash", blurb: "Ink on paper, easy on the eyes: light and dark" },
   { id: "lorebook", label: "Lorebook", href: "/lorebook", blurb: "Stone, iron and bronze: the game's own materials" },
   { id: "orrery", label: "Orrery", href: "/orrery", blurb: "The night sky: your account in motion" },

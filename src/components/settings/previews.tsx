@@ -179,27 +179,34 @@ export function LookWindow({ look }: { look: LookId }) {
       </>
     );
   } else if (look === "aether") {
-    // A desktop: the menu bar, widgets on the wallpaper, the dock with an icon an app (the tints are aether.css's own).
-    const tints = ["#3550e0", "#7a3fd6", "#d83a78", "#1688c4", "#17935c", "#5c3fd0"];
+    // The map: every part as a tile, a wash of its own colour in the corner, on the field (the tints are aether.css's own).
+    const tints = ["#3550e0", "#4a55c9", "#1688c4", "#5c3fd0", "#7c5238", "#7a3fd6", "#d83a78"];
+    const tile = (x: number, y: number, w: number, h: number, i: number) =>
+      panel(x, y, w, h, { borderRadius: 6, background: `radial-gradient(120% 100% at 100% 0%, ${tints[i]}55, transparent 62%), ${c.panel}` });
     body = (
       <>
-        <i style={at(0, 0, 100, 100, { background: `radial-gradient(60% 55% at 22% 24%, ${c.accent}44, transparent 70%), radial-gradient(55% 50% at 84% 82%, ${tints[2]}33, transparent 70%)` })} />
-        <i style={at(0, 0, 100, 9, { background: `${c.panel}cc` })} />
-        {text(4, 3, 12, true)}
-        {text(78, 3, 8)}
-        {text(88, 3, 8)}
-        {panel(10, 17, 38, 46, { borderRadius: 7, background: `${c.panel}cc` })}
-        {panel(52, 17, 17, 21, { borderRadius: 7, background: `${c.panel}cc` })}
-        {panel(73, 17, 17, 21, { borderRadius: 7, background: `${c.panel}cc` })}
-        {panel(52, 42, 38, 21, { borderRadius: 7, background: `${c.panel}cc` })}
-        {text(14, 24, 16, true)}
-        {text(14, 34, 28)}
-        {text(14, 42, 22)}
-        {text(56, 48, 20)}
-        {panel(22, 77, 56, 17, { borderRadius: 8, background: `${c.panel}dd` })}
-        {tints.map((t, i) => (
-          <i key={t} style={{ left: `${26 + i * 8.4}%`, top: "80.5%", width: "6.2%", aspectRatio: "1", borderRadius: "28%", background: t }} />
-        ))}
+        <i style={at(0, 0, 100, 100, { background: `radial-gradient(60% 55% at 20% 22%, ${c.accent}44, transparent 70%), radial-gradient(55% 50% at 84% 84%, ${tints[6]}2e, transparent 70%)` })} />
+        {text(4, 3.5, 12, true)}
+        {text(80, 3.5, 7)}
+        {text(89, 3.5, 7)}
+        {tile(4, 11, 29, 41, 0)}
+        {tile(35.5, 11, 29, 41, 1)}
+        {tile(67, 11, 29, 26, 2)}
+        {tile(4, 55, 29, 26, 3)}
+        {tile(35.5, 55, 13.5, 26, 4)}
+        {tile(51, 55, 13.5, 26, 5)}
+        {tile(67, 40, 13.5, 41, 5)}
+        {tile(82.5, 40, 13.5, 41, 6)}
+        {tile(4, 84, 13.5, 12, 2)}
+        {tile(19.5, 84, 13.5, 12, 3)}
+        {tile(35.5, 84, 13.5, 12, 6)}
+        {tile(51, 84, 13.5, 12, 4)}
+        {text(8, 17, 14, true)}
+        {text(8, 25, 20)}
+        {text(8, 31, 16)}
+        {text(39.5, 17, 12, true)}
+        {text(71, 17, 10, true)}
+        {text(8, 61, 10, true)}
       </>
     );
   } else if (look === "party") {

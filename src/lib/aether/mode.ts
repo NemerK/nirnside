@@ -1,5 +1,5 @@
 /**
- * Aether's light and dark. A desktop follows its computer: the look takes
+ * Aether's light and dark. It follows the computer: the look takes
  * the computer's own setting until the player picks one. The choice is
  * kept in a cookie, so the server draws the right one from the first byte
  * and nothing flashes. (Inkwash does the same, for its own reasons:
