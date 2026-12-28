@@ -37,6 +37,20 @@ work and delete it here.
 
 ## Open questions
 
+- **The empty window after an update** (owner, 28 December 2026) was
+  mended without being seen on his computer. Reproduced here with his
+  save and two builds: the window reloaded on the new server's first
+  sign of life and waited about three seconds on the update screen's
+  last frame while the save was read; now it waits behind the screen and
+  the reload takes a tenth of a second. A second way to a dead window
+  was found on the way and closed (a timed redraw asked of a server that
+  is gone). Not known: how long that wait was on his computer, and
+  whether something else there also leaves the window empty. The update
+  that brings this still runs the old page's code, so it can show once
+  more; the launcher's part arrives with launcher 1.2.4 at the start
+  after. If it shows after that, a screenshot of the window is the next
+  step.
+
 - **The launcher's window (December 2026): what is not settled or not seen.**
   - *The logo is settled* (27 December 2026): the standing stone. What is
     not done: the Store listing's screenshots and the ESOUI pages still

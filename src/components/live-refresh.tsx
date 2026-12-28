@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { isUpdating } from "@/lib/ui/updating";
 
 const POLL_MS = 2_000;
 /** Never redraw more often than this, whatever happens. */
@@ -22,6 +23,14 @@ const RETRY_MS = 30_000;
  *    the day turned.
  * A window out of view does nothing, and catches up when it is looked at.
  * Text that counts time is live by itself (live-time.tsx).
+ *
+ * It never asks for a redraw before the server has answered. A redraw asked
+ * of a server that is gone (stopped, or being replaced by an update) makes
+ * Next load the address as a document instead, and the window ends on the
+ * browser's "can't reach this page" with nothing left to bring it back. So
+ * the server is asked first, every time, and while this window installs an
+ * update (lib/ui/updating.ts) nothing is asked at all: the update screen
+ * loads the new version itself.
  */
 export function LiveRefresh({ rev, next }: { rev: number; next: number | null }) {
   const router = useRouter();
@@ -43,7 +52,18 @@ export function LiveRefresh({ rev, next }: { rev: number; next: number | null })
       return true;
     };
     const check = async () => {
-      if (stopped || document.visibilityState !== "visible") return;
+      if (stopped || document.visibilityState !== "visible" || isUpdating()) return;
+      let rev: number | null = null;
+      try {
+        const res = await fetch("/api/live", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = (await res.json()) as { rev?: number };
+        if (typeof body.rev === "number") rev = body.rev;
+      } catch {
+        // The server is not there (stopped, or restarting): no redraw may be asked of it. The next look finds it.
+        return;
+      }
+      if (stopped || isUpdating()) return;
       const due = drawn.current.next;
       const again = Date.now() - asked.current.at > RETRY_MS;
       // A second's grace, so the server is past the moment too.
@@ -51,16 +71,9 @@ export function LiveRefresh({ rev, next }: { rev: number; next: number | null })
         if (redraw()) asked.current = { ...asked.current, due, at: Date.now() };
         return;
       }
-      try {
-        const res = await fetch("/api/live", { cache: "no-store" });
-        if (!res.ok) return;
-        const body = (await res.json()) as { rev?: number };
-        if (stopped || typeof body.rev !== "number" || body.rev === drawn.current.rev) return;
-        if (asked.current.rev === body.rev && !again) return;
-        if (redraw()) asked.current = { ...asked.current, rev: body.rev, at: Date.now() };
-      } catch {
-        /* the server is restarting; the next look finds it */
-      }
+      if (rev == null || rev === drawn.current.rev) return;
+      if (asked.current.rev === rev && !again) return;
+      if (redraw()) asked.current = { ...asked.current, rev, at: Date.now() };
     };
     const timer = window.setInterval(() => void check(), POLL_MS);
     const onVisible = () => void check();

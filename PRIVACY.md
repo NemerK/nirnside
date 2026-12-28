@@ -76,7 +76,9 @@ is open, and no longer again on every click.
 
 Nirnside also asks itself: a little after it starts, it opens its own
 first pages from its own address on your computer (`127.0.0.1`), so they
-are ready before you click. That request never leaves your computer.
+are ready before you click. The launcher and the update screen ask the
+same address whether the first page is drawn before they open the window.
+Those requests never leave your computer.
 
 The launcher's window (what `Nirnside.exe` shows while it starts
 Nirnside) draws everything from the launcher itself: its picture, its

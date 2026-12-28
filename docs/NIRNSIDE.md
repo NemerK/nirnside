@@ -235,6 +235,22 @@ between two writes, and writes are rare (an import, a target set). So:
   the background. Once after start, Nirnside also asks its own first
   pages from itself (`127.0.0.1`), so the server has loaded their code
   before the player clicks.
+- **The window opens on a page that is there** (owner, 28 December 2026:
+  after an update Nirnside was "kinda blank … until I restart"). A server
+  answers `/api/health` the moment it listens, but a second and a half
+  later it reads the last save, which holds it for seconds, and its first
+  page also waits for that page's code to load. Whatever opened or
+  reloaded the window on the health check alone left the player looking
+  at the last frame of a screen that had already taken its way out: an
+  empty sky. So `/api/ready` answers only once the start is over
+  (`setup/settled.ts`) and the front page of the look last used has been
+  drawn once (`firstPageDrawn` in `warm.ts`), and both doors wait for it
+  behind their picture: the launcher before it says ready (`firstPage` in
+  `installer/run.go`, 45 seconds at most), and the update screen before
+  it reloads, which then also asks for the very page it is on
+  (`pageDrawn` in `lib/ui/updating.ts`). Neither can fail on it: past the
+  limit, or with an older app that has no such address, the window opens
+  as before. `/api/health` stays cheap and touches nothing.
 - **A page sends what it shows.** The recipe book is fetched once by the
   browser under its stamp (`/api/recipe-book`, `useRecipeBook`), not sent
   with every crafting page. The Craft page sends four tallies a character
@@ -905,7 +921,10 @@ One page, `installer/launcher.html`, served by the launcher itself.
 - **A doorway, not a stop.** Once ready it opens Nirnside by itself after
   a little over a second (`OPEN_AFTER_MS`), by diving through the middle of
   the orrery; the button is for the impatient. Do not make the player
-  click to get in every day.
+  click to get in every day. **Ready means the first page is drawn**, not
+  only that the app answers (§3, "The window opens on a page that is
+  there"): the dive ends on an empty sky, and nobody should be left
+  looking at it.
 - **Drawn for Nirnside**, as the app's scenes are: plain shapes, nothing
   of the game's and nothing of another launcher's. No gold. Motion is one
   arrival, the slow sky, and the way out; reduced motion stills all of it.
@@ -935,8 +954,9 @@ One page, `installer/launcher.html`, served by the launcher itself.
   restarts, the app's own window shows `UpdateScreen`
   (`src/components/update-screen.tsx`, styles in `update.css`): the sky,
   the orrery whose outer ring fills as far as the launcher says, the
-  land; green and a dive through the orrery when the new version
-  answers, ember when it failed. Its colours are the launcher's in every
+  land; green and a dive through the orrery once the new version has
+  drawn this page (not when it first answers: §3, "The window opens on a
+  page that is there"), ember when it failed. Its colours are the launcher's in every
   look; its words take the look's typefaces. **A figure is shown only
   where the launcher gives one**: with no launcher to ask, a light
   circles the ring and no percent is drawn. `scripts/update-screen.test.mjs`
@@ -1006,7 +1026,7 @@ Write these once; a new look lays them out.
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
 | Settings: the whole-window space, its parts, examples and pages; the catalog, the choices and the sounds (§7, "Settings is one place") | `src/components/settings/`, `src/app/settings.css`, `src/lib/settings/`, `src/lib/prefs/`, `src/app/(atlas)/setup` |
 | The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery, Lorebook and Inkwash show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail. While it installs, every look shows the launcher's picture (`UpdateScreen`; §7, "The launcher's window") | `src/components/app-update.tsx`, `src/components/update-screen.tsx`, `src/app/update.css` |
-| **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
+| **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes. **A redraw is never asked of a server that has not just answered**: asked of one that is gone, Next loads the address as a document and the window ends on the browser's "can't reach this page" with nothing to bring it back. So `/api/live` is asked first every time, also for a moment that has passed, and while the window installs an update nothing is asked at all (`isUpdating` in `lib/ui/updating.ts`) | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
 | What a click shows while its page is on the way: nothing for a page that comes at once, a line across the top after 150 ms, one real reload for a page that never comes (`NavWait`, drawn by `Live` in every frame). There is no placeholder page (§3, "Speed") | `src/components/nav-wait.tsx` |
 | Meter, Ring, time in words; the live countdown | `src/components/gauges.tsx`, `countdown.tsx` |
 | Board and data-table styles | `src/app/boards.css` |

@@ -17,6 +17,9 @@ export async function register() {
 
   const { startAutoImport } = await import("./lib/snapshot/auto");
   const { warmAfterChanges } = await import("./lib/warm");
+  const { startSettling } = await import("./lib/setup/settled");
+  // Whoever opens or reloads the window waits for this (`/api/ready`): reading the save holds the whole server.
+  const settled = startSettling();
   setTimeout(() => {
     try {
       // What the first page will ask for is read while the browser is still opening.
@@ -29,5 +32,6 @@ export async function register() {
     } catch (err) {
       console.error(`[nirnside] auto-import failed to start: ${err instanceof Error ? err.message : err}`);
     }
+    settled();
   }, 1500);
 }

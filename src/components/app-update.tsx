@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { ArrowDownToLine } from "lucide-react";
+import { markUpdating, pageDrawn } from "@/lib/ui/updating";
 import { UPDATE_LEAVE_MS, UpdateScreen } from "./update-screen";
 
 interface UpdateStatus {
@@ -50,7 +51,14 @@ interface AppUpdateState {
  * While the window is open, ask the local server if GitHub has a newer
  * revision. Update switches this same window to a loading screen; the
  * launcher (or the detached restarter) replaces the server, and the screen
- * reloads once a new process answers.
+ * reloads once a new process answers and has drawn this page once.
+ *
+ * The server is asked whether its start is over (`/api/ready`), and then the
+ * page itself is asked for, both behind the screen, because a server that
+ * has only just started is still reading the last save and has loaded no
+ * page's code: reloading on its first sign of life left the window on the
+ * screen's last frame, an empty sky, for as long as that took (owner,
+ * 28 December 2026: "kinda blank … until I restart Nirnside").
  *
  * Every look offers it: Atlas as a bar across the top (`AppUpdate`), the
  * others as a button in their frame (`UpdateButton`).
@@ -140,7 +148,16 @@ function useAppUpdate(): AppUpdateState {
         }
 
         if (health?.ok && health.bootedAt && boot.current != null && health.bootedAt !== boot.current) {
-          // The new version answers. The screen takes its way out (a second, none with reduced motion), then the window reloads.
+          // The new version answers. Its first page takes the longest it ever will, so that wait is spent here, with the screen up.
+          setStep("Starting the new version");
+          setDetail("It is reading your last save and drawing this page.");
+          setPercent(100);
+          // First the server's own word that its start is over (it reads the save a moment after it first answers), then this very page.
+          await pageDrawn("/api/ready");
+          if (stop) return;
+          await pageDrawn(window.location.href);
+          if (stop) return;
+          // The page has come once. The screen takes its way out (a second, none with reduced motion), then the window reloads.
           setReady(true);
           const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           window.setTimeout(() => window.location.reload(), still ? 0 : UPDATE_LEAVE_MS);
@@ -171,10 +188,13 @@ function useAppUpdate(): AppUpdateState {
     setPercent(0);
     setMeasured(false);
     setReady(false);
+    // From here the server goes away and comes back: nothing else may ask it to draw this page meanwhile.
+    markUpdating(true);
     try {
       const res = await fetch("/api/update", { method: "POST" });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
+        markUpdating(false);
         setError(data.error || "Could not start the update.");
         return;
       }
@@ -195,6 +215,7 @@ function useAppUpdate(): AppUpdateState {
     ready,
     start: () => void onUpdate(),
     back: () => {
+      markUpdating(false);
       setWatching(false);
       setPhase("idle");
       setError(null);

@@ -9,6 +9,7 @@ import { loadBuildPage } from "./builds/load";
 import { buildGoalIndexes, loadPlannerData } from "./planner/data";
 import { LIVE_HOOK } from "./db/live";
 import { getPreferredLook } from "./db/look";
+import { startSettled } from "./setup/settled";
 
 /**
  * After the database changes, read again what the next page is most likely
@@ -101,6 +102,44 @@ function safe<T>(read: () => T, fallback: T): T {
     return fallback;
   }
 }
+
+let first: Promise<void> | null = null;
+
+/**
+ * The start is over (`setup/settled.ts`: the last save has been read) and
+ * the front page of the look last used has been drawn once by this server
+ * for itself; the promise is done when both are. The launcher and the
+ * update screen ask for this (`/api/ready`) before they open the window: a
+ * server answers its health check the moment it listens, but its first page
+ * waits for the save to be read and for the page's code to load, and the
+ * window used to leave for a page that was still seconds away. Asked for
+ * again, it answers at once. A page that fails here fails the same way when
+ * opened.
+ */
+export function firstPageDrawn(): Promise<void> {
+  first ??= (async () => {
+    // First the start itself (the save is read a moment after the server listens, and holds it meanwhile).
+    await startSettled();
+    const port = Number(process.env.PORT);
+    if (!Number.isInteger(port) || port <= 0) return;
+    const look = safe(getPreferredLook, null);
+    const path = look && look !== "atlas" ? `/${look}` : "/";
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}${path}`, {
+        headers: { "x-nirnside-warm": "1" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(FIRST_PAGE_TIMEOUT_MS),
+      });
+      await res.arrayBuffer();
+    } catch {
+      /* the page will say what is wrong when it is opened */
+    }
+  })();
+  return first;
+}
+
+/** Longer than this and the launcher opens the window anyway (it has its own, shorter limit). */
+const FIRST_PAGE_TIMEOUT_MS = 60_000;
 
 let pagesWarmed = false;
 
