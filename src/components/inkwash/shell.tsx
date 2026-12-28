@@ -198,7 +198,7 @@ export function InkwashShell({
         <MembersContext.Provider value={members}>
           <main className="area-art-host min-w-0 flex-1 px-4 pb-14 pt-2 md:px-8">
             <AreaScene />
-            <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+            <div className="mx-auto w-full max-w-[1440px]" data-arrive>{children}</div>
           </main>
         </MembersContext.Provider>
       </div>

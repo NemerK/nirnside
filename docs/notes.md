@@ -37,6 +37,18 @@ work and delete it here.
 
 ## Open questions
 
+- **Motion everywhere** (28 December 2026) has not been seen by the owner
+  on his computer; it was watched in a sandbox browser frame by frame.
+  Not done, and open with him: rows of chips and filters that are not
+  links (a table's filters, Today and Zones on Dailies) do not glide,
+  since they are buttons and not a menu; the side sheets and the search
+  open with motion but close at once; whether the tones Settings plays
+  should follow a click anywhere else (they do not: sounds are Settings'
+  alone until he says otherwise); and whether three hundred milliseconds
+  is right for a page on his screen, where "everything in an instant"
+  was the earlier word (`MOTION` in `lib/ui/motion.ts` is the one place
+  to change it).
+
 - **What's new on opening** (28 December 2026) has not been seen by the
   owner. Open with him: whether it should also list what came *before*
   an install's first sight of it beyond the newest five; whether the

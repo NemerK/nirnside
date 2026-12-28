@@ -3,6 +3,7 @@
 @import "./crosshair.css";
 @import "./update.css";
 @import "./settings.css";
+@import "./motion.css";
 @import "./boards.css";
 
 /*
@@ -418,18 +419,7 @@ html.inkwash .research-timer {
   background: color-mix(in srgb, var(--info) 11%, transparent);
 }
 
-/* A new page settles in, once and briefly. */
-@keyframes inkwash-enter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-.inkwash-enter {
-  animation: inkwash-enter 160ms ease-out both;
-}
+/* A new page settles in, once and briefly: one short fade, where the other looks travel (motion.css, components/motion.tsx). */
 
 html.inkwash ::-webkit-scrollbar {
   width: 11px;
@@ -451,7 +441,6 @@ html.inkwash ::-webkit-scrollbar-track {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .inkwash-enter,
   .inkwash-plate-art {
     animation: none;
     transition: none;
