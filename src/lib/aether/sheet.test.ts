@@ -71,3 +71,17 @@ test("at rest nothing is held: the page's card has no transform, filter or conta
   const rule = css.slice(css.indexOf("\n.aether-sheet {"), css.indexOf("}", css.indexOf("\n.aether-sheet {")));
   for (const held of ["transform", "filter", "contain", "will-change", "perspective"]) assert.ok(!new RegExp(`\\b${held}\\s*:`).test(rule), `.aether-sheet holds ${held}`);
 });
+
+test("a flight moves by transform and opacity alone, and where a thing turns is set on the thing", () => {
+  const engine = readFileSync(join(process.cwd(), "src", "components", "aether", "engine.ts"), "utf8");
+  // A clip path, or an origin inside a frame, takes the whole flight off the compositor.
+  assert.ok(!/clipPath|clip-path/.test(engine.replace(/\/\*[\s\S]*?\*\//g, "")), "the engine animates a clip path");
+  for (const m of engine.matchAll(/\{[^{}]*transformOrigin[^{}]*\}/g)) assert.ok(m[0].includes("visibility"), `an origin in a frame: ${m[0]}`);
+  for (const m of engine.matchAll(/\.animate\(\s*\[([^\]]*)\]/g)) {
+    for (const key of m[1].matchAll(/(\w+):/g)) assert.ok(["transform", "opacity", "offset"].includes(key[1]), `a frame animates ${key[1]}`);
+  }
+  // Nothing in the stylesheet keeps the window being drawn at rest: no animation that never ends, but the line on a face that is waiting.
+  const forever = [...css.matchAll(/animation:[^;]*infinite[^;]*;/g)].map((m) => m[0]);
+  assert.deepEqual(forever, ["animation: aether-breathe 1.1s ease-in-out infinite alternate;"]);
+  assert.ok(!css.includes("@property"), "a registered colour is animated by painting");
+});

@@ -72,8 +72,19 @@ export function AetherFan({ cards, here, onClose, onChoose }: { cards: Card[]; h
 function FanCard({ card, current, index, count, left, k, size, onChoose }: { card: Card; current: boolean; index: number; count: number; left: number; k: number; size: { w: number; h: number }; onChoose: (key: string, from: Element) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
+  // The card in hand gets its picture at once; the others a frame or two apart, in the order they fan in,
+  // so that opening the fan never lays out eight pages in one frame.
+  const order = count - 1 - index;
   useLayoutEffect(() => {
-    host.current?.replaceChildren(aether.picture(card.key));
+    const put = () => host.current?.replaceChildren(aether.picture(card.key));
+    if (order === 0) {
+      put();
+      return;
+    }
+    const wait = window.setTimeout(put, order * 28);
+    return () => window.clearTimeout(wait);
+    // The order a card had when the fan opened: a card put away must not make the others draw again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card.key]);
   const style = { left, width: size.w * k, zIndex: index + 1, "--i": count - 1 - index } as React.CSSProperties;
   return (

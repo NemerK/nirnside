@@ -311,6 +311,11 @@ export function AetherShell({
     };
   }, []);
 
+  // The field keeps the last place's light under this one's, so the new one can fade in over it.
+  const tint = part?.id ?? "home";
+  const [fields, setFields] = useState<string[]>([tint]);
+  if (fields[fields.length - 1] !== tint) setFields([fields[fields.length - 1], tint]);
+
   const above = ancestors(here);
   const view = here.depth === 0 ? "map" : "card";
   const leftPart = here.depth === 1 && side.left ? parts.find((p) => p.key === side.left) : null;
@@ -318,7 +323,10 @@ export function AetherShell({
 
   return (
     <div ref={root} className="aether-root" data-view={view} data-fan={fan ? "" : undefined}>
-      <div className={`aether-field aether-app-${part?.id ?? "home"}`} aria-hidden />
+      {/* The light of the place before, and over it the light of this one, fading in (aether.css). */}
+      {fields.map((id, i) => (
+        <div key={id} className={`aether-field aether-app-${id}`} data-over={i > 0 ? "" : undefined} aria-hidden />
+      ))}
 
       <header className="aether-status">
         <button type="button" className="aether-status-item" onClick={() => (here.depth > 0 ? go(MAP) : undefined)} title="The map: every part of Nirnside at once (M)" aria-label="The map" aria-pressed={here.depth === 0}>

@@ -982,7 +982,7 @@ all three ("Mix them, go wild") and had the look started over around that.
   *face* (the empty card with its name where the heading will stand) when
   it has not been seen. When the page has come and the flight has landed,
   the card fades into the real page, scrolled where the still was. So a
-  place you come back to is where you left it. A move nobody announced has
+  place you come back to is where you left it, its lists too. A move nobody announced has
   no still to fly: the real page arrives in the direction of its move.
 - **The cards.** The places opened lately (eight at most, each once,
   remembered for the session) are cards. The cards button in the strip or
@@ -1000,9 +1000,26 @@ all three ("Mix them, go wild") and had the look started over around that.
     carries no transform, filter or containment (`sheet.test.ts` holds the
     stylesheet to that), so a window, a menu or Settings inside it stands
     where it should;
-  - **a heavy page is not copied.** Past `STILL_LIMIT` elements (the
-    Library's sets) the place's face flies instead, so a click never
-    stalls on a copy;
+  - **a flight is a transform and an opacity, and nothing else** (owner,
+    29 December 2026: "optimize performance and animations"). Those two
+    the browser moves on its compositor, off the thread the page is built
+    on, so a flight stays smooth while the page it flies to is being
+    built. A card is cropped to the thing it grows out of by two boxes,
+    an outer one that cuts and an inner one that undoes the squeeze
+    (`growFrames`), not by a clip path, which was painted again every
+    frame; where a thing turns about is set on the thing, never in a
+    frame; the map is drawn once and only moved (`will-change`) while the
+    camera dives. `flight.test.ts` and `sheet.test.ts` hold all of this;
+  - **the real page is drawn under the card before the card fades**, so
+    the work of drawing a whole page happens behind a picture that stands
+    still;
+  - **only what is seen is copied.** A still leaves out what lies below
+    the card's foot, so a table of two thousand rows costs its forty in
+    view and a click never stalls on a copy. Past `STILL_LIMIT` elements
+    in view the place's face flies instead;
+  - **nothing moves at rest.** The field stands still, and a new place's
+    light fades in over the last one's (an opacity): no animation in the
+    stylesheet runs forever but the line on a face that is waiting;
   - **a flight cannot strand the window.** One whose page never comes is
     put away after eight seconds, and `NavWait` loads the address;
   - reduced motion: no flights, no leaning tiles, no drifting field.
