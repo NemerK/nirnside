@@ -1,0 +1,1029 @@
+@import "tailwindcss";
+@import "./quality.css";
+@import "./crosshair.css";
+@import "./update.css";
+@import "./settings.css";
+@import "./motion.css";
+@import "./boards.css";
+
+/*
+ * Aether — the look that is felt in the moving.
+ *
+ * Owner, 28 December 2026: a new look that "feels like a super modern OS".
+ * A desktop with a dock was drawn first and he sent it back: "when I said
+ * OS I don't mean the look, more so the feel when navigating stuff". Asked
+ * which feel (zooming in and out, one big map, a stack of cards) he took
+ * all three: "Mix them, go wild", and the look was started over around it.
+ *
+ * The idea: Nirnside is one space. There is no menu. There is a **map** of
+ * every part, always there underneath; opening a part dives into its tile
+ * and the part grows out of it; going back comes out the same way; a
+ * neighbour glides in from its side; whatever you opened lately is a card
+ * you can fan out and pick up. How a move goes is decided by the two
+ * places alone (lib/aether/places.ts), its figures are in
+ * lib/aether/flight.ts, and components/aether/engine.ts plays it in the
+ * frame of the click, before any page has been asked for.
+ *
+ * So the look is quiet on purpose: plain, solid plates on a field of soft
+ * light that takes the colour of where you are. Nothing is frosted (that is
+ * Orrery) and nothing is ornamented: the depth is in the motion, in the
+ * shadow under what is nearer, and in the field going by underneath.
+ *
+ * What it keeps from the app's rules (docs/NIRNSIDE.md §7):
+ *  - colour means what it means everywhere; gold is only gold. A part's own
+ *    colour is a place's sign (its chip, its tile's wash, the field) and
+ *    never says anything about the game;
+ *  - nothing is held at rest: the real page carries no transform once a
+ *    flight is over, so a window or a menu inside it stands where it should;
+ *  - reduced motion: no flights, no leaning tiles, no drifting field.
+ *
+ * Light and dark, both: the look follows the computer until the player
+ * picks (AetherModeSwitch; the choice is a cookie, lib/aether/mode.ts).
+ *
+ * Type: Red Hat Display for names, titles and figures, Red Hat Text to
+ * read (SIL Open Font License, bundled: src/app/fonts/OFL-RedHat.txt).
+ */
+
+html.aether {
+  color-scheme: light;
+  --bg: #e8ebf2;
+  --bg-elev: #f7f8fb;
+  --surface: #fdfdfe;
+  --surface-2: #eceff5;
+  --border: #d5dae4;
+  --border-strong: #a8afbe;
+  --fg: #161920;
+  --fg-muted: #434957;
+  --fg-subtle: #5d6473;
+  --accent: #2f4fe0;
+  --accent-fg: #fdfdfe;
+  --accent-soft: rgb(47 79 224 / 0.1);
+  --ok: #0a7446;
+  --danger: #b5322a;
+  --info: #0f6c96;
+  --gold: #7d5b00;
+  --meter: #5f6675;
+  --meter-track: #dde1ea;
+  --rank-mandatory: #6a41cf;
+  --rank-extra: #0f6c96;
+  --rank-completionist: #5d6473;
+  --cp-craft: #1b6c36;
+  --cp-warfare: #1d5b92;
+  --cp-fitness: #a13835;
+  --craft-blacksmithing: #4c5d6e;
+  --craft-clothing: #76522e;
+  --craft-woodworking: #3a6830;
+  --craft-enchanting: #454e9f;
+  --craft-alchemy: #913968;
+  --craft-provisioning: #984b16;
+  --craft-jewelry: #00656a;
+
+  --q-trash: #656565;
+  --q-normal: #4a4d54;
+  --q-fine: #197112;
+  --q-superior: #1256b2;
+  --q-epic: #722daa;
+  --q-legendary: #7d5e00;
+  --q-mythic: #a24900;
+
+  --class-dragonknight: #a63d02;
+  --class-sorcerer: #005a9d;
+  --class-nightblade: #763790;
+  --class-templar: #7a5f00;
+  --class-warden: #0f6a31;
+  --class-necromancer: #446630;
+  --class-arcanist: #006762;
+  --alliance-dominion: #7a5f00;
+  --alliance-covenant: #1a52a1;
+  --alliance-pact: #9e2d26;
+
+  /* The frame's edges and shadows. */
+  --glass: rgb(250 251 253 / 0.72);
+  --glass-strong: rgb(247 248 251 / 0.9);
+  --glass-line: rgb(255 255 255 / 0.7);
+  --glass-edge: rgb(22 25 32 / 0.1);
+  --shadow-pop: 0 24px 60px rgb(30 38 60 / 0.2), 0 4px 12px rgb(30 38 60 / 0.08);
+  --shadow-window: 0 30px 80px rgb(30 38 60 / 0.18), 0 6px 18px rgb(30 38 60 / 0.07), 0 0 0 1px var(--glass-edge);
+  --shadow-widget: 0 10px 30px rgb(30 38 60 / 0.1), 0 0 0 1px var(--glass-edge);
+  --shadow-rest: 0 1px 2px rgb(30 38 60 / 0.05);
+  --art-ink: #5b6bb0;
+  --art-light: #2f4fe0;
+  --art-strength: 0.3;
+}
+
+/* Night. */
+html.aether[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #12141a;
+  --bg-elev: #1c1f28;
+  --surface: #20232d;
+  --surface-2: #2a2e3a;
+  --border: #353a48;
+  --border-strong: #596075;
+  --fg: #eceef4;
+  --fg-muted: #bcc2d0;
+  --fg-subtle: #979eaf;
+  --accent: #8fa3ff;
+  --accent-fg: #0f1220;
+  --accent-soft: rgb(143 163 255 / 0.16);
+  --ok: #6dd6a0;
+  --danger: #ff9486;
+  --info: #7cc8ee;
+  --gold: #e6c566;
+  --meter: #9aa1b2;
+  --meter-track: #323746;
+  --rank-mandatory: #b79cff;
+  --rank-extra: #7cc8ee;
+  --rank-completionist: #a4abba;
+  --cp-craft: #86d396;
+  --cp-warfare: #8bbcef;
+  --cp-fitness: #f1938c;
+  --craft-blacksmithing: #a9b9ca;
+  --craft-clothing: #d5af8c;
+  --craft-woodworking: #95c78a;
+  --craft-enchanting: #9eacf1;
+  --craft-alchemy: #e89dc0;
+  --craft-provisioning: #f0a276;
+  --craft-jewelry: #76c7cc;
+
+  --q-trash: #989898;
+  --q-normal: #cfcec7;
+  --q-fine: #83d670;
+  --q-superior: #75aef5;
+  --q-epic: #bf93f1;
+  --q-legendary: #e2c157;
+  --q-mythic: #f89a56;
+
+  --class-dragonknight: #f59569;
+  --class-sorcerer: #7fb6ee;
+  --class-nightblade: #cb96e2;
+  --class-templar: #e3ca69;
+  --class-warden: #76cf8a;
+  --class-necromancer: #a5cb90;
+  --class-arcanist: #75d1c5;
+  --alliance-dominion: #e3ca69;
+  --alliance-covenant: #7aaeef;
+  --alliance-pact: #f2897c;
+
+  --glass: rgb(30 33 43 / 0.66);
+  --glass-strong: rgb(24 27 35 / 0.88);
+  --glass-line: rgb(255 255 255 / 0.09);
+  --glass-edge: rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 26px 64px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
+  --shadow-window: 0 34px 90px rgb(0 0 0 / 0.55), 0 6px 18px rgb(0 0 0 / 0.3), 0 0 0 1px var(--glass-edge);
+  --shadow-widget: 0 12px 34px rgb(0 0 0 / 0.38), 0 0 0 1px var(--glass-edge);
+  --shadow-rest: none;
+  --art-ink: #8f9bd8;
+  --art-light: #8fa3ff;
+  --art-strength: 0.3;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-meter: var(--meter);
+  --color-meter-track: var(--meter-track);
+  --color-gold: var(--gold);
+  --color-tier-mandatory: var(--rank-mandatory);
+  --color-tier-extra: var(--rank-extra);
+  --color-tier-completionist: var(--rank-completionist);
+  --color-cp-craft: var(--cp-craft);
+  --color-cp-warfare: var(--cp-warfare);
+  --color-cp-fitness: var(--cp-fitness);
+  --font-sans: var(--font-aether-text);
+  --font-display: var(--font-aether-display);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --color-q-trash: var(--q-trash);
+  --color-q-normal: var(--q-normal);
+  --color-q-fine: var(--q-fine);
+  --color-q-superior: var(--q-superior);
+  --color-q-epic: var(--q-epic);
+  --color-q-legendary: var(--q-legendary);
+  --color-q-mythic: var(--q-mythic);
+}
+
+html.aether body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-aether-text), system-ui, sans-serif;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+
+html.aether .font-display,
+.aether-title {
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-weight: 640;
+  letter-spacing: -0.014em;
+}
+
+
+/* A part's colour can be faded from one to the next, so the field changes with where you are. */
+@property --tint-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8aa0ff;
+}
+@property --tint-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3550e0;
+}
+html.aether {
+  /* The spring every flight lands on (lib/aether/flight.ts `spring()`; a test holds the two together). */
+  --spring: linear(0, 0.02, 0.08, 0.16, 0.25, 0.34, 0.44, 0.53, 0.61, 0.68, 0.75, 0.81, 0.86, 0.9, 0.93, 0.95, 0.97, 0.99, 1, 1.01, 1.01, 1.02, 1.02, 1.02, 1.02, 1.02, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1, 1, 1, 1, 1);
+  --card-radius: 22px;
+  --status-h: 44px;
+}
+html.aether,
+html.aether body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Each part's own colour: its chip, its tile's wash, the field behind its card. None is gold. */
+.aether-app-home { --tint-a: #8aa0ff; --tint-b: #3550e0; }
+.aether-app-inventory { --tint-a: #c58cff; --tint-b: #7a3fd6; }
+.aether-app-collections { --tint-a: #ff8fb6; --tint-b: #d83a78; }
+.aether-app-achievements { --tint-a: #ff9a7a; --tint-b: #d9482f; }
+.aether-app-dailies { --tint-a: #6fd3f2; --tint-b: #1688c4; }
+.aether-app-companions { --tint-a: #7ee0b0; --tint-b: #17935c; }
+.aether-app-skill-points { --tint-a: #8fe3e0; --tint-b: #1c8f95; }
+.aether-app-characters { --tint-a: #9db0ff; --tint-b: #4a55c9; }
+.aether-app-knowledge { --tint-a: #c7a38a; --tint-b: #7c5238; }
+.aether-app-encyclopedia { --tint-a: #a9b4c6; --tint-b: #556178; }
+.aether-app-planner { --tint-a: #b4a0ff; --tint-b: #5c3fd0; }
+.aether-app-builds { --tint-a: #f48aa0; --tint-b: #b72e52; }
+.aether-app-raids { --tint-a: #86d6a0; --tint-b: #2a8a52; }
+.aether-app-setup { --tint-a: #b7bdc9; --tint-b: #5c6474; }
+
+/*
+ * The field: soft light behind everything, in the colour of where you are.
+ * It drifts so slowly that it is felt more than seen.
+ */
+.aether-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: none;
+  transition:
+    --tint-a 0.7s ease,
+    --tint-b 0.7s ease;
+}
+.aether-field::before,
+.aether-field::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+}
+.aether-field::before {
+  background:
+    radial-gradient(40% 36% at 20% 24%, color-mix(in srgb, var(--tint-a) var(--field-near), transparent), transparent 70%),
+    radial-gradient(34% 30% at 84% 16%, color-mix(in srgb, var(--tint-b) var(--field-far), transparent), transparent 72%);
+  animation: aether-drift-a 70s ease-in-out infinite alternate;
+}
+.aether-field::after {
+  background:
+    radial-gradient(42% 38% at 76% 82%, color-mix(in srgb, var(--tint-a) var(--field-far), transparent), transparent 70%),
+    radial-gradient(36% 32% at 14% 86%, color-mix(in srgb, var(--tint-b) var(--field-near), transparent), transparent 72%);
+  animation: aether-drift-b 90s ease-in-out infinite alternate;
+}
+html.aether {
+  --field-near: 34%;
+  --field-far: 20%;
+}
+html.aether[data-mode="dark"] {
+  --field-near: 30%;
+  --field-far: 22%;
+}
+@keyframes aether-drift-a {
+  to {
+    transform: translate3d(4%, 3%, 0) rotate(4deg);
+  }
+}
+@keyframes aether-drift-b {
+  to {
+    transform: translate3d(-4%, -3%, 0) rotate(-5deg);
+  }
+}
+
+/* The strip across the top: the two ways out of anywhere (the map, the cards), and the game's clocks. */
+.aether-status {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 80;
+  display: flex;
+  height: var(--status-h);
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.aether-status-item {
+  display: inline-flex;
+  min-height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+.aether-status-item b {
+  font-weight: 600;
+  color: var(--fg);
+}
+button.aether-status-item:hover,
+summary.aether-status-item:hover,
+button.aether-status-item[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg);
+}
+.aether-switch {
+  display: inline-flex;
+  gap: 2px;
+  border-radius: 9px;
+  padding: 2px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.aether-switch button {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 5px;
+  border-radius: 7px;
+  padding: 0 7px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+.aether-switch button:hover {
+  color: var(--fg);
+}
+.aether-switch button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+
+/*
+ * The map: every part as a tile, seen from above. It stays under every
+ * card; with one open it is neither seen nor reachable.
+ */
+.aether-map {
+  position: fixed;
+  inset: var(--status-h) 0 0 0;
+  z-index: 10;
+  padding: 4px 22px 22px;
+}
+.aether-root[data-view="card"] .aether-map {
+  visibility: hidden;
+}
+.aether-tiles {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    "now now now now ros ros ros ros dai dai dai dai"
+    "now now now now ros ros ros ros dai dai dai dai"
+    "now now now now ros ros ros ros inv inv col col"
+    "pla pla pla pla kno kno lib lib inv inv col col"
+    "pla pla pla pla kno kno lib lib ach ach rai rai"
+    "com com ski ski bui bui set set ach ach rai rai";
+  gap: 14px;
+}
+.aether-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  padding: 15px 18px 16px;
+  background:
+    radial-gradient(130% 100% at 100% 0%, color-mix(in srgb, var(--tint-a) 26%, transparent), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow-widget);
+  color: var(--fg);
+  /* It leans towards the pointer (shell.tsx sets the two figures) and sinks under a press. */
+  transform: perspective(900px) rotateX(calc(var(--lean-y, 0) * -5deg)) rotateY(calc(var(--lean-x, 0) * 6deg)) scale(var(--press, 1));
+  transition:
+    transform 0.22s ease-out,
+    box-shadow 0.22s ease-out;
+}
+/* The light on a tile follows the pointer. */
+.aether-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(60% 70% at calc(50% + var(--lean-x, 0) * 100%) calc(50% + var(--lean-y, 0) * 100%), rgb(255 255 255 / 0.16), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease-out;
+}
+a.aether-tile:hover,
+section.aether-tile:hover {
+  --press: 1.012;
+  box-shadow: var(--shadow-pop);
+}
+.aether-tile:hover::after {
+  opacity: 1;
+}
+a.aether-tile:active {
+  --press: 0.972;
+  transition-duration: 0.08s;
+}
+a.aether-tile:focus-visible {
+  --press: 1.02;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: var(--shadow-pop);
+}
+.aether-tile-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-size: 15.5px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.aether-tile-note {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--fg-muted);
+}
+.aether-tile-next {
+  overflow: hidden;
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 640;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aether-tile.slim {
+  justify-content: center;
+  gap: 4px;
+  padding-block: 10px;
+}
+.aether-figure {
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-size: clamp(30px, 4.2vh, 44px);
+  font-weight: 720;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+}
+.aether-figure.small {
+  font-size: clamp(22px, 3vh, 30px);
+}
+.aether-chip {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: linear-gradient(150deg, var(--tint-a), var(--tint-b));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+.aether-chip svg {
+  width: 15px;
+  height: 15px;
+}
+.aether-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(150deg, var(--tint-a), var(--tint-b));
+}
+.aether-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin-inline: -10px;
+  font-size: 14px;
+}
+a.aether-row:hover,
+a.aether-row:focus-visible {
+  background: var(--accent-soft);
+}
+.aether-crests {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  align-content: start;
+  gap: 4px 2px;
+  overflow: hidden;
+  margin-top: 10px;
+  /* A row that does not fit fades out instead of being cut through. */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+}
+.aether-crests a {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border-radius: 12px;
+  padding: 6px 2px 4px;
+  transition: scale 0.18s ease-out;
+}
+.aether-crests a span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aether-crests a:hover,
+.aether-crests a:focus-visible {
+  background: var(--accent-soft);
+  scale: 1.08;
+}
+.aether-crests a:active {
+  scale: 0.94;
+}
+
+/*
+ * A card: the place that is open, over the map. Above it, the places it
+ * lies on (to come back out to); at its sides, its neighbours.
+ */
+.aether-deck {
+  position: fixed;
+  inset: var(--status-h) 0 0 0;
+  z-index: 20;
+  display: grid;
+  grid-template-rows: 36px minmax(0, 1fr);
+  padding: 0 34px 16px;
+}
+.aether-root[data-view="map"] .aether-deck {
+  visibility: hidden;
+}
+.aether-sheet {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--card-radius);
+  padding: 26px 30px 44px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-window);
+}
+.aether-trail {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 13px;
+  transition: opacity 0.16s ease-out;
+}
+.aether-trail a,
+.aether-trail-here {
+  display: inline-flex;
+  min-height: 26px;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+.aether-trail a {
+  color: var(--fg-muted);
+  background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+  box-shadow: 0 0 0 1px var(--glass-edge);
+}
+.aether-trail a:hover {
+  color: var(--fg);
+  background: var(--bg-elev);
+}
+.aether-trail a::after {
+  content: "";
+}
+.aether-trail-here {
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-weight: 640;
+  color: var(--fg);
+}
+.aether-trail-here .aether-chip {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+.aether-trail-here .aether-chip svg {
+  width: 12px;
+  height: 12px;
+}
+/* The edges of the cards this one lies on: one for each place between it and the map. */
+.aether-trail[data-depth="2"]::after,
+.aether-trail[data-depth="3"]::after,
+.aether-trail[data-depth="3"]::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  height: 5px;
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, var(--bg-elev) 62%, transparent);
+  pointer-events: none;
+}
+.aether-trail[data-depth="2"]::after,
+.aether-trail[data-depth="3"]::after {
+  inset-inline: 16px;
+}
+.aether-trail[data-depth="3"]::before {
+  inset-inline: 34px;
+  bottom: 5px;
+  background: color-mix(in srgb, var(--bg-elev) 38%, transparent);
+}
+.aether-peek {
+  position: absolute;
+  top: calc(50% + 18px);
+  z-index: 1;
+  display: flex;
+  width: 24px;
+  height: 132px;
+  translate: 0 -50%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint-a) 46%, var(--bg-elev)), color-mix(in srgb, var(--tint-b) 40%, var(--bg-elev)));
+  color: var(--fg);
+  box-shadow: 0 0 0 1px var(--glass-edge);
+  transition:
+    width 0.2s var(--spring),
+    opacity 0.16s ease-out;
+}
+.aether-peek.left {
+  left: 5px;
+}
+.aether-peek.right {
+  right: 5px;
+}
+.aether-peek span {
+  position: absolute;
+  width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.aether-peek:hover,
+.aether-peek:focus-visible {
+  width: 29px;
+}
+.aether-root[data-flight] .aether-trail,
+.aether-root[data-flight] .aether-peek {
+  opacity: 0;
+}
+
+/* Where the cards fly (engine.ts). A ghost is a card for the length of a flight: a still of a page, or a place's face. */
+.aether-flights {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aether-ghost {
+  position: absolute;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  background: var(--bg-elev);
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+.aether-still {
+  position: absolute !important;
+  inset: 0;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  opacity: 1 !important;
+  pointer-events: none;
+}
+.aether-still *,
+.aether-still *::before,
+.aether-still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.aether-face {
+  position: absolute;
+  inset: 0;
+  padding: 26px 30px;
+  background:
+    radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--tint-a) 30%, transparent), transparent 64%),
+    var(--bg-elev);
+  color: var(--fg);
+}
+.aether-face b {
+  display: block;
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-size: 28px;
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: -0.014em;
+}
+/* A line under the name, breathing, while the page is on its way. */
+.aether-face::after {
+  content: "";
+  display: block;
+  width: min(420px, 40%);
+  height: 10px;
+  margin-top: 16px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  animation: aether-breathe 1.1s ease-in-out infinite alternate;
+}
+@keyframes aether-breathe {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* The fan: the cards opened lately, side by side. What is under it stands back. */
+.aether-map,
+.aether-deck {
+  transition:
+    opacity 0.22s ease-out,
+    scale 0.3s var(--spring);
+}
+.aether-root[data-fan] .aether-map,
+.aether-root[data-fan] .aether-deck {
+  opacity: 0;
+  scale: 0.95;
+}
+.aether-fan {
+  position: fixed;
+  inset: var(--status-h) 0 0 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 32px 24px;
+  animation: aether-fan-veil 0.2s ease-out both;
+}
+.aether-fan-title {
+  margin-bottom: 14px;
+  font-size: 30px;
+  line-height: 1.1;
+  color: var(--fg);
+}
+.aether-fan-empty {
+  max-width: 46ch;
+  font-size: 15px;
+  color: var(--fg-muted);
+}
+.aether-fan-row {
+  position: relative;
+  width: 100%;
+}
+.aether-fan-card {
+  position: absolute;
+  top: 0;
+  animation: aether-fan-in 0.52s var(--spring) both;
+  animation-delay: calc(var(--i) * 34ms);
+  transition: translate 0.24s var(--spring);
+}
+.aether-fan-card:hover,
+.aether-fan-card:focus-within {
+  z-index: 40 !important;
+  translate: 0 -16px;
+}
+.aether-fan-name {
+  display: flex;
+  height: 34px;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.aether-fan-away {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border-radius: 50%;
+  color: var(--fg-muted);
+}
+.aether-fan-away:hover {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg);
+}
+.aether-fan-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-pop);
+}
+.aether-fan-host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.aether-fan-still {
+  position: absolute;
+  inset: 0;
+}
+.aether-fan-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.aether-fan-open:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.aether-fan-keys {
+  margin-top: 22px;
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+.aether-fan-keys kbd {
+  display: inline-block;
+  min-width: 20px;
+  border-radius: 6px;
+  padding: 1px 5px;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  font: inherit;
+  text-align: center;
+  color: var(--fg-muted);
+}
+@keyframes aether-fan-veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes aether-fan-in {
+  from {
+    opacity: 0;
+    transform: translateX(90px) scale(0.9);
+  }
+}
+
+/* A character's pages, as a segmented row. */
+.aether-seg {
+  display: inline-flex;
+  gap: 2px;
+  border-radius: 11px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.aether-seg a {
+  display: inline-flex;
+  min-height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--fg-muted);
+}
+.aether-seg a:hover {
+  color: var(--fg);
+}
+.aether-seg a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
+}
+
+/* Shared boards, in this look. */
+html.aether :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+html.aether ::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+html.aether .party-module {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow-rest);
+}
+html.aether a.party-module:hover {
+  border-color: var(--border-strong);
+}
+html.aether[data-mode="dark"] .craft-station-icon {
+  filter: none;
+}
+html.aether:not([data-mode="dark"]) .craft-station-icon {
+  opacity: 0.8;
+}
+/* The game's text colours were made for dark tooltips: by day, keep the hue but take on ink. */
+html.aether:not([data-mode="dark"]) .eso-run:not(.eso-strong) {
+  color: color-mix(in oklab, var(--eso) 38%, var(--fg));
+}
+html.aether .nirn-tip {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+}
+html.aether .sort-header {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html.aether .area-art {
+  opacity: 0.3;
+}
+
+html.aether ::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+html.aether ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+html.aether ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--fg) 38%, transparent);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html.aether ::-webkit-scrollbar-track {
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aether-field::before,
+  .aether-field::after,
+  .aether-fan,
+  .aether-fan-card,
+  .aether-face::after {
+    animation: none;
+  }
+  .aether-field,
+  .aether-tile,
+  .aether-tile::after,
+  .aether-crests a,
+  .aether-peek,
+  .aether-trail,
+  .aether-map,
+  .aether-deck,
+  .aether-fan-card {
+    transition: none;
+  }
+  .aether-tile {
+    transform: none;
+  }
+  .aether-root[data-fan] .aether-map,
+  .aether-root[data-fan] .aether-deck,
+  .aether-fan-card:hover,
+  .aether-fan-card:focus-within,
+  .aether-crests a:hover,
+  .aether-crests a:active {
+    scale: none;
+    translate: none;
+  }
+}

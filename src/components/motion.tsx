@@ -98,6 +98,8 @@ function Mover() {
     if (!root || root.querySelector(".set-anchor")) return;
     // A menu that was there before and leads where it led stays put, with what stands above it (a character's bar and tabs).
     const staying = navs.filter((n) => was.navs.some((w) => w.key === n.key && w.leads === n.leads)).map((n) => n.nav);
+    // A look may move the page itself (Aether flies its cards: components/aether/engine.ts): then this stands back.
+    if (root.hasAttribute("data-arrive-hold")) return;
     arrive(root, arrivalFrom(was.navs, navs), staying, still);
   }, [pathname, query]);
 

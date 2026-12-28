@@ -1,4 +1,5 @@
 import type { SceneKind } from "./scenes";
+import { LOOK_ROOTS } from "@/lib/looks";
 
 /**
  * Which scene stands behind which part of the app. Keyed by the first
@@ -29,12 +30,12 @@ const BY_AREA: Record<string, SceneKind> = {
   raids: "banners",
 };
 
-const LOOK_ROOTS = new Set(["party", "orrery", "lorebook", "inkwash"]);
+const ROOTS = new Set(LOOK_ROOTS);
 
 /** The scene for an address; the two moons over the mountains wherever nothing else fits. */
 export function sceneFor(pathname: string): SceneKind {
   const parts = pathname.split("/").filter(Boolean);
-  if (parts[0] && LOOK_ROOTS.has(parts[0])) parts.shift();
+  if (parts[0] && ROOTS.has(parts[0])) parts.shift();
   // The Library's houses and companions keep the Library's tower, except their own pages.
   if ((parts[0] === "library" || parts[0] === "encyclopedia") && parts[1] === "houses") return "manor";
   if ((parts[0] === "library" || parts[0] === "encyclopedia") && parts[1] === "companions") return "camp";

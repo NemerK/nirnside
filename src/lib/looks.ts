@@ -3,14 +3,15 @@
  * look opens this look's page for the same thing, so a click never drops
  * the reader into a different look.
  *
- * Orrery, Lorebook and Inkwash keep Party's address layout under their own
- * root, so an Atlas address goes through Party's map first and a Party
+ * Orrery, Lorebook, Inkwash and Aether keep Party's address layout under
+ * their own root, so an Atlas address goes through Party's map first and a Party
  * address only changes prefix.
  */
 import { toPartyHref } from "@/lib/party/links";
 
 /** Every look's switcher lists these. */
 export const LOOKS = [
+  { id: "aether", label: "Aether", href: "/aether", blurb: "One space to move through: a map to dive into, cards that fly; light and dark" },
   { id: "inkwash", label: "Inkwash", href: "/inkwash", blurb: "Ink on paper, easy on the eyes: light and dark" },
   { id: "lorebook", label: "Lorebook", href: "/lorebook", blurb: "Stone, iron and bronze: the game's own materials" },
   { id: "orrery", label: "Orrery", href: "/orrery", blurb: "The night sky: your account in motion" },
@@ -18,6 +19,9 @@ export const LOOKS = [
   { id: "atlas", label: "Atlas", href: "/", blurb: "The original look" },
 ] as const;
 export type LookId = (typeof LOOKS)[number]["id"];
+
+/** The looks that live under an address of their own ("/orrery/…"): every one but Atlas, whose pages stand at the root. */
+export const LOOK_ROOTS: readonly string[] = LOOKS.filter((l) => l.id !== "atlas").map((l) => l.id);
 
 /**
  * The remembered look, as a cookie: `next.config.ts` reads it to redirect

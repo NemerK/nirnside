@@ -115,6 +115,7 @@ const LOOK_INK: Record<LookId, { bg: string; panel: string; line: string; ink: s
   orrery: { bg: "#070a16", panel: "#0f1529", line: "#212a47", ink: "#e9edf8", accent: "#a9d6ff" },
   lorebook: { bg: "#0c0b0a", panel: "#171512", line: "#332d24", ink: "#e4dcc6", accent: "#d2ad72" },
   inkwash: { bg: "#efece8", panel: "#f9f7f4", line: "#d4d1ca", ink: "#282b33", accent: "#426aa2" },
+  aether: { bg: "#e8ebf2", panel: "#fdfdfe", line: "#d5dae4", ink: "#161920", accent: "#2f4fe0" },
   atlas: { bg: "#14161c", panel: "#20242d", line: "#323846", ink: "#d8dbe3", accent: "#8aa0e8" },
 };
 
@@ -177,6 +178,37 @@ export function LookWindow({ look }: { look: LookId }) {
         {text(33, 78, 30)}
       </>
     );
+  } else if (look === "aether") {
+    // The map: every part as a tile, a wash of its own colour in the corner, on the field (the tints are aether.css's own).
+    const tints = ["#3550e0", "#4a55c9", "#1688c4", "#5c3fd0", "#7c5238", "#7a3fd6", "#d83a78"];
+    const tile = (x: number, y: number, w: number, h: number, i: number) =>
+      panel(x, y, w, h, { borderRadius: 6, background: `radial-gradient(120% 100% at 100% 0%, ${tints[i]}55, transparent 62%), ${c.panel}` });
+    body = (
+      <>
+        <i style={at(0, 0, 100, 100, { background: `radial-gradient(60% 55% at 20% 22%, ${c.accent}44, transparent 70%), radial-gradient(55% 50% at 84% 84%, ${tints[6]}2e, transparent 70%)` })} />
+        {text(4, 3.5, 12, true)}
+        {text(80, 3.5, 7)}
+        {text(89, 3.5, 7)}
+        {tile(4, 11, 29, 41, 0)}
+        {tile(35.5, 11, 29, 41, 1)}
+        {tile(67, 11, 29, 26, 2)}
+        {tile(4, 55, 29, 26, 3)}
+        {tile(35.5, 55, 13.5, 26, 4)}
+        {tile(51, 55, 13.5, 26, 5)}
+        {tile(67, 40, 13.5, 41, 5)}
+        {tile(82.5, 40, 13.5, 41, 6)}
+        {tile(4, 84, 13.5, 12, 2)}
+        {tile(19.5, 84, 13.5, 12, 3)}
+        {tile(35.5, 84, 13.5, 12, 6)}
+        {tile(51, 84, 13.5, 12, 4)}
+        {text(8, 17, 14, true)}
+        {text(8, 25, 20)}
+        {text(8, 31, 16)}
+        {text(39.5, 17, 12, true)}
+        {text(71, 17, 10, true)}
+        {text(8, 61, 10, true)}
+      </>
+    );
   } else if (look === "party") {
     // The rail of sections, character cards.
     body = (
@@ -227,14 +259,15 @@ export function LookWindow({ look }: { look: LookId }) {
 
 /* ---- Light or dark ---- */
 
-/** The light and the dark side of the two looks that have both, in their own colours (`inkwash.css`, `globals.css`; held by the same test). */
+/** The light and the dark side of the looks that have both, in their own colours (`inkwash.css`, `aether.css`, `globals.css`; held by the same test). */
 const SIDES = {
+  aether: { light: { bg: "#e8ebf2", panel: "#fdfdfe", ink: "#161920", line: "#d5dae4" }, dark: { bg: "#12141a", panel: "#20232d", ink: "#eceef4", line: "#353a48" } },
   inkwash: { light: { bg: "#efece8", panel: "#f9f7f4", ink: "#282b33", line: "#d4d1ca" }, dark: { bg: "#1a1917", panel: "#242320", ink: "#dfdcd4", line: "#403e3b" } },
   atlas: { light: { bg: "#f4f5f7", panel: "#ffffff", ink: "#1c1f26", line: "#e3e6ec" }, dark: { bg: "#14161c", panel: "#20242d", ink: "#d8dbe3", line: "#323846" } },
 } as const;
 
 /** Both sides, side by side; the one in use is ringed (on Auto: the one this computer asks for now). */
-export function ModeExample({ look, dark }: { look: "inkwash" | "atlas"; dark: boolean }) {
+export function ModeExample({ look, dark }: { look: "inkwash" | "aether" | "atlas"; dark: boolean }) {
   const side = (name: "light" | "dark") => {
     const c = SIDES[look][name];
     return (

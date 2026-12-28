@@ -38,7 +38,7 @@ export interface SettingEntry {
 
 /** What is adjustable and is not a yes-or-no choice from `prefs/list.ts`. */
 const PLACED: SettingEntry[] = [
-  { id: "look", category: "look", label: "Look", words: "theme style appearance party orrery lorebook inkwash atlas skin" },
+  { id: "look", category: "look", label: "Look", words: "theme style appearance party orrery lorebook inkwash aether map cards atlas skin" },
   { id: "mode", category: "look", label: "Light or dark", words: "theme dark mode light mode night day auto" },
   { id: "modules", category: "sections", label: "Sections in the menu", words: "modules hide show sidebar menu pages" },
   { id: "tracking", category: "dailies", label: "Dailies to track", words: "writs pledges world bosses riding lesson random dungeon today" },

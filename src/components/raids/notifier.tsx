@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { dueReminders, localNow, reminderTitle, upcomingReminders, type Reminder, type RemindedRaid } from "@/lib/game/raids";
 import { dayWords } from "./words";
+import { LOOK_ROOTS } from "@/lib/looks";
 
 /**
  * Calendar notifications (owner, December 2026: Nirnside asks to notify
@@ -37,7 +38,7 @@ export async function askToNotify(): Promise<NotifyPermission> {
 /** Where a notification leads: the calendar, in the look this window is in. */
 function calendarHref(): string {
   const look = window.location.pathname.split("/")[1];
-  return ["party", "orrery", "lorebook", "inkwash"].includes(look) ? `/${look}/raids` : "/raids";
+  return LOOK_ROOTS.includes(look) ? `/${look}/raids` : "/raids";
 }
 
 /** Show one. False when the browser would not (no permission, or it refused). */

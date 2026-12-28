@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, CalendarCheck, ChevronLeft, Gamepad2, HeartPulse, Info, Palette, PanelLeft, Search, UserRound, Zap, type LucideIcon } from "lucide-react";
-import { LOOKS, type LookId } from "@/lib/looks";
+import { LOOKS, LOOK_ROOTS, type LookId } from "@/lib/looks";
 import { DEFAULT_TRACKED } from "@/lib/party/daily-tracking";
 import { SETTING_CATEGORIES, categoryDirection, findSettings, neighbourCategory, type SettingCategoryId, type SettingEntry } from "@/lib/settings/catalog";
 import { playSettingsSound, setSettingsSounds, type SettingsSound } from "@/lib/settings/sound";
@@ -47,7 +47,6 @@ const ICONS: Record<SettingCategoryId, LucideIcon> = {
   about: Info,
 };
 
-const LOOK_ROOTS = ["party", "orrery", "lorebook", "inkwash"] as const;
 const noop = () => () => {};
 
 /** How long the space takes to go, before the window moves on (`set-close` in settings.css). */

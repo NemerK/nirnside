@@ -29,9 +29,11 @@ import { LOOKS, type LookId } from "@/lib/looks";
 import { PREFERENCES, type PreferenceId, type Preferences } from "@/lib/prefs/list";
 import type { SettingCategoryId } from "@/lib/settings/catalog";
 import { DEFAULT_TRACKED } from "@/lib/party/daily-tracking";
+import type { AetherMode } from "@/lib/aether/mode";
 import type { InkwashMode } from "@/lib/inkwash/mode";
 import type { ModuleDef } from "@/lib/modules";
 import type { Role } from "@/lib/roles/types";
+import { applyAetherMode, rememberAetherMode } from "@/components/aether/mode-switch";
 import { applyInkwashMode, rememberInkwashMode } from "@/components/inkwash/mode-switch";
 import { useTheme, type Theme } from "@/components/theme-provider";
 import { ProfileSettings } from "@/components/profile-settings";
@@ -106,9 +108,9 @@ function Choices({ category, prefs, setPrefs }: { category: SettingCategoryId; p
 /* ---- Look and feel ---- */
 
 const LOOK_NOTES: Partial<Record<LookId, string>> = {
-  party: "Party is a night look and has no light side. Inkwash and Atlas have both.",
-  orrery: "Orrery is the night sky and has no light side. Inkwash and Atlas have both.",
-  lorebook: "Lorebook is torchlit and has no light side. Inkwash and Atlas have both.",
+  party: "Party is a night look and has no light side. Aether, Inkwash and Atlas have both.",
+  orrery: "Orrery is the night sky and has no light side. Aether, Inkwash and Atlas have both.",
+  lorebook: "Lorebook is torchlit and has no light side. Aether, Inkwash and Atlas have both.",
 };
 
 export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs: Preferences; setPrefs: SetPrefs }) {
@@ -116,6 +118,7 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
   const { look, play } = useSettings();
   const [moving, setMoving] = useState<LookId | null>(null);
   const [ink, setInk] = useState<InkwashMode>(data.inkwashMode);
+  const [aether, setAether] = useState<AetherMode>(data.aetherMode);
   const { theme, setTheme } = useTheme();
   const prefersDark = useSyncExternalStore(
     (changed) => {
@@ -147,11 +150,18 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
     { value: "system" as const, label: "Auto", icon: <Monitor className="h-3.5 w-3.5" aria-hidden />, title: "Follow this computer's light or dark setting" },
     { value: "dark" as const, label: "Dark", icon: <Moon className="h-3.5 w-3.5" aria-hidden /> },
   ];
-  const dark = look === "inkwash" ? ink === "dark" || (ink === "auto" && prefersDark) : look === "atlas" ? theme === "dark" || (theme === "system" && prefersDark) : true;
+  const dark =
+    look === "inkwash"
+      ? ink === "dark" || (ink === "auto" && prefersDark)
+      : look === "aether"
+        ? aether === "dark" || (aether === "auto" && prefersDark)
+        : look === "atlas"
+          ? theme === "dark" || (theme === "system" && prefersDark)
+          : true;
 
   return (
     <>
-      <Row id="look" title="Look" words="Five looks over the same account: nothing but the appearance changes, and every page has its place in each. Nirnside opens in the one you used last.">
+      <Row id="look" title="Look" words="Six looks over the same account: nothing but the appearance changes, and every page has its place in each. Nirnside opens in the one you used last.">
         <div className="set-looks" role="radiogroup" aria-label="Look">
           {LOOKS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={l.id === look} className="set-look" disabled={!!moving} onClick={() => wear(l.id)}>
@@ -172,7 +182,9 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
         words={
           look === "inkwash"
             ? "Inkwash is made for long reading, and no one setting suits every eye. Auto follows this computer."
-            : look === "atlas"
+            : look === "aether"
+              ? "Aether has a light side and a dark one, and moves the same in both. Auto follows your computer."
+              : look === "atlas"
               ? "Atlas by day or at night. Auto follows this computer."
               : LOOK_NOTES[look]
         }
@@ -188,11 +200,22 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
                 rememberInkwashMode(next);
               }}
             />
+          ) : look === "aether" ? (
+            <Segmented
+              label="Light or dark"
+              value={aether}
+              options={inkModes}
+              onChange={(next) => {
+                setAether(next);
+                applyAetherMode(next);
+                rememberAetherMode(next);
+              }}
+            />
           ) : look === "atlas" ? (
             <Segmented label="Light or dark" value={theme} options={atlasModes} onChange={(next: Theme) => setTheme(next)} />
           ) : undefined
         }
-        show={look === "inkwash" || look === "atlas" ? <ModeExample look={look} dark={dark} /> : undefined}
+        show={look === "inkwash" || look === "aether" || look === "atlas" ? <ModeExample look={look} dark={dark} /> : undefined}
         showCaption={dark ? "In use: light text on a dark page." : "In use: dark text on a light page."}
       />
 

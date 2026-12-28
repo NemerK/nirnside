@@ -18,7 +18,9 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Five looks, one app.** *Party* (character first, under `/party`),
+- **Six looks, one app.** *Aether* (one space you move through: a map to
+  dive into and cards that fly, light and dark, `/aether`), *Party*
+  (character first, under `/party`),
   *Orrery* (the night sky, time as its axis, `/orrery`), *Lorebook* (stone,
   iron and bronze, `/lorebook`), *Inkwash* (made for the eyes: ink on
   paper, light and dark, `/inkwash`) and *Atlas* (the original). They share
@@ -941,6 +943,88 @@ The stylesheet's header gives each rule with its source; in short:
   `classColor` and `ALLIANCE_ACCENT` read with the game's hue as the
   fallback, so the other looks are unchanged.
 
+### The Aether look
+
+Aether (`src/app/(aether)/aether`, `src/components/aether`,
+`src/lib/aether`, `src/app/aether.css`) is the look that is felt in the
+moving (owner, 28 December 2026). He asked for a look that "feels like a
+super modern OS"; a desktop with a dock was drawn first and sent back:
+"when I said OS I don't mean the look, more so the feel when navigating
+stuff". Of zooming in and out, one big map and a stack of cards he took
+all three ("Mix them, go wild") and had the look started over around that.
+**Do not bring the desktop back**: no dock, no windows with title bars.
+
+- **One space, no menu.** Every address is a *place* with a depth
+  (`lib/aether/places.ts`): 0 is **the map**, every part of Nirnside as a
+  tile with one live glance at it (`map.tsx`, drawn by the layout and kept
+  mounted under everything, so coming back to it is at once); 1 is a part;
+  2 something inside a part (a character, the Library's sets); 3 something
+  inside that. A character is one place whatever tab of theirs is open.
+  Whatever is open is a **card** over the map.
+- **The two places alone decide the move** (`moveBetween`), whatever
+  caused it, a click, a key, the search or the browser's back. That is
+  what makes it one space: the same two places always move the same way.
+  - *open*: the camera dives into the map at the tile clicked and the
+    place grows out of that tile;
+  - *close*: the place shrinks back into its tile and the map comes back
+    around it;
+  - *push* and *pop*: the same, one level down, into and out of the row or
+    crest that was clicked;
+  - *glide*: a neighbour (the next part, the next character) comes in from
+    the side it stands on;
+  - *leap*: anywhere else (the search, a link across parts);
+  - *stay*: a tab or a view inside the same place. Nothing flies, and the
+    app's own page arrival runs as in every look.
+- **It answers in the frame of the click** (`engine.ts`, plain DOM outside
+  React). At the click the page that is there is copied as it stands (a
+  *still*, as `lib/ui/leave.ts` copies a closing window) and a card for the
+  place asked for takes off at once: its still from the last visit, or its
+  *face* (the empty card with its name where the heading will stand) when
+  it has not been seen. When the page has come and the flight has landed,
+  the card fades into the real page, scrolled where the still was. So a
+  place you come back to is where you left it. A move nobody announced has
+  no still to fly: the real page arrives in the direction of its move.
+- **The cards.** The places opened lately (eight at most, each once,
+  remembered for the session) are cards. The cards button in the strip or
+  the key left of 1 fans them out (`fan.tsx`), each showing its still;
+  the one chosen grows from where it lies; Delete puts one away.
+- **The ways around**, all of them also on the screen: the *trail* above a
+  card names every place it lies on and comes back out to it; a part's
+  neighbours peek in at the card's sides; Escape comes out one level; M is
+  the map; Ctrl with an arrow glides to a neighbour; `[` and `]` step
+  characters; on the map the arrows step from tile to tile and a tile
+  leans towards the pointer.
+- **What the engine holds to** (its header says why):
+  - **nothing is held at rest.** A still is `inert` and hidden from a
+    screen reader and lives only for a flight or in the fan; the real card
+    carries no transform, filter or containment (`sheet.test.ts` holds the
+    stylesheet to that), so a window, a menu or Settings inside it stands
+    where it should;
+  - **a heavy page is not copied.** Past `STILL_LIMIT` elements (the
+    Library's sets) the place's face flies instead, so a click never
+    stalls on a copy;
+  - **a flight cannot strand the window.** One whose page never comes is
+    put away after eight seconds, and `NavWait` loads the address;
+  - reduced motion: no flights, no leaning tiles, no drifting field.
+    Settings keeps its own way in, so nothing flies to or from it;
+  - a link that must not start a flight (it opens a window, not a page)
+    stands in `data-no-flight`.
+- **The app's own arrival stands back** when the card itself moved: the
+  shell marks the page `data-arrive-hold` and `Motion` leaves it alone.
+- **The look is quiet on purpose**: plain, solid plates on a field of soft
+  light that takes the colour of where you are. Nothing is frosted (that is
+  Orrery). Each part has a colour of its own (`.aether-app-…`), a place's
+  sign only (its chip, its tile's wash, the field); none is gold, and it
+  says nothing about the game. Red Hat Display for names, titles and
+  figures, Red Hat Text to read (SIL Open Font License, bundled).
+- **Light and dark, both**, as Inkwash: the computer's setting until the
+  player picks (`AetherModeSwitch`, a cookie, `lib/aether/mode.ts`), drawn
+  by the server. `sheet.test.ts` holds every text colour to 4.5:1 on every
+  ground in both.
+- The pages inside the cards are Party's and Atlas's, re-exported;
+  `toAetherHref` maps links. Checking a change to the flights takes a
+  browser: nothing in `npm test` sees a card fly (`docs/notes.md`).
+
 ### Art
 
 Nirnside's art is drawn for Nirnside (`src/components/art/`, `src/app/art.css`):
@@ -1088,7 +1172,7 @@ Write these once; a new look lays them out.
 
 | Piece | Where |
 | --- | --- |
-| The list of looks, and `lookHref(root)` (the link rule) | `src/lib/looks.ts` |
+| The list of looks, `lookHref(root)` (the link rule), and `LOOK_ROOTS` (every look's first address but Atlas's: what a frame, the art and Settings ask to know which look an address is in) | `src/lib/looks.ts` |
 | Class and alliance colors: the game's hues, which a look may replace with its own (`--class-templar`, `--alliance-pact`, …), as Inkwash does for paper | `classColor` in `src/lib/classes.ts`, `ALLIANCE_ACCENT` in `src/lib/format.ts` |
 | Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
 | The look Nirnside opens in: the one used last. Being in Party, Orrery, Lorebook or Inkwash remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn, with Atlas's home page as the fallback | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts` |
@@ -1226,6 +1310,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
+| Aether pages, the map, the engine that flies the cards | `src/app/(aether)/aether/`, `src/components/aether/` (`shell.tsx`, `map.tsx`, `engine.ts`, `fan.tsx`), `src/lib/aether/` (`places.ts`, `flight.ts`) |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
 | The plan in the game | `src/lib/goals/game-plan.ts`, `src/lib/party/game-plan.ts`, `src/lib/db/plan-changed.ts`, `addon/NirnsideSnapshot/PlanMarks.lua` |
 | Launcher | `installer/` (Go); its window: `installer/launcher.html`, `installer/news.go`, `installer/fonts/`, `data/whats-new.json`, `scripts/launcher-preview/` (§7, "The launcher's window") |
