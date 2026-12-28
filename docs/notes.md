@@ -37,6 +37,16 @@ work and delete it here.
 
 ## Open questions
 
+- **What's new on opening** (28 December 2026) has not been seen by the
+  owner. Open with him: whether it should also list what came *before*
+  an install's first sight of it beyond the newest five; whether the
+  launcher's own panel should say "since you were last here" too (it
+  shows the newest five of the same file and knows nothing of what was
+  seen); and whether entries should carry more than a title and a
+  sentence (a picture, a link to the page that changed). The entries
+  from before 16 December 2026 were never written, so the log starts
+  there.
+
 - **The empty window after an update** (owner, 28 December 2026) was
   mended without being seen on his computer. Reproduced here with his
   save and two builds: the window reloaded on the new server's first

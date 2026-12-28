@@ -33,6 +33,14 @@ export const PREFERENCES = [
       "A soft tick as you move through Settings and flip a switch. Nothing plays anywhere else in Nirnside, and nothing is downloaded: the sounds are made on this computer.",
     fallback: true,
   },
+  {
+    id: "whatsNew",
+    category: "about",
+    label: "Show what's new after an update",
+    description:
+      "When you open Nirnside after it has updated, a window lists what changed since you were last here. Off: nothing opens, and you can still read the list above.",
+    fallback: true,
+  },
 ] as const;
 
 export type PreferenceId = (typeof PREFERENCES)[number]["id"];

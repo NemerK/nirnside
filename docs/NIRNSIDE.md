@@ -119,7 +119,7 @@ it). Tables fall into three groups:
 | **The account** (replaced by each scan) | `characters`, `items`, `stickerbook`, `achievements`, `completed_achievements`, `character_completed_achievements`, `meta['account']` | Deleted and rewritten in one transaction, so no stale rows survive |
 | **What Nirnside has learned** | `catalog` (game catalog), `rank_gains` (skill-line ranks that rose between two saves), `curse_records` (the last reading of each Vampire or Werewolf line a character was seen with) | Merged: better sources win, gaps fill in, nothing is forgotten |
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
-| **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, `preferences`, …) | Never touched by an import |
+| **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, `preferences`, `whats-new`, …) | Never touched by an import |
 
 Beside the database, `data/saves/` holds the kept copies of the save file
 itself (§2): the last one read whole, a fuller one where the latest lost
@@ -569,6 +569,30 @@ including a server. Database access lives in `src/lib/db/`.
   - **With nothing read from the game yet, Settings opens on Game and
     addons**, which is where that is mended; a read that fails must not
     stop the page opening (`safe` in the page).
+- **What's new, on opening** (owner, 28 December 2026: on login, show
+  what came with every update since the player last used Nirnside). The
+  entries are the hand-written ones in `data/whats-new.json`, the same
+  file the launcher shows the newest five of. A moment after a window
+  opens, every look's frame (`WhatsNew`, through `Live`) shows the ones
+  above the entry this install saw last, under their days, in one window
+  with one button. Its rules (`lib/whats-new/since.ts`):
+  - **what was seen is remembered on closing**, not on showing, as the
+    key of the newest entry (`meta['whats-new']`, one of the player's own
+    settings). A window shut with it still open shows it again;
+  - **nothing is new to somebody who has just arrived**: a new install
+    is shown nothing and only remembers. An install that already holds an
+    account but has never been shown anything gets the newest five, once;
+  - an entry seen last that is no longer in the list (long away, or its
+    title was mended) falls back to "everything from a later day", never
+    the whole list again;
+  - it knows no versions: an entry is in the file from the release it
+    describes, so "above the one I saw" is "what came since";
+  - the player can turn it off (`whatsNew`, in Settings under Updates and
+    about), and what comes meanwhile then counts as seen, so turning it
+    on again does not pour out a history. The whole list can be read
+    there at any time ("Read the list");
+  - it never opens over the update screen: the window is about to reload
+    and shows it then.
 - **A yes or no is a tick box, after the name** (owner, December 2026).
   In a list of things that are done or not (a dungeon's quest, a skyshard,
   a daily), the name comes first and the box stands after it at the row's
@@ -936,11 +960,14 @@ One page, `installer/launcher.html`, served by the launcher itself.
 - **What's new is written by hand and ships with the app.**
   `data/whats-new.json` goes into the bundle and the launcher reads it
   from disk (`installer/news.go`), so it asks no host and always describes
-  the version installed. Five entries at most, newest first, a short
-  title and one plain sentence each, no pull request numbers
-  (`scripts/whats-new.test.mjs` holds it to that). **When a change is one
-  a player would notice, add its entry at the top in the same pull
-  request** and take the oldest out.
+  the version installed. The file is a log, newest first: a short title
+  and one plain sentence each, no pull request numbers, forty entries at
+  most (`scripts/whats-new.test.mjs` holds it to that). The launcher shows
+  the newest five; the app shows a player what came since they were last
+  here ("What's new, on opening", above). **When a change is one a player
+  would notice, add its entry at the top in the same pull request**; the
+  oldest goes only once there are forty. An entry is told from the others
+  by its day and its title, so a title that has shipped is left as it is.
 - **Looking at it without installing:** `npm run launcher:preview` writes
   one file to open in any browser, with a stand-in for the launcher's
   program and a strip that picks a normal start, an update, a first
@@ -1025,6 +1052,7 @@ Write these once; a new look lays them out.
 | Collectibles (a Collections tab in Party, Orrery, Lorebook and Inkwash, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
 | Settings: the whole-window space, its parts, examples and pages; the catalog, the choices and the sounds (§7, "Settings is one place") | `src/components/settings/`, `src/app/settings.css`, `src/lib/settings/`, `src/lib/prefs/`, `src/app/(atlas)/setup` |
+| What's new on opening: the rule (`newsSince`), the file and what was seen (`read.ts`), the window (`WhatsNewWindow`, also opened from Settings) and what opens it in every frame (`WhatsNew`, in `Live`) | `src/lib/whats-new/`, `src/components/whats-new.tsx`, `whats-new-window.tsx`, `src/app/api/whats-new`, `data/whats-new.json` |
 | The update check and the in-window update (`useAppUpdate`): Atlas shows a bar across the top (`AppUpdate`); Party, Orrery, Lorebook and Inkwash show a green button in their frame while an update is ready (`UpdateButton`, `update.css`): top right in Orrery and Lorebook, above Search in Party's rail. While it installs, every look shows the launcher's picture (`UpdateScreen`; §7, "The launcher's window") | `src/components/app-update.tsx`, `src/components/update-screen.tsx`, `src/app/update.css` |
 | **Live** (owner, December 2026: everything works live, like a proper app). Three parts. (1) *New data:* the importer bumps a revision in the database on every import, catalog scan or clearing (`bumpLive`); each look's frame carries `<Live />`, which asks `/api/live` every two seconds while the window is in view and redraws the page in place (`router.refresh()`: scroll, open windows and typed text stay) when the revision moved. (2) *Time passing:* the frame also knows the next moment the picture changes by itself (`liveState`: the soonest of `readSky`'s moments, which always include the reset, and midnight) and redraws when it passes. (3) *Text that counts time* runs on one shared clock in the browser (`useNow`): `Ago`, `TimeLeft`, `Until`, `Away`, `Countdown`, `ResetCountdown`, and the dial and day line (`LiveSkyDial`, `LiveDayLine`). A window out of view does nothing and catches up when looked at. There is no blind periodic redraw: some pages are megabytes. **A redraw is never asked of a server that has not just answered**: asked of one that is gone, Next loads the address as a document and the window ends on the browser's "can't reach this page" with nothing to bring it back. So `/api/live` is asked first every time, also for a moment that has passed, and while the window installs an update nothing is asked at all (`isUpdating` in `lib/ui/updating.ts`) | `src/components/live.tsx`, `live-refresh.tsx`, `live-time.tsx`, `live-sky.tsx`, `src/lib/party/live.ts`, `src/lib/db/live.ts`, `src/app/api/live` |
 | What a click shows while its page is on the way: nothing for a page that comes at once, a line across the top after 150 ms, one real reload for a page that never comes (`NavWait`, drawn by `Live` in every frame). There is no placeholder page (§3, "Speed") | `src/components/nav-wait.tsx` |
@@ -1072,7 +1100,9 @@ Write these once; a new look lays them out.
   to scan and publish.
 - **What's new.** A change a player would notice gets a line at the top
   of `data/whats-new.json` in the same pull request (§7, "The launcher's
-  window").
+  window"). It is what the player reads when they open Nirnside after the
+  update (§7, "What's new, on opening"), so it says what changed for
+  them, in their words.
 - **Release.** Merging to `main` runs *Pack download*. It builds the
   ready-to-run Windows bundle (`scripts/make-bundle.mjs`), tests it, and
   publishes it with a manifest at the `latest` release. The launcher
@@ -1135,6 +1165,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Database | `src/lib/db/index.ts` (schema, and what is remembered: §3 "Speed"), `import.ts`, `queries.ts`, `items.ts`, `game-items.ts`, `game-knowledge.ts` |
 | Speed: what is remembered, the warm-up, what a click shows | §3 "Speed", `src/lib/db/index.ts`, `src/lib/warm.ts`, `src/components/nav-wait.tsx` |
 | Settings | `src/components/settings/`, `src/lib/settings/catalog.ts`, `src/lib/prefs/list.ts`, `src/app/settings.css` (§7, "Settings is one place") |
+| What's new (the log, the launcher's five, the window on opening) | `data/whats-new.json`, `src/lib/whats-new/`, `src/components/whats-new-window.tsx`, `installer/news.go` |
 | Party pages | `src/app/(party)/party/`, `src/components/party/` |
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |

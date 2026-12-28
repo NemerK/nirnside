@@ -5,6 +5,7 @@ import { getSetupStatus } from "@/lib/setup/status";
 import { getDisabledModules, TOGGLEABLE_MODULES } from "@/lib/modules";
 import { dataHealth } from "@/lib/db/health";
 import { getPreferences } from "@/lib/prefs/store";
+import { readNews } from "@/lib/whats-new/read";
 import { DEFAULT_PREFERENCES } from "@/lib/prefs/list";
 import { getDailyTracking } from "@/lib/db/daily-tracking";
 import { DAILY_TRACKABLES } from "@/lib/party/daily-tracking";
@@ -40,6 +41,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       characters: safe(() => getCharacters().length, 0),
     },
     prefs: safe(() => getPreferences(), DEFAULT_PREFERENCES),
+    news: safe(() => readNews(), []),
     modules: TOGGLEABLE_MODULES,
     disabledModules: safe(() => getDisabledModules(), []),
     tracking: safe(() => getDailyTracking(), { account: null, characters: {} }),

@@ -41,6 +41,7 @@ import { SetupPanel } from "@/components/setup-panel";
 import { HealthPanel } from "@/components/health-panel";
 import { NON_AFFILIATION_NOTICE } from "@/components/about-panel";
 import { UpdateStatus } from "@/components/app-update";
+import { WhatsNewWindow } from "@/components/whats-new-window";
 import { Ago } from "@/components/live-time";
 import { askToNotify, notifyPermission, showTestNotification, type NotifyPermission } from "@/components/raids/notifier";
 import { Chip, Facts, Row, Segmented, Switch, useSettings } from "./parts";
@@ -612,8 +613,9 @@ export function DataPane({ data }: { data: SettingsData }) {
 const PRIVACY_URL = "https://github.com/NemerK/nirnside/blob/main/PRIVACY.md";
 const SOURCE_URL = "https://github.com/NemerK/nirnside";
 
-export function AboutPane({ data }: { data: SettingsData }) {
+export function AboutPane({ data, prefs, setPrefs }: { data: SettingsData; prefs: Preferences; setPrefs: SetPrefs }) {
   const { play } = useSettings();
+  const [reading, setReading] = useState(false);
   const [sure, setSure] = useState(false);
   const [stopped, setStopped] = useState(false);
   const update = data.status.update;
@@ -638,6 +640,41 @@ export function AboutPane({ data }: { data: SettingsData }) {
           ]}
         />
       </Row>
+
+      <Row
+        id="news"
+        title="What's new"
+        words={
+          data.news.length > 0
+            ? `What changed in Nirnside, newest first. The newest: ${data.news[0].title}.`
+            : "This version came with no list of changes."
+        }
+        control={
+          data.news.length > 0 ? (
+            <button
+              type="button"
+              className="set-btn"
+              onClick={() => {
+                play("open");
+                setReading(true);
+              }}
+            >
+              Read the list
+            </button>
+          ) : undefined
+        }
+      />
+      {reading ? (
+        <WhatsNewWindow
+          items={data.news}
+          since={false}
+          onClose={() => {
+            play("back");
+            setReading(false);
+          }}
+        />
+      ) : null}
+      <Choices category="about" prefs={prefs} setPrefs={setPrefs} />
 
       <Row id="privacy" title="Privacy and source" words="Your account data stays on this computer. Nothing is uploaded. Nirnside is free: no price, no ads, no paid features.">
         <Facts

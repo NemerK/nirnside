@@ -5,20 +5,36 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * data/whats-new.json is what the launcher's window shows under "What's
- * new". It ships in the app and the launcher reads it from disk
- * (installer/news.go), which keeps five entries and cuts a title at 80
- * characters and a text at 200. The panel is small, so the file is held to
- * less than that here: what is written is what is shown.
+ * data/whats-new.json is what changed in Nirnside, written by hand, newest
+ * first. It ships in the app and has two readers:
+ *  - the launcher's window shows the newest five under "What's new"
+ *    (installer/news.go, which also cuts a title at 80 characters and a
+ *    text at 200; the panel is small, so every entry is held to less than
+ *    that here: what is written is what is shown);
+ *  - the app shows a player everything above the entry they saw last when
+ *    they open Nirnside after an update (src/lib/whats-new/), and the whole
+ *    list in Settings. So the file is a log now, not only the newest five,
+ *    and an entry is told from the others by its day and its title.
  */
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const file = JSON.parse(readFileSync(join(root, "data", "whats-new.json"), "utf8"));
 
-test("what's new is a short list, newest first", () => {
+test("what's new is a log, newest first, of a length somebody would read", () => {
   assert.ok(Array.isArray(file.items) && file.items.length >= 1, "at least one entry");
-  assert.ok(file.items.length <= 5, "the launcher keeps five: older ones are taken out, not left to be cut");
+  assert.ok(file.items.length <= 40, "forty at most: the oldest are taken out as new ones are added");
   const dates = file.items.map((it) => it.date);
   assert.deepEqual(dates, [...dates].sort().reverse(), "newest first");
+});
+
+test("an entry is told from the others by its day and title", () => {
+  const keys = file.items.map((it) => `${it.date}|${it.title}`);
+  assert.equal(new Set(keys).size, keys.length, "the app remembers the newest entry a player saw by this");
+});
+
+test("the launcher still shows the newest five of the same file", () => {
+  const news = readFileSync(join(root, "installer", "news.go"), "utf8");
+  assert.match(news, /newsMaxItems\s*=\s*5\b/);
+  assert.match(news, /len\(out\) >= newsMaxItems|len\(out\) == newsMaxItems/, "it stops reading at five");
 });
 
 test("every entry fits the panel and says a plain thing", () => {

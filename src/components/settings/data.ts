@@ -6,6 +6,7 @@ import type { GamePlanStatus } from "@/lib/party/game-plan";
 import type { Preferences } from "@/lib/prefs/list";
 import type { Role } from "@/lib/roles/types";
 import type { getSetupStatus } from "@/lib/setup/status";
+import type { NewsItem } from "@/lib/whats-new/since";
 
 /** Everything Settings shows, read once by the page (`app/(atlas)/setup/page.tsx`). */
 export interface SettingsData {
@@ -22,4 +23,6 @@ export interface SettingsData {
   plan: GamePlanStatus | null;
   /** The plan has skill-line targets, which are what the game is given. */
   planHasLines: boolean;
+  /** Every "What's new" entry that ships with this version, newest first. */
+  news: NewsItem[];
 }

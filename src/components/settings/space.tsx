@@ -392,7 +392,7 @@ export function SettingsSpace({ data, initial }: { data: SettingsData; initial: 
             {category === "notifications" ? <NotificationsPane /> : null}
             {category === "game" ? <GamePane data={data} /> : null}
             {category === "data" ? <DataPane data={data} /> : null}
-            {category === "about" ? <AboutPane data={data} /> : null}
+            {category === "about" ? <AboutPane data={data} prefs={prefs} setPrefs={setPrefs} /> : null}
           </div>
         </main>
       </div>
