@@ -288,6 +288,33 @@ func probeLocal(base string, requireName bool) bool {
 	return false
 }
 
+// firstPageLimit is how long the launcher waits for the app's first page
+// before it opens the window anyway.
+const firstPageLimit = 45 * time.Second
+
+// firstPage waits until the app has drawn its first page, or the limit has
+// passed, and says whether the app answered in time.
+//
+// The health check passes the moment the app listens. Its first page comes
+// later: the app is still reading the last save, and has loaded no page's
+// code yet. The launcher's window used to leave for the app at the health
+// check, and the player looked at an empty window for as long as that took
+// (owner, 28 December 2026). The app's /api/ready answers once it has drawn
+// the front page of the look last used; an app from before that address
+// answers 404 at once, which is taken as "nothing to wait for". Whatever
+// happens here, the window is opened afterwards: this only spends a wait
+// where the launcher's picture is, never adds a way to fail.
+func firstPage(base string, limit time.Duration) bool {
+	client := &http.Client{Timeout: limit}
+	res, err := client.Get(strings.TrimRight(base, "/") + "/api/ready")
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	_, err = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+	return err == nil
+}
+
 func appURL() string {
 	return fmt.Sprintf("http://127.0.0.1:%d/", appPort)
 }

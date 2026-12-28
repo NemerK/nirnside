@@ -225,6 +225,9 @@ func (in *installer) launch(root string, log *os.File, quiet bool) error {
 		}
 		return fmt.Errorf("%w\nThe start log is %s", err, logPath)
 	}
+	// Ready means the window can be opened without a wait: the first page is drawn.
+	in.progress(99, "Starting Nirnside", "Reading your last save and drawing the first page.")
+	firstPage(url, firstPageLimit)
 	in.markReady()
 	if bundle && storeData == "" {
 		go cleanupLegacyInstall(root)
