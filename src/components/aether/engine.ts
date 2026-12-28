@@ -23,17 +23,23 @@
  *    screen reader, lives only for a flight (or in the fan), and the real
  *    page carries no transform once a flight is over, so a window or a
  *    menu inside it stands where it should;
- *  - **a heavy page is not copied**: past `STILL_LIMIT` elements the
- *    place's face flies instead, so a click never stalls on a copy;
+ *  - **only what is seen is copied**: a still leaves out what lies below
+ *    the card's foot, so a click never stalls on a long page; one with
+ *    more than `STILL_LIMIT` elements in view flies as its face instead;
+ *  - **a flight is transforms and opacity, nothing else** (owner, 29
+ *    December 2026: "optimize performance and animations"), so the
+ *    compositor runs it and it stays smooth while the page it flies to
+ *    is being built; and the real page is drawn under the card before
+ *    the card fades, so the work of drawing it is never seen;
  *  - **a flight cannot strand the window**: one whose page never comes is
  *    put away after `GIVE_UP_MS`, and `NavWait` loads the address;
  *  - reduced motion: no flights and no arrivals. Settings keeps its own
  *    way in (docs/NIRNSIDE.md §7).
  */
-import { ARRIVE_MS, atRest, CARD_RADIUS, dived, FLIGHT_MS, GLIDE_MS, grown, middleOf, SETTLE_MS, springOr, type Box } from "@/lib/aether/flight";
+import { ARRIVE_MS, dived, FLIGHT_MS, GLIDE_MS, growFrames, middleOf, SETTLE_MS, springOr, type Box, type Dive } from "@/lib/aether/flight";
 import { glideSide, MAP, moveBetween, placeOf, placeWord, SETTINGS, withCard, type Move, type Place } from "@/lib/aether/places";
 
-/** A page with more elements than this is flown as its face, not as a copy. */
+/** A page with more elements than this in view is flown as its face, not as a copy. */
 export const STILL_LIMIT = 4000;
 const GIVE_UP_MS = 8000;
 const STORE = "nirnside:aether-cards";
@@ -57,6 +63,14 @@ export interface Stage {
 interface Still {
   node: HTMLElement;
   scroll: number;
+  /** The lists inside the page that were scrolled, and how far. */
+  inside: [HTMLElement, number, number][];
+}
+
+/** A card in flight: the box that cuts, and the box that holds the page. */
+interface Ghost {
+  outer: HTMLElement;
+  inner: HTMLElement;
 }
 
 interface Flight {
@@ -167,9 +181,7 @@ class Engine {
     const holder = document.createElement("div");
     holder.className = "aether-fan-still";
     holder.appendChild(still.node);
-    queueMicrotask(() => {
-      still.node.scrollTop = still.scroll;
-    });
+    queueMicrotask(() => this.rest(still));
     return holder;
   }
   /** The card's size: what a still is as large as. */
@@ -179,17 +191,60 @@ class Engine {
 
   // ── stills and faces ─────────────────────────────────────────────────────
 
-  /** Copy the page that is there, as it stands, and keep it for its place. Null when it is too heavy to copy. */
+  /**
+   * Copy the page that is there, as it stands, and keep it for its place.
+   * Only what can be seen is copied: what lies below the card's foot is
+   * left out, so a table of two thousand rows costs its forty in view, and
+   * a click never waits on a copy. Null when even that is too much.
+   */
   private capture(): Still | null {
     const s = this.stage;
     if (!s) return null;
     const key = this.here.key;
     this.learnName();
-    if (s.sheet.querySelector(".set-anchor") || s.sheet.getElementsByTagName("*").length > STILL_LIMIT) {
+    if (s.sheet.querySelector(".set-anchor")) {
       this.stills.delete(key);
       return null;
     }
-    const node = s.sheet.cloneNode(true) as HTMLElement;
+    const view = s.sheet.getBoundingClientRect();
+    const foot = view.bottom + 60;
+    const scrolled: [HTMLElement, number, number][] = [];
+    let count = 0;
+    const copy = (el: Element): Element => {
+      const made = el.cloneNode(false) as Element;
+      count++;
+      if (el !== s.sheet && (el.scrollTop || el.scrollLeft)) scrolled.push([made as HTMLElement, el.scrollTop, el.scrollLeft]);
+      let below = 0;
+      for (let child = el.firstChild; child; child = child.nextSibling) {
+        if (child.nodeType !== 1) {
+          made.appendChild(child.cloneNode(false));
+          continue;
+        }
+        const c = child as Element;
+        // After a run of children below the foot, the rest are below it too (a list, a grid of cards).
+        if (below >= 6) break;
+        const r = c.getBoundingClientRect();
+        if (r.top > foot && r.height > 0) {
+          below++;
+          continue;
+        }
+        below = 0;
+        // A drawing, a leaf, or something above the foot with nothing to gain from a closer look: whole.
+        if (c.namespaceURI !== "http://www.w3.org/1999/xhtml" || c.childElementCount === 0 || (r.bottom <= foot && r.height > 0)) {
+          made.appendChild(c.cloneNode(true));
+          count += 1 + (c.childElementCount ? c.getElementsByTagName("*").length : 0);
+        } else {
+          made.appendChild(copy(c));
+        }
+        if (count > STILL_LIMIT) break;
+      }
+      return made;
+    };
+    const node = copy(s.sheet) as HTMLElement;
+    if (count > STILL_LIMIT) {
+      this.stills.delete(key);
+      return null;
+    }
     node.removeAttribute("style");
     for (const el of [node, ...node.querySelectorAll<HTMLElement>("[id], [name], [data-arrive], [data-arrive-hold], nav[aria-label]")]) {
       el.removeAttribute("id");
@@ -202,11 +257,20 @@ class Engine {
     node.setAttribute("inert", "");
     node.setAttribute("aria-hidden", "true");
     node.classList.add("aether-still");
-    const still = { node, scroll: s.sheet.scrollTop };
+    const still: Still = { node, scroll: s.sheet.scrollTop, inside: scrolled };
     this.stills.set(key, still);
     // Only as many stills as cards.
     for (const k of this.stills.keys()) if (!this.cards.includes(k)) this.stills.delete(k);
     return still;
+  }
+
+  /** A still on the page again: scrolled where it was, and its lists where they were. */
+  private rest(still: Still): void {
+    still.node.scrollTop = still.scroll;
+    for (const [el, top, left] of still.inside) {
+      el.scrollTop = top;
+      el.scrollLeft = left;
+    }
   }
 
   /** What the page calls itself, for its card. */
@@ -234,17 +298,24 @@ class Engine {
     return face;
   }
 
-  /** A card on the flights' layer, exactly over the real card: a still, or the face. */
-  private ghost(key: string, still: Still | null, card: Box): HTMLElement {
+  /**
+   * A card on the flights' layer, exactly over the real card: a still, or
+   * the face. Two boxes, so that it can be cropped by transforms alone
+   * (lib/aether/flight.ts): the outer one cuts, the inner one holds the page.
+   */
+  private ghost(key: string, still: Still | null, card: Box): Ghost {
     const s = this.stage!;
-    const g = document.createElement("div");
-    g.className = "aether-ghost";
+    const outer = document.createElement("div");
+    outer.className = "aether-ghost";
     const layer = boxOf(s.flights);
-    Object.assign(g.style, { left: `${card.left - layer.left}px`, top: `${card.top - layer.top}px`, width: `${card.width}px`, height: `${card.height}px` });
-    g.appendChild(still ? still.node : this.face(key));
-    s.flights.appendChild(g);
-    if (still) still.node.scrollTop = still.scroll;
-    return g;
+    Object.assign(outer.style, { left: `${card.left - layer.left}px`, top: `${card.top - layer.top}px`, width: `${card.width}px`, height: `${card.height}px` });
+    const inner = document.createElement("div");
+    inner.className = "aether-ghost-in";
+    inner.appendChild(still ? still.node : this.face(key));
+    outer.appendChild(inner);
+    s.flights.appendChild(outer);
+    if (still) this.rest(still);
+    return { outer, inner };
   }
 
   // ── a flight ─────────────────────────────────────────────────────────────
@@ -254,6 +325,11 @@ class Engine {
    * what was clicked. Starts the flight; the page is asked for by whoever
    * owns the click. `rise` is the fan's: the card chosen grows from where
    * it lies, whatever the two places are to each other.
+   *
+   * Every animation here is a transform or an opacity and nothing else, and
+   * where a thing turns about is set on the thing, not in a frame: that is
+   * what lets the compositor run the flight while the page is being built
+   * (lib/aether/flight.ts says why it matters).
    */
   begin(path: string, source: Element | null, rise = false): void {
     const s = this.stage;
@@ -265,82 +341,95 @@ class Engine {
     this.clear();
 
     const card = boxOf(s.sheet);
-    const rest = atRest(CARD_RADIUS);
     const kept = this.stills.get(to.key) ?? null;
     const playing: Animation[] = [];
     const ghosts: HTMLElement[] = [];
     const play = (el: HTMLElement, frames: Keyframe[], ms = FLIGHT_MS, easing = this.ease) => {
       playing.push(el.animate(frames, { duration: ms, easing, fill: "both" }));
     };
+    /** A card growing out of `at` (or, `back`, shrinking into it): the frames carry the spring themselves. */
+    const grow = (g: Ghost, at: Box, back = false) => {
+      const frames = growFrames(card, at, back);
+      play(g.outer, frames.outer, FLIGHT_MS, "linear");
+      play(g.inner, frames.inner, FLIGHT_MS, "linear");
+    };
+    const fade = (el: HTMLElement, steps: Keyframe[]) => play(el, steps, FLIGHT_MS, "linear");
     const leaving = () => {
       if (from.depth === 0 || rise) return null;
       const g = this.ghost(from.key, this.capture(), card);
-      ghosts.push(g);
+      ghosts.push(g.outer);
       return g;
     };
     const coming = () => {
       const g = this.ghost(to.key, kept, card);
-      ghosts.push(g);
+      ghosts.push(g.outer);
       return g;
     };
     const within = (el: Element | null, host: HTMLElement) => (el && host.contains(el) ? el : null);
+    const IN = [{ opacity: 0 }, { opacity: 1, offset: 0.28 }, { opacity: 1 }];
+    const OUT = [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }];
 
     s.root.dataset.flight = rise ? "rise" : move;
     s.sheet.style.opacity = "0";
-    let cardGhost: HTMLElement | null = null;
+    let cardGhost: Ghost | null = null;
 
     if (rise) {
-      const at = source ? boxOf(source) : middleOf(card);
       cardGhost = coming();
-      play(cardGhost, [{ ...grown(card, at) }, { ...rest }]);
+      grow(cardGhost, source ? boxOf(source) : middleOf(card));
     } else if (move === "open") {
       // Dive into the map at the tile clicked (or the part's own tile), and the place grows out of it.
       const tile = this.tileFor(to, within(source, s.map));
       const at = tile ? boxOf(tile) : middleOf(card);
       cardGhost = coming();
-      play(cardGhost, [{ ...grown(card, at), opacity: 0 }, { opacity: 1, offset: 0.3 }, { ...rest, opacity: 1 }]);
+      grow(cardGhost, at);
+      fade(cardGhost.outer, IN);
       this.diveMap(dived(boxOf(s.map), at, card), false, playing);
     } else if (move === "close") {
       // Back out: the place shrinks into its tile and the map comes back around it.
       const out = leaving()!;
-      s.map.style.visibility = "visible";
       const tile = this.tileFor(from, null);
       const at = tile ? boxOf(tile) : middleOf(card);
-      play(out, [{ ...rest, opacity: 1 }, { opacity: 1, offset: 0.6 }, { ...grown(card, at), opacity: 0 }]);
+      grow(out, at, true);
+      fade(out.outer, OUT);
       this.diveMap(dived(boxOf(s.map), at, card), true, playing);
     } else if (move === "push") {
       const at = within(source, s.sheet) ? boxOf(source!) : middleOf(card);
       const out = leaving()!;
       cardGhost = coming();
       const dive = dived(card, at, card);
-      play(out, [{ transform: "none", opacity: 1, transformOrigin: dive.transformOrigin }, { opacity: 0, offset: 0.7 }, { transform: dive.transform, opacity: 0, transformOrigin: dive.transformOrigin }]);
-      play(cardGhost, [{ ...grown(card, at), opacity: 0 }, { opacity: 1, offset: 0.3 }, { ...rest, opacity: 1 }]);
+      out.outer.style.transformOrigin = dive.origin;
+      play(out.outer, [{ transform: "none", opacity: 1 }, { opacity: 0, offset: 0.6 }, { transform: dive.transform, opacity: 0 }]);
+      grow(cardGhost, at);
+      fade(cardGhost.outer, IN);
     } else if (move === "pop") {
       // The place above comes back from under; this one shrinks into the thing it came out of, if that is on the still.
       cardGhost = coming();
       const out = leaving()!;
-      const link = [...cardGhost.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => {
+      const link = [...cardGhost.outer.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => {
         const p = pathOf(a);
         return p != null && placeOf(s.toHref(p)).key === from.key && a.getClientRects().length > 0;
       });
       const at = link ? boxOf(link) : middleOf(card, 0.5);
       const dive = dived(card, at, card);
-      play(cardGhost, [{ transform: dive.transform, opacity: 0, transformOrigin: dive.transformOrigin }, { opacity: 1, offset: 0.55 }, { transform: "none", opacity: 1, transformOrigin: dive.transformOrigin }]);
-      play(out, [{ ...rest, opacity: 1 }, { opacity: 1, offset: 0.55 }, { ...grown(card, at), opacity: 0 }]);
+      cardGhost.outer.style.transformOrigin = dive.origin;
+      play(cardGhost.outer, [{ transform: dive.transform, opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }]);
+      grow(out, at, true);
+      fade(out.outer, OUT);
     } else if (move === "glide") {
       const far = glideSide(from, to, s.order(to.parent)) * (card.width + 56);
       const out = leaving()!;
       cardGhost = coming();
-      play(out, [{ transform: "translateX(0px)" }, { transform: `translateX(${-far}px)` }], GLIDE_MS);
-      play(cardGhost, [{ transform: `translateX(${far}px)` }, { transform: "translateX(0px)" }], GLIDE_MS);
+      play(out.outer, [{ transform: "translateX(0px)" }, { transform: `translateX(${-far}px)` }], GLIDE_MS);
+      play(cardGhost.outer, [{ transform: `translateX(${far}px)` }, { transform: "translateX(0px)" }], GLIDE_MS);
     } else {
       const out = leaving()!;
       cardGhost = coming();
-      play(out, [{ transform: "scale(1)", opacity: 1, transformOrigin: "50% 50%" }, { transform: "scale(0.9)", opacity: 0, transformOrigin: "50% 50%" }], FLIGHT_MS, "ease-out");
-      play(cardGhost, [{ transform: "scale(1.08)", opacity: 0, transformOrigin: "50% 50%" }, { transform: "scale(1)", opacity: 1, transformOrigin: "50% 50%" }]);
+      out.outer.style.transformOrigin = cardGhost.outer.style.transformOrigin = "50% 50%";
+      play(out.outer, [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(0.9)", opacity: 0 }], FLIGHT_MS, "ease-out");
+      play(cardGhost.outer, [{ transform: "scale(1.08)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }]);
     }
 
-    const flight: Flight = { to, ghosts, card: cardGhost, scroll: kept?.scroll ?? 0, playing, landed: false, committed: false, giveUp: 0 };
+    const flight: Flight = { to, ghosts, card: cardGhost?.outer ?? null, scroll: kept?.scroll ?? 0, playing, landed: false, committed: false, giveUp: 0 };
     this.flight = flight;
     flight.giveUp = window.setTimeout(() => {
       if (this.flight === flight && !flight.committed) this.clear();
@@ -363,15 +452,27 @@ class Engine {
     return place.root ? s.map.querySelector(`[data-place="${CSS.escape(place.root)}"]`) : null;
   }
 
-  /** The map dived into (`back` false) or come back out of. */
-  private diveMap(dive: { transform: string; transformOrigin: string }, back: boolean, playing: Animation[]): void {
+  /**
+   * The map dived into (`back` false) or come back out of. It is drawn once
+   * and only moved (`will-change`): asked to grow threefold without that,
+   * the browser would draw the whole map again three times as large first.
+   */
+  private diveMap(dive: Dive, back: boolean, playing: Animation[]): void {
     const s = this.stage!;
-    s.map.style.visibility = "visible";
-    const far = { transform: dive.transform, opacity: 0, transformOrigin: dive.transformOrigin };
-    const near = { transform: "none", opacity: 1, transformOrigin: dive.transformOrigin };
+    Object.assign(s.map.style, { visibility: "visible", transformOrigin: dive.origin, willChange: "transform, opacity" });
+    const far = { transform: dive.transform, opacity: 0 };
+    const near = { transform: "none", opacity: 1 };
     const frames = back ? [far, { opacity: 1, offset: 0.7 }, near] : [near, { opacity: 0, offset: 0.6 }, far];
     this.onMap = s.map.animate(frames, { duration: FLIGHT_MS, easing: this.ease, fill: "both" });
     playing.push(this.onMap);
+  }
+
+  /** The map as the stylesheet has it: nothing of a flight left on it. */
+  private mapAtRest(): void {
+    const s = this.stage;
+    this.onMap?.cancel();
+    this.onMap = null;
+    if (s) Object.assign(s.map.style, { visibility: "", transformOrigin: "", willChange: "" });
   }
 
   /**
@@ -413,24 +514,29 @@ class Engine {
     return true;
   }
 
-  /** The flight is over and the page is there: the card fades into it. */
+  /**
+   * The flight is over and the page is there. The page is shown under the
+   * card first, which still covers it, and only once the browser has drawn
+   * it does the card fade: the work of drawing a whole page is then done
+   * behind a picture that stands still, where nobody sees it stall.
+   */
   private settle(f: Flight): void {
     const s = this.stage;
     window.clearTimeout(f.giveUp);
     this.flight = null;
-    this.onMap?.cancel();
-    this.onMap = null;
+    this.mapAtRest();
     if (s) {
       s.sheet.style.opacity = "";
-      s.map.style.visibility = "";
       delete s.root.dataset.flight;
     }
     const card = f.card;
     if (card) {
-      const out = card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SETTLE_MS, easing: "ease-out", fill: "both" });
-      void out.finished.catch(() => undefined).then(() => card.remove());
+      requestAnimationFrame(() => {
+        const out = card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SETTLE_MS, easing: "ease-out", fill: "both" });
+        void out.finished.catch(() => undefined).then(() => card.remove());
+      });
     }
-    window.setTimeout(() => this.learnName(), SETTLE_MS);
+    window.setTimeout(() => this.learnName(), SETTLE_MS + 40);
   }
 
   /** Put a flight away at once, wherever it is. */
@@ -441,12 +547,11 @@ class Engine {
     if (f) {
       window.clearTimeout(f.giveUp);
       for (const a of f.playing) a.cancel();
-      this.onMap = null;
       for (const g of f.ghosts) g.remove();
     }
+    this.mapAtRest();
     if (s) {
       s.sheet.style.opacity = "";
-      s.map.style.visibility = "";
       delete s.root.dataset.flight;
     }
   }

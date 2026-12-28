@@ -233,20 +233,9 @@ html.aether .font-display,
 }
 
 
-/* A part's colour can be faded from one to the next, so the field changes with where you are. */
-@property --tint-a {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #8aa0ff;
-}
-@property --tint-b {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #3550e0;
-}
 html.aether {
   /* The spring every flight lands on (lib/aether/flight.ts `spring()`; a test holds the two together). */
-  --spring: linear(0, 0.02, 0.08, 0.16, 0.25, 0.34, 0.44, 0.53, 0.61, 0.68, 0.75, 0.81, 0.86, 0.9, 0.93, 0.95, 0.97, 0.99, 1, 1.01, 1.01, 1.02, 1.02, 1.02, 1.02, 1.02, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1, 1, 1, 1, 1);
+  --spring: linear(0, 0.01, 0.05, 0.09, 0.15, 0.22, 0.29, 0.36, 0.43, 0.5, 0.56, 0.62, 0.68, 0.73, 0.77, 0.81, 0.85, 0.88, 0.9, 0.92, 0.94, 0.96, 0.97, 0.98, 0.99, 0.99, 1, 1, 1, 1.01, 1.01, 1.01, 1, 1, 1, 1, 1);
   --card-radius: 22px;
   --status-h: 44px;
 }
@@ -274,36 +263,30 @@ html.aether body {
 
 /*
  * The field: soft light behind everything, in the colour of where you are.
- * It drifts so slowly that it is felt more than seen.
+ * It stands still (a field that drifted kept the whole window being drawn
+ * sixty times a second for nothing), and a new place's light fades in over
+ * the last one's: an opacity, which costs nothing, where fading the colours
+ * themselves had the whole field painted again every frame of a flight.
  */
 .aether-field {
   position: fixed;
   inset: 0;
   z-index: 0;
-  overflow: hidden;
-  background: var(--bg);
+  background:
+    radial-gradient(48% 44% at 16% 18%, color-mix(in srgb, var(--tint-a) var(--field-near), transparent), transparent 70%),
+    radial-gradient(40% 36% at 88% 10%, color-mix(in srgb, var(--tint-b) var(--field-far), transparent), transparent 72%),
+    radial-gradient(50% 46% at 80% 88%, color-mix(in srgb, var(--tint-a) var(--field-far), transparent), transparent 70%),
+    radial-gradient(42% 38% at 8% 92%, color-mix(in srgb, var(--tint-b) var(--field-near), transparent), transparent 72%),
+    var(--bg);
   pointer-events: none;
-  transition:
-    --tint-a 0.7s ease,
-    --tint-b 0.7s ease;
 }
-.aether-field::before,
-.aether-field::after {
-  content: "";
-  position: absolute;
-  inset: -20%;
+.aether-field[data-over] {
+  animation: aether-field-in 0.6s ease-out both;
 }
-.aether-field::before {
-  background:
-    radial-gradient(40% 36% at 20% 24%, color-mix(in srgb, var(--tint-a) var(--field-near), transparent), transparent 70%),
-    radial-gradient(34% 30% at 84% 16%, color-mix(in srgb, var(--tint-b) var(--field-far), transparent), transparent 72%);
-  animation: aether-drift-a 70s ease-in-out infinite alternate;
-}
-.aether-field::after {
-  background:
-    radial-gradient(42% 38% at 76% 82%, color-mix(in srgb, var(--tint-a) var(--field-far), transparent), transparent 70%),
-    radial-gradient(36% 32% at 14% 86%, color-mix(in srgb, var(--tint-b) var(--field-near), transparent), transparent 72%);
-  animation: aether-drift-b 90s ease-in-out infinite alternate;
+@keyframes aether-field-in {
+  from {
+    opacity: 0;
+  }
 }
 html.aether {
   --field-near: 34%;
@@ -312,16 +295,6 @@ html.aether {
 html.aether[data-mode="dark"] {
   --field-near: 30%;
   --field-far: 22%;
-}
-@keyframes aether-drift-a {
-  to {
-    transform: translate3d(4%, 3%, 0) rotate(4deg);
-  }
-}
-@keyframes aether-drift-b {
-  to {
-    transform: translate3d(-4%, -3%, 0) rotate(-5deg);
-  }
 }
 
 /* The strip across the top: the two ways out of anywhere (the map, the cards), and the game's clocks. */
@@ -427,25 +400,23 @@ button.aether-status-item[aria-expanded="true"] {
   color: var(--fg);
   /* It leans towards the pointer (shell.tsx sets the two figures) and sinks under a press. */
   transform: perspective(900px) rotateX(calc(var(--lean-y, 0) * -5deg)) rotateY(calc(var(--lean-x, 0) * 6deg)) scale(var(--press, 1));
-  transition:
-    transform 0.22s ease-out,
-    box-shadow 0.22s ease-out;
+  /* Only the transform is eased: a shadow that fades is painted again every frame of the fade. */
+  transition: transform 0.22s ease-out;
 }
-/* The light on a tile follows the pointer. */
+/* The light on a tile follows the pointer: a soft disc twice the tile's size, moved, never painted again. */
 .aether-tile::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(60% 70% at calc(50% + var(--lean-x, 0) * 100%) calc(50% + var(--lean-y, 0) * 100%), rgb(255 255 255 / 0.16), transparent 70%);
+  inset: -50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.15), transparent 70%);
   opacity: 0;
   pointer-events: none;
+  transform: translate(calc(var(--lean-x, 0) * 50%), calc(var(--lean-y, 0) * 50%));
   transition: opacity 0.25s ease-out;
 }
 a.aether-tile:hover,
 section.aether-tile:hover {
-  --press: 1.012;
-  box-shadow: var(--shadow-pop);
+  --press: 1.014;
 }
 .aether-tile:hover::after {
   opacity: 1;
@@ -727,7 +698,15 @@ a.aether-row:focus-visible {
   border-radius: var(--card-radius);
   background: var(--bg-elev);
   transform-origin: 0 0;
+  /* Drawn once and then only moved: the compositor's own. And nothing in it can make the page be laid out again. */
   will-change: transform, opacity;
+  contain: strict;
+}
+.aether-ghost-in {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 .aether-still {
   position: absolute !important;
@@ -996,14 +975,12 @@ html.aether ::-webkit-scrollbar-track {
   background: transparent;
 }
 @media (prefers-reduced-motion: reduce) {
-  .aether-field::before,
-  .aether-field::after,
+  .aether-field,
   .aether-fan,
   .aether-fan-card,
   .aether-face::after {
     animation: none;
   }
-  .aether-field,
   .aether-tile,
   .aether-tile::after,
   .aether-crests a,

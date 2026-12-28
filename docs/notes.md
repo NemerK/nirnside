@@ -47,10 +47,13 @@ work and delete it here.
   - the browser's back and forward have no still to fly, so the page
     arrives by itself in the direction of the move (as a key press in
     the search does);
-  - a place heavier than `STILL_LIMIT` (the Library's sets) flies as its
-    face, also when coming back to it, and is not scrolled to where it
-    was left;
-  - lists that scroll inside a page are not scrolled in its still;
+  - a still holds only what was in view (29 December 2026), so the fan
+    shows a page as far as its card's foot and no further, and a list
+    inside a page that was scrolled sideways out of view is not in it;
+  - what a click costs before anything moves was measured in the sandbox
+    (the click's own handlers, on the owner's data): Inventory 54 ms to
+    14, Collections 43 to 22, Craft 42 to 31, the fan with six pages 387
+    to 137. Craft is the heaviest left: everything on it is in view;
   - there is no pull or swipe: every move is a click or a key;
   - the pages inside the cards are the shared ones in Aether's colours.
     The owner first asked for "a whole new imagination" of them too, then
