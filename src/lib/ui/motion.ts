@@ -24,6 +24,8 @@ export interface Arrival {
   axis: "x" | "y";
   /** 1: moved towards the end of the menu (the page comes from below, or from the right); -1: towards its start; 0: nowhere a menu shows. */
   dir: 1 | -1 | 0;
+  /** The menu that decided it, by its key; null where none did. */
+  by: string | null;
 }
 
 /**
@@ -36,9 +38,9 @@ export function arrivalFrom(before: NavMark[], after: NavMark[]): Arrival {
   for (const now of after) {
     const was = before.find((m) => m.key === now.key);
     if (!was || was.index < 0 || now.index < 0 || was.index === now.index) continue;
-    return { axis: now.axis, dir: now.index > was.index ? 1 : -1 };
+    return { axis: now.axis, dir: now.index > was.index ? 1 : -1, by: now.key };
   }
-  return { axis: "y", dir: 0 };
+  return { axis: "y", dir: 0, by: null };
 }
 
 /** The menus whose highlight has somewhere to glide from and to. */
@@ -66,7 +68,7 @@ export const MOTION = {
 } as const;
 
 /** What one block of an arriving page does: where it starts from, how long it takes, how long it waits. */
-export function arrivalOf(arrival: Arrival, block: number): { translate: string; duration: number; delay: number } {
+export function arrivalOf(arrival: Pick<Arrival, "axis" | "dir">, block: number): { translate: string; duration: number; delay: number } {
   const delay = Math.min(Math.max(block, 0), MOTION.beats) * MOTION.beatMs;
   if (arrival.dir === 0) return { translate: `0 ${MOTION.risePx}px`, duration: MOTION.riseMs, delay };
   const far = arrival.dir * MOTION.arrivePx;

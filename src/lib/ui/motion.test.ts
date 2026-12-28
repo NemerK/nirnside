@@ -8,26 +8,26 @@ const main = (index: number): NavMark => ({ key: "Main#0", index, axis: "y" });
 const tabs = (index: number): NavMark => ({ key: "Character sections#0", index, axis: "x" });
 
 test("down the menu, the page comes from below; up it, from above", () => {
-  assert.deepEqual(arrivalFrom([main(2)], [main(5)]), { axis: "y", dir: 1 });
-  assert.deepEqual(arrivalFrom([main(5)], [main(2)]), { axis: "y", dir: -1 });
+  assert.deepEqual(arrivalFrom([main(2)], [main(5)]), { axis: "y", dir: 1, by: "Main#0" });
+  assert.deepEqual(arrivalFrom([main(5)], [main(2)]), { axis: "y", dir: -1, by: "Main#0" });
 });
 
 test("along a row of tabs, the page comes from the side moved towards", () => {
-  assert.deepEqual(arrivalFrom([main(4), tabs(0)], [main(4), tabs(3)]), { axis: "x", dir: 1 });
-  assert.deepEqual(arrivalFrom([main(4), tabs(3)], [main(4), tabs(1)]), { axis: "x", dir: -1 });
+  assert.deepEqual(arrivalFrom([main(4), tabs(0)], [main(4), tabs(3)]), { axis: "x", dir: 1, by: "Character sections#0" });
+  assert.deepEqual(arrivalFrom([main(4), tabs(3)], [main(4), tabs(1)]), { axis: "x", dir: -1, by: "Character sections#0" });
 });
 
 test("the main menu decides before a row of tabs that changed with it", () => {
-  assert.deepEqual(arrivalFrom([main(1), tabs(2)], [main(6), tabs(0)]), { axis: "y", dir: 1 });
+  assert.deepEqual(arrivalFrom([main(1), tabs(2)], [main(6), tabs(0)]), { axis: "y", dir: 1, by: "Main#0" });
 });
 
 test("nothing a menu shows moved: the page rises, from no side", () => {
   // Another character, same tab.
-  assert.deepEqual(arrivalFrom([main(4), tabs(2)], [main(4), tabs(2)]), { axis: "y", dir: 0 });
+  assert.deepEqual(arrivalFrom([main(4), tabs(2)], [main(4), tabs(2)]), { axis: "y", dir: 0, by: null });
   // A menu that was not there before, or shows no current link, says nothing.
-  assert.deepEqual(arrivalFrom([main(4)], [main(4), tabs(0)]), { axis: "y", dir: 0 });
-  assert.deepEqual(arrivalFrom([main(-1)], [main(3)]), { axis: "y", dir: 0 });
-  assert.deepEqual(arrivalFrom([], []), { axis: "y", dir: 0 });
+  assert.deepEqual(arrivalFrom([main(4)], [main(4), tabs(0)]), { axis: "y", dir: 0, by: null });
+  assert.deepEqual(arrivalFrom([main(-1)], [main(3)]), { axis: "y", dir: 0, by: null });
+  assert.deepEqual(arrivalFrom([], []), { axis: "y", dir: 0, by: null });
 });
 
 test("a highlight glides only where it has somewhere to come from", () => {

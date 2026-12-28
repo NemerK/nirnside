@@ -1,0 +1,812 @@
+@import "tailwindcss";
+@import "./quality.css";
+@import "./crosshair.css";
+@import "./update.css";
+@import "./settings.css";
+@import "./motion.css";
+@import "./boards.css";
+
+/*
+ * Aether — the look that is a desktop.
+ *
+ * Owner, 28 December 2026: "another fully state of the art … super cool
+ * new theme that feels like a super modern OS", and of the three kinds of
+ * OS offered he picked the desktop, in light and in dark.
+ *
+ * The idea: your account is a computer you sit down at. A thin menu bar
+ * across the top says where you are and what time it is in the game (the
+ * reset, the last save). A dock along the foot holds every part of
+ * Nirnside as an app, each with an icon of its own. The first page is the
+ * desktop itself: widgets on a wallpaper, each one a live glance at one
+ * part. Everything else opens as a window, out of its icon in the dock.
+ *
+ * The name: in the Elder Scrolls the stars are holes through which the
+ * light of Aetherius reaches the world. The wallpaper is that light: soft
+ * pools of it through a pale sky by day and through the dark by night.
+ * It is drawn here, with gradients, and is nobody's picture.
+ *
+ * What it keeps from the app's rules (docs/NIRNSIDE.md §7):
+ *  - colour inside a window means what it means everywhere: green is done
+ *    or ready, red is danger only, blue is information and timers, gold
+ *    is gold amounts and legendary items, an item's quality is the game's;
+ *  - the accent, cobalt, is what is selected and what you can act on;
+ *  - the one place colour is only itself is the dock: an app's icon has a
+ *    tint of its own so the eye finds it without reading, as on any
+ *    desktop. No icon is gold.
+ *
+ * Light and dark, both: the look follows the computer until the player
+ * picks (lib/aether/mode.ts). Every text colour keeps at least 4.5:1 on
+ * every ground it stands on, in both; a test holds the palette to that
+ * (lib/aether/palette.test.ts).
+ *
+ * Type: Red Hat Display for names, titles and figures, Red Hat Text to
+ * read (SIL Open Font License, bundled: src/app/fonts). Made for an
+ * operating system's interface, which is what this is.
+ */
+
+/* Day. */
+html.aether {
+  color-scheme: light;
+  --bg: #e8ebf2;
+  --bg-elev: #f7f8fb;
+  --surface: #fdfdfe;
+  --surface-2: #eceff5;
+  --border: #d5dae4;
+  --border-strong: #a8afbe;
+  --fg: #161920;
+  --fg-muted: #434957;
+  --fg-subtle: #5d6473;
+  --accent: #2f4fe0;
+  --accent-fg: #fdfdfe;
+  --accent-soft: rgb(47 79 224 / 0.1);
+  --ok: #0a7446;
+  --danger: #b5322a;
+  --info: #0f6c96;
+  --gold: #7d5b00;
+  --meter: #5f6675;
+  --meter-track: #dde1ea;
+  --rank-mandatory: #6a41cf;
+  --rank-extra: #0f6c96;
+  --rank-completionist: #5d6473;
+  --cp-craft: #1b6c36;
+  --cp-warfare: #1d5b92;
+  --cp-fitness: #a13835;
+  --craft-blacksmithing: #4c5d6e;
+  --craft-clothing: #76522e;
+  --craft-woodworking: #3a6830;
+  --craft-enchanting: #454e9f;
+  --craft-alchemy: #913968;
+  --craft-provisioning: #984b16;
+  --craft-jewelry: #00656a;
+
+  --q-trash: #656565;
+  --q-normal: #4a4d54;
+  --q-fine: #197112;
+  --q-superior: #1256b2;
+  --q-epic: #722daa;
+  --q-legendary: #7d5e00;
+  --q-mythic: #a24900;
+
+  --class-dragonknight: #a63d02;
+  --class-sorcerer: #005a9d;
+  --class-nightblade: #763790;
+  --class-templar: #7a5f00;
+  --class-warden: #0f6a31;
+  --class-necromancer: #446630;
+  --class-arcanist: #006762;
+  --alliance-dominion: #7a5f00;
+  --alliance-covenant: #1a52a1;
+  --alliance-pact: #9e2d26;
+
+  /* The frame: frosted panes over the wallpaper. */
+  --glass: rgb(250 251 253 / 0.72);
+  --glass-strong: rgb(247 248 251 / 0.9);
+  --glass-line: rgb(255 255 255 / 0.7);
+  --glass-edge: rgb(22 25 32 / 0.1);
+  --pool-a: rgb(126 150 255 / 0.42);
+  --pool-b: rgb(255 170 196 / 0.36);
+  --pool-c: rgb(128 214 222 / 0.34);
+  --pool-d: rgb(196 170 255 / 0.3);
+  --shadow-pop: 0 24px 60px rgb(30 38 60 / 0.2), 0 4px 12px rgb(30 38 60 / 0.08);
+  --shadow-window: 0 30px 80px rgb(30 38 60 / 0.18), 0 6px 18px rgb(30 38 60 / 0.07), 0 0 0 1px var(--glass-edge);
+  --shadow-widget: 0 10px 30px rgb(30 38 60 / 0.1), 0 0 0 1px var(--glass-edge);
+  --shadow-rest: 0 1px 2px rgb(30 38 60 / 0.05);
+  --art-ink: #5b6bb0;
+  --art-light: #2f4fe0;
+  --art-strength: 0.3;
+}
+
+/* Night. */
+html.aether[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #12141a;
+  --bg-elev: #1c1f28;
+  --surface: #20232d;
+  --surface-2: #2a2e3a;
+  --border: #353a48;
+  --border-strong: #596075;
+  --fg: #eceef4;
+  --fg-muted: #bcc2d0;
+  --fg-subtle: #979eaf;
+  --accent: #8fa3ff;
+  --accent-fg: #0f1220;
+  --accent-soft: rgb(143 163 255 / 0.16);
+  --ok: #6dd6a0;
+  --danger: #ff9486;
+  --info: #7cc8ee;
+  --gold: #e6c566;
+  --meter: #9aa1b2;
+  --meter-track: #323746;
+  --rank-mandatory: #b79cff;
+  --rank-extra: #7cc8ee;
+  --rank-completionist: #a4abba;
+  --cp-craft: #86d396;
+  --cp-warfare: #8bbcef;
+  --cp-fitness: #f1938c;
+  --craft-blacksmithing: #a9b9ca;
+  --craft-clothing: #d5af8c;
+  --craft-woodworking: #95c78a;
+  --craft-enchanting: #9eacf1;
+  --craft-alchemy: #e89dc0;
+  --craft-provisioning: #f0a276;
+  --craft-jewelry: #76c7cc;
+
+  --q-trash: #989898;
+  --q-normal: #cfcec7;
+  --q-fine: #83d670;
+  --q-superior: #75aef5;
+  --q-epic: #bf93f1;
+  --q-legendary: #e2c157;
+  --q-mythic: #f89a56;
+
+  --class-dragonknight: #f59569;
+  --class-sorcerer: #7fb6ee;
+  --class-nightblade: #cb96e2;
+  --class-templar: #e3ca69;
+  --class-warden: #76cf8a;
+  --class-necromancer: #a5cb90;
+  --class-arcanist: #75d1c5;
+  --alliance-dominion: #e3ca69;
+  --alliance-covenant: #7aaeef;
+  --alliance-pact: #f2897c;
+
+  --glass: rgb(30 33 43 / 0.66);
+  --glass-strong: rgb(24 27 35 / 0.88);
+  --glass-line: rgb(255 255 255 / 0.09);
+  --glass-edge: rgb(0 0 0 / 0.5);
+  --pool-a: rgb(70 92 220 / 0.5);
+  --pool-b: rgb(176 70 150 / 0.34);
+  --pool-c: rgb(40 150 160 / 0.34);
+  --pool-d: rgb(110 80 210 / 0.36);
+  --shadow-pop: 0 26px 64px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
+  --shadow-window: 0 34px 90px rgb(0 0 0 / 0.55), 0 6px 18px rgb(0 0 0 / 0.3), 0 0 0 1px var(--glass-edge);
+  --shadow-widget: 0 12px 34px rgb(0 0 0 / 0.38), 0 0 0 1px var(--glass-edge);
+  --shadow-rest: none;
+  --art-ink: #8f9bd8;
+  --art-light: #8fa3ff;
+  --art-strength: 0.3;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-meter: var(--meter);
+  --color-meter-track: var(--meter-track);
+  --color-gold: var(--gold);
+  --color-tier-mandatory: var(--rank-mandatory);
+  --color-tier-extra: var(--rank-extra);
+  --color-tier-completionist: var(--rank-completionist);
+  --color-cp-craft: var(--cp-craft);
+  --color-cp-warfare: var(--cp-warfare);
+  --color-cp-fitness: var(--cp-fitness);
+  --font-sans: var(--font-aether-text);
+  --font-display: var(--font-aether-display);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --color-q-trash: var(--q-trash);
+  --color-q-normal: var(--q-normal);
+  --color-q-fine: var(--q-fine);
+  --color-q-superior: var(--q-superior);
+  --color-q-epic: var(--q-epic);
+  --color-q-legendary: var(--q-legendary);
+  --color-q-mythic: var(--q-mythic);
+}
+
+html.aether body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-aether-text), system-ui, sans-serif;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+
+html.aether .font-display,
+.aether-title {
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-weight: 640;
+  letter-spacing: -0.014em;
+}
+
+/*
+ * The wallpaper: the light of Aetherius in four pools, on a pale sky by
+ * day and a dark one by night. It stands still behind everything and
+ * drifts so slowly that it is felt more than seen; reduced motion stops it.
+ */
+.aether-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: none;
+}
+.aether-wallpaper::before,
+.aether-wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  will-change: transform;
+}
+.aether-wallpaper::before {
+  background:
+    radial-gradient(38% 34% at 22% 26%, var(--pool-a), transparent 70%),
+    radial-gradient(34% 30% at 82% 18%, var(--pool-b), transparent 72%);
+  animation: aether-drift-a 70s ease-in-out infinite alternate;
+}
+.aether-wallpaper::after {
+  background:
+    radial-gradient(40% 36% at 74% 80%, var(--pool-c), transparent 70%),
+    radial-gradient(36% 32% at 16% 84%, var(--pool-d), transparent 72%);
+  animation: aether-drift-b 90s ease-in-out infinite alternate;
+}
+@keyframes aether-drift-a {
+  to {
+    transform: translate3d(4%, 3%, 0) rotate(4deg);
+  }
+}
+@keyframes aether-drift-b {
+  to {
+    transform: translate3d(-4%, -3%, 0) rotate(-5deg);
+  }
+}
+
+/* Frosted panes: what the frame is made of. */
+.aether-glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 var(--glass-line),
+    0 0 0 1px var(--glass-edge);
+}
+
+/* The menu bar. */
+.aether-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  border-radius: 0;
+}
+.aether-bar-app {
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.aether-bar-item {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 0 8px;
+  color: var(--fg-muted);
+}
+a.aether-bar-item:hover,
+button.aether-bar-item:hover,
+.aether-bar summary.aether-bar-item:hover {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.aether-bar-item b {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+/* Light, auto, dark: three small keys in the bar. */
+.aether-switch {
+  display: inline-flex;
+  gap: 2px;
+  border-radius: 9px;
+  padding: 2px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.aether-switch button {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 5px;
+  border-radius: 7px;
+  padding: 0 7px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+.aether-switch button:hover {
+  color: var(--fg);
+}
+.aether-switch button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+
+/*
+ * The dock. Every part of Nirnside is an app in it. An icon grows under
+ * the pointer and its neighbours a little with it; the app that is open
+ * has a light under it. The link itself is clear and only its tile is
+ * drawn, so the light under it is what glides when another app opens
+ * (components/motion.tsx flies a copy of the link's own box).
+ */
+.aether-dock-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  z-index: 45;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.aether-dock {
+  pointer-events: auto;
+  display: flex;
+  max-width: 100%;
+  align-items: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: visible;
+  border-radius: 24px;
+  padding: 8px 10px 10px;
+  scrollbar-width: none;
+}
+.aether-dock::-webkit-scrollbar {
+  display: none;
+}
+.aether-dock ul {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.aether-dock-gap {
+  align-self: center;
+  width: 1px;
+  height: 30px;
+  margin: 0 7px;
+  background: color-mix(in srgb, var(--fg) 16%, transparent);
+}
+.aether-dock li {
+  transition: margin 180ms cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.aether-app {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 52px;
+  padding-bottom: 6px;
+  border-radius: 14px;
+}
+.aether-app::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 999px;
+  background: var(--fg);
+  opacity: 0;
+}
+.aether-app[aria-current="page"]::after {
+  opacity: 0.8;
+}
+.aether-tile {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 28%;
+  color: #fdfdfe;
+  background: linear-gradient(155deg, var(--tint-a, #7c8cff), var(--tint-b, #3b4fd8));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.38),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14),
+    0 4px 10px rgb(20 26 50 / 0.22);
+  transform-origin: 50% 100%;
+  transition:
+    scale 180ms cubic-bezier(0.3, 1.4, 0.45, 1),
+    translate 180ms cubic-bezier(0.3, 1.4, 0.45, 1);
+}
+.aether-tile svg {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.22));
+}
+.aether-app-name {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 50%;
+  translate: -50% 4px;
+  white-space: nowrap;
+  border-radius: 9px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--fg);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow-widget);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 120ms ease,
+    translate 160ms cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+@media (hover: hover) and (min-width: 900px) {
+  .aether-dock {
+    overflow: visible;
+  }
+  .aether-dock li:hover .aether-tile {
+    scale: 1.34;
+    translate: 0 -6px;
+  }
+  .aether-dock li:hover {
+    margin-inline: 9px;
+  }
+  .aether-dock li:has(+ li:hover) .aether-tile,
+  .aether-dock li:hover + li .aether-tile {
+    scale: 1.16;
+    translate: 0 -2px;
+  }
+  .aether-dock li:has(+ li:hover),
+  .aether-dock li:hover + li {
+    margin-inline: 4px;
+  }
+  .aether-dock li:hover .aether-app-name,
+  .aether-app:focus-visible .aether-app-name {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+.aether-app:active .aether-tile {
+  scale: 0.94;
+}
+
+/* Each app's own tint. Identity, not meaning; none is gold. */
+.aether-app-home { --tint-a: #8aa0ff; --tint-b: #3550e0; }
+.aether-app-inventory { --tint-a: #c58cff; --tint-b: #7a3fd6; }
+.aether-app-collections { --tint-a: #ff8fb6; --tint-b: #d83a78; }
+.aether-app-achievements { --tint-a: #ff9a7a; --tint-b: #d9482f; }
+.aether-app-dailies { --tint-a: #6fd3f2; --tint-b: #1688c4; }
+.aether-app-companions { --tint-a: #7ee0b0; --tint-b: #17935c; }
+.aether-app-skill-points { --tint-a: #8fe3e0; --tint-b: #1c8f95; }
+.aether-app-characters { --tint-a: #9db0ff; --tint-b: #4a55c9; }
+.aether-app-knowledge { --tint-a: #c7a38a; --tint-b: #7c5238; }
+.aether-app-encyclopedia { --tint-a: #a9b4c6; --tint-b: #556178; }
+.aether-app-planner { --tint-a: #b4a0ff; --tint-b: #5c3fd0; }
+.aether-app-builds { --tint-a: #f48aa0; --tint-b: #b72e52; }
+.aether-app-raids { --tint-a: #86d6a0; --tint-b: #2a8a52; }
+.aether-app-setup { --tint-a: #b7bdc9; --tint-b: #5c6474; }
+
+/*
+ * A window: what every page but the desktop stands in. A frosted pane
+ * with a slim title bar; it opens out of its app's icon in the dock
+ * (components/aether/shell.tsx) and what is in it is ordinary Nirnside.
+ */
+.aether-stage {
+  padding: 18px 18px 104px;
+}
+.aether-window {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 1520px;
+  min-height: calc(100dvh - 38px - 18px - 104px);
+  border-radius: 18px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(1.5);
+  backdrop-filter: blur(30px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 var(--glass-line),
+    var(--shadow-window);
+}
+.aether-window-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.aether-window-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 640;
+  color: var(--fg);
+}
+.aether-window-title .aether-tile {
+  width: 20px;
+  height: 20px;
+  box-shadow: none;
+}
+.aether-window-title .aether-tile svg {
+  width: 11px;
+  height: 11px;
+  filter: none;
+}
+.aether-window-key {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  border-radius: 8px;
+  padding: 0 9px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.aether-window-key:hover {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.aether-window-body {
+  padding: 20px 26px 30px;
+}
+@media (max-width: 760px) {
+  .aether-stage {
+    padding: 10px 8px 96px;
+  }
+  .aether-window-body {
+    padding: 14px 12px 22px;
+  }
+}
+
+/* A character's toolbar inside the window: who, the pages as a segmented row, the one before and after. */
+.aether-seg {
+  display: inline-flex;
+  gap: 2px;
+  border-radius: 11px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.aether-seg a {
+  display: inline-flex;
+  min-height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--fg-muted);
+}
+.aether-seg a:hover {
+  color: var(--fg);
+}
+.aether-seg a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
+}
+
+/*
+ * The desktop: widgets on the wallpaper. Each is one live glance at one
+ * part of the account and opens that part.
+ */
+.aether-desktop {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 1180px;
+  padding: 26px 18px 116px;
+}
+.aether-widgets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Five rows of them stand between the bar and the dock in a window of ordinary height, so the desktop is seen whole. */
+  grid-auto-rows: clamp(130px, calc((100dvh - 38px - 26px - 112px - 64px) / 5), 172px);
+  grid-auto-flow: dense;
+  gap: 16px;
+}
+@media (max-width: 980px) {
+  .aether-widgets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.aether-widget {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 16px 18px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 var(--glass-line),
+    var(--shadow-widget);
+  transition:
+    scale 200ms cubic-bezier(0.2, 0.75, 0.2, 1),
+    box-shadow 200ms ease;
+}
+a.aether-widget:hover {
+  scale: 1.018;
+  box-shadow:
+    inset 0 1px 0 var(--glass-line),
+    var(--shadow-pop);
+}
+a.aether-widget:active {
+  scale: 0.99;
+}
+.aether-widget.w2 {
+  grid-column: span 2;
+}
+.aether-widget.h2 {
+  grid-row: span 2;
+}
+.aether-widget-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.aether-widget-head .aether-tile {
+  width: 22px;
+  height: 22px;
+  box-shadow: none;
+}
+.aether-widget-head .aether-tile svg {
+  width: 12px;
+  height: 12px;
+  filter: none;
+}
+.aether-figure {
+  font-family: var(--font-aether-display), system-ui, sans-serif;
+  font-size: 44px;
+  font-weight: 720;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+.aether-figure.small {
+  font-size: 30px;
+}
+.aether-row {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 10px;
+  padding: 3px 8px;
+  margin-inline: -8px;
+  font-size: 14px;
+}
+a.aether-row:hover {
+  background: var(--accent-soft);
+}
+
+/* Shared boards, in this look. */
+html.aether :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+html.aether ::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+html.aether .party-module {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow-rest);
+}
+html.aether a.party-module:hover {
+  border-color: var(--border-strong);
+}
+html.aether[data-mode="dark"] .craft-station-icon {
+  filter: none;
+}
+html.aether:not([data-mode="dark"]) .craft-station-icon {
+  opacity: 0.8;
+}
+/* The game's text colours were made for dark tooltips: by day, keep the hue but take on ink. */
+html.aether:not([data-mode="dark"]) .eso-run:not(.eso-strong) {
+  color: color-mix(in oklab, var(--eso) 38%, var(--fg));
+}
+html.aether .nirn-tip {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+}
+html.aether .sort-header {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html.aether .area-art {
+  opacity: 0.3;
+}
+
+html.aether ::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+html.aether ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+html.aether ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--fg) 38%, transparent);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html.aether ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aether-wallpaper::before,
+  .aether-wallpaper::after {
+    animation: none;
+  }
+  .aether-tile,
+  .aether-dock li,
+  .aether-app-name,
+  .aether-widget {
+    transition: none;
+  }
+  .aether-dock li:hover .aether-tile,
+  .aether-dock li:has(+ li:hover) .aether-tile,
+  .aether-dock li:hover + li .aether-tile {
+    scale: none;
+    translate: none;
+  }
+  .aether-dock li:hover,
+  .aether-dock li:has(+ li:hover),
+  .aether-dock li:hover + li {
+    margin-inline: 0;
+  }
+  a.aether-widget:hover,
+  a.aether-widget:active {
+    scale: none;
+  }
+}

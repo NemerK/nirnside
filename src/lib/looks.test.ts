@@ -1,15 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { LOOKS, LOOK_COOKIE, isLookId, lookFrontDoor, lookHref } from "./looks";
+import { LOOKS, LOOK_COOKIE, LOOK_ROOTS, isLookId, lookFrontDoor, lookHref } from "./looks";
 
 test("the front door sends a remembered look to its own home, and leaves Atlas and a first visit alone", () => {
   assert.equal(lookFrontDoor("orrery"), "/orrery");
   assert.equal(lookFrontDoor("party"), "/party");
   assert.equal(lookFrontDoor("lorebook"), "/lorebook");
   assert.equal(lookFrontDoor("inkwash"), "/inkwash");
+  assert.equal(lookFrontDoor("aether"), "/aether");
   assert.equal(lookFrontDoor("atlas"), null);
   assert.equal(lookFrontDoor(null), null);
+});
+
+test("every look but Atlas lives under an address of its own, and has its pages there", async () => {
+  const { existsSync } = await import("node:fs");
+  assert.deepEqual([...LOOK_ROOTS].sort(), ["aether", "inkwash", "lorebook", "orrery", "party"]);
+  for (const root of LOOK_ROOTS) {
+    for (const page of ["page.tsx", "layout.tsx", "dailies/page.tsx", "setup/page.tsx", "c/[id]/page.tsx", "library/page.tsx"]) {
+      assert.ok(existsSync(`src/app/(${root})/${root}/${page}`), `${root} has no ${page}`);
+    }
+  }
 });
 
 test("only Nirnside's own looks are remembered", () => {

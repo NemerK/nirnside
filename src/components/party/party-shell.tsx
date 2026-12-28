@@ -156,6 +156,10 @@ export function PartyShell({
           ) : null}
           <p className="hidden px-1 text-[12px] text-fg-subtle lg:block">
             Look:{" "}
+            <Link href="/aether" prefetch={false} data-look="aether" className="hover:text-fg" title="Switch to the Aether look">
+              Aether
+            </Link>
+            {" · "}
             <Link href="/inkwash" prefetch={false} data-look="inkwash" className="hover:text-fg" title="Switch to the Inkwash look">
               Inkwash
             </Link>
