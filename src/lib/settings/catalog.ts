@@ -52,6 +52,7 @@ const PLACED: SettingEntry[] = [
   { id: "health", category: "data", label: "Data health", words: "checks problems consistent save unreadable cut short restore" },
   { id: "rescan", category: "data", label: "Read the save again", words: "rescan import refresh reload" },
   { id: "update", category: "about", label: "Updates", words: "version new release download launcher" },
+  { id: "news", category: "about", label: "What's new", words: "changes changelog release notes history updates list" },
   { id: "privacy", category: "about", label: "Privacy and source", words: "about license agpl github free uploaded zenimax" },
   { id: "stop", category: "about", label: "Stop Nirnside", words: "quit exit close shutdown server background" },
 ];
