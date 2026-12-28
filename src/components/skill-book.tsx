@@ -176,7 +176,7 @@ function AbilityDetail({
           {ability.morphs.map((m) => {
             const active = (shown?.slot ?? -1) === m.slot;
             return (
-              <button
+              <button aria-pressed={active}
                 key={m.slot}
                 type="button"
                 onClick={() => onPick(m.slot)}
@@ -430,7 +430,7 @@ export function SkillBook({
                     const tick = tickOf(l);
                     return (
                       <li key={l.id}>
-                        <button
+                        <button aria-pressed={active}
                           type="button"
                           onClick={() => pickLine(l.id)}
                           className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm ${
@@ -493,7 +493,7 @@ export function SkillBook({
                         const whole = skillDone(a);
                         return (
                           <li key={`${a.name}-${index}`}>
-                            <button
+                            <button aria-pressed={selected}
                               type="button"
                               onClick={() => pickAbility(index)}
                               className={`w-full text-left ${selected ? "bg-accent-soft" : "hover:bg-surface-2/60"}`}

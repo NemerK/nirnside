@@ -243,7 +243,7 @@ export function BuildBoard({ data }: { data: BuildPageData }) {
           New build
         </button>
         {builds.map((build) => (
-          <button
+          <button aria-pressed={build.id === activeId}
             key={build.id}
             type="button"
             onClick={() => selectSaved(build)}
@@ -745,7 +745,7 @@ function SetPicker({
             const disabled = count > pieces.max;
             const active = !disabled && Math.min(pieces.count, pieces.max) === count;
             return (
-              <button
+              <button aria-pressed={active}
                 key={count}
                 type="button"
                 disabled={disabled}

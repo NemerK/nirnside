@@ -186,7 +186,7 @@ export function StickerbookGrid({
             : "max-h-[36vh] shrink-0 overflow-y-auto bg-bg pr-1 lg:max-h-none lg:min-h-0 lg:w-64 lg:self-stretch"
         }
       >
-          <button
+          <button aria-pressed={!parent}
             onClick={selectAll}
             className={`mb-1 flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
               !parent
@@ -247,7 +247,7 @@ export function StickerbookGrid({
                     const active = sub === sn.name;
                     const subDone = sn.total > 0 && sn.collected === sn.total;
                     return (
-                      <button
+                      <button aria-pressed={active}
                         key={sn.name}
                         onClick={() => {
                           setParent(p.name);
@@ -290,7 +290,7 @@ export function StickerbookGrid({
           )}
           <div className="inline-flex rounded-lg border border-border bg-surface p-0.5">
             {STATUS.map((s) => (
-              <button
+              <button aria-pressed={status === s.key}
                 key={s.key}
                 onClick={() => setStatus(s.key)}
                 className={`rounded-md px-2.5 py-1.5 text-sm transition-colors ${

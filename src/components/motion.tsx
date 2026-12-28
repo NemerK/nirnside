@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useLayoutEffect, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { MOTION, arrivalFrom, arrivalOf, glides, type Arrival, type NavMark } from "@/lib/ui/motion";
 
@@ -14,6 +14,14 @@ import { MOTION, arrivalFrom, arrivalOf, glides, type Arrival, type NavMark } fr
  *  - **The page arrives** from the side moved towards (down the menu: from
  *    below; along tabs: from that side; nowhere a menu shows: it rises),
  *    its blocks a beat apart.
+ *  - **A choice glides too** (owner, 28 December 2026: "do the chips and
+ *    switches"). Where one of a set is on and another takes its place (a
+ *    filter chip, Today and Zones, a row picked in a list, light and dark),
+ *    the mark flies between them the same way. Nothing changes address
+ *    there, so the page is watched for it: one thing of a set stops being
+ *    pressed, selected, checked or current and another starts, in one
+ *    breath. A thing that is only switched on or off by itself does not
+ *    glide: there is nowhere to come from.
  *
  * It reads the page and decides; it is told nothing by the looks. A menu is
  * a `nav` with an `aria-label`, its current link the one with
@@ -93,8 +101,62 @@ function Mover() {
     arrive(root, arrivalFrom(was.navs, navs), staying, still);
   }, [pathname, query]);
 
+  useEffect(() => watchChoices(), []);
+
   return null;
 }
+
+const CHOICE = ["aria-pressed", "aria-selected", "aria-checked", "aria-current"];
+const isOn = (value: string | null) => value != null && value !== "false";
+
+/**
+ * Watch the page for a choice that moved: in one change, one thing stopped
+ * being the pressed (selected, checked, current) one and another, near it,
+ * started. The mark then flies from the one to the other inside whatever
+ * holds them both. Menus that change the address are the mover's own
+ * (above), and Settings glides by itself.
+ */
+function watchChoices(): () => void {
+  const watcher = new MutationObserver((records) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (document.documentElement.classList.contains("inkwash")) return;
+    // What each thing was before this change, and is now.
+    const first = new Map<string, { el: HTMLElement; attr: string; was: boolean }>();
+    for (const r of records) {
+      const el = r.target;
+      const attr = r.attributeName;
+      if (!attr || !(el instanceof HTMLElement) || !el.isConnected) continue;
+      if (attr === "aria-current" && (r.oldValue === "page" || el.getAttribute(attr) === "page")) continue;
+      if (el.closest(".set, [data-glide-ghost], [data-leaving], [data-no-glide]")) continue;
+      const key = `${attr} ${ids.get(el) ?? ids.set(el, ++lastId).get(el)}`;
+      if (!first.has(key)) first.set(key, { el, attr, was: isOn(r.oldValue) });
+    }
+    const changed = [...first.values()].filter((c) => c.was !== isOn(c.el.getAttribute(c.attr)));
+    const offs = changed.filter((c) => c.was);
+    for (const on of changed.filter((c) => !c.was)) {
+      // The nearest thing that holds this one and exactly one that was let go of.
+      let host = on.el.parentElement;
+      let from: HTMLElement | null = null;
+      for (let depth = 0; host && depth < 5 && !from; depth++) {
+        const inside = offs.filter((o) => o.attr === on.attr && host!.contains(o.el));
+        if (inside.length > 1) break;
+        if (inside.length === 1) from = inside[0].el;
+        else host = host.parentElement;
+      }
+      if (!from || !host || flying.has(host)) continue;
+      // One of a set, not two things switched in the same breath; and a table's rows cannot hold a flying box.
+      if (changed.filter((c) => !c.was && c.attr === on.attr && host!.contains(c.el)).length !== 1) continue;
+      if (/^(TABLE|THEAD|TBODY|TFOOT|TR|svg)$/i.test(host.tagName)) continue;
+      if (from.getClientRects().length === 0 || on.el.getClientRects().length === 0) continue;
+      glide(host, on.el, boxIn(from, host));
+    }
+  });
+  watcher.observe(document.body, { subtree: true, attributes: true, attributeFilter: CHOICE, attributeOldValue: true });
+  return () => watcher.disconnect();
+}
+
+const ids = new WeakMap<HTMLElement, number>();
+let lastId = 0;
 
 /** Every menu on the page that can be seen, in the page's order. */
 function look(): Seen[] {

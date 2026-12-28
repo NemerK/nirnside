@@ -33,7 +33,7 @@ export function AtlasInventoryChrome({
           {tabs.map(({ id, href, label, icon: Icon }) => {
             const active = view === id;
             return (
-              <Link
+              <Link aria-current={active ? "true" : undefined}
                 key={id}
                 href={href}
                 className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium ${

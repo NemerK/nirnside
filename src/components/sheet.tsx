@@ -3,10 +3,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useLeaving } from "./leaving";
 
 /**
  * A panel that slides in from the right, over the page, for focused edits
  * (setting a target) without losing your place in the grid behind it.
+ * However it is closed, it slides back out (`useLeaving`, motion.css).
  */
 export function Sheet({
   title,
@@ -25,6 +27,8 @@ export function Sheet({
   footer?: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  useLeaving(frame);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -37,7 +41,7 @@ export function Sheet({
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className={`fixed inset-0 z-[80] flex ${variant === "center" ? "items-center justify-center p-4 sm:p-8" : "justify-end"}`}>
+    <div ref={frame} className={`fixed inset-0 z-[80] flex ${variant === "center" ? "items-center justify-center p-4 sm:p-8" : "justify-end"}`}>
       <button
         type="button"
         aria-label="Close"

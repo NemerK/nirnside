@@ -399,7 +399,7 @@ function SetStrip({
       {role === "monster" ? (
         <div className="flex gap-1.5">
           {([1, 2] as const).map((count) => (
-            <button
+            <button aria-pressed={draft.monsterPieces === count}
               key={count}
               type="button"
               onClick={() => onPieces(count)}
@@ -432,7 +432,7 @@ function SetStrip({
       />
       <div className="flex flex-wrap gap-1.5">
         {shown.map((option) => (
-          <button
+          <button aria-pressed={option.name === roleName(draft, role)}
             key={`${option.setId}-${option.name}`}
             type="button"
             onClick={() => onPick(option)}

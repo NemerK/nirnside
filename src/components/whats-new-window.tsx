@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Modal, useCloseModal } from "./modal";
+import { Modal } from "./modal";
 import { isUpdating } from "@/lib/ui/updating";
 import { newsByDay, newsDayLabel, type NewsItem } from "@/lib/whats-new/since";
 
@@ -55,24 +55,16 @@ export function WhatsNewWindow({ items, since, onClose }: { items: NewsItem[]; s
         ) : (
           <span />
         )}
-        <CloseButton label={since ? "Got it" : "Close"} />
+        <button
+          type="button"
+          autoFocus
+          onClick={onClose}
+          className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-3.5 py-1.5 text-sm font-medium text-accent hover:bg-accent hover:text-accent-fg"
+        >
+          {since ? "Got it" : "Close"}
+        </button>
       </div>
     </Modal>
-  );
-}
-
-/** The window's one button: it closes the window the way the window closes itself. */
-function CloseButton({ label }: { label: string }) {
-  const close = useCloseModal();
-  return (
-    <button
-      type="button"
-      autoFocus
-      onClick={() => close?.()}
-      className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-3.5 py-1.5 text-sm font-medium text-accent hover:bg-accent hover:text-accent-fg"
-    >
-      {label}
-    </button>
   );
 }
 

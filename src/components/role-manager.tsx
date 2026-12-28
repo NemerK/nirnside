@@ -123,7 +123,7 @@ export function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: (
                     aria-label={`Color for ${r.name}`}
                   />
                 </label>
-                <button
+                <button aria-pressed={picking === r.id}
                   type="button"
                   onClick={() => setPicking(picking === r.id ? null : r.id)}
                   aria-expanded={picking === r.id}

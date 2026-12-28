@@ -222,7 +222,7 @@ export function DailiesBoard({
                 ["done", "Finished"],
               ] as const
             ).map(([k, label]) => (
-              <button
+              <button aria-pressed={filter === k}
                 key={k}
                 type="button"
                 onClick={() => setFilter(k)}
