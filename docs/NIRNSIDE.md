@@ -610,15 +610,33 @@ including a server. Database access lives in `src/lib/db/`.
     come a beat apart. A menu that was there before and leads where it
     led stays put with what stands above it, so a character's bar and
     tabs do not arrive again with every tab;
+  - **a choice glides too** (owner, 28 December 2026: "do the chips and
+    switches"). Where one of a set is on and another takes its place (a
+    table's filter chips, Today and Zones, the row picked in a list of
+    skills) the mark flies between them the same way. Nothing changes
+    address there, so the page is watched for it: in one change, one
+    thing stops being the pressed, selected, checked or current one and
+    another near it starts. A switch that stands alone does not glide:
+    there is nowhere to come from;
   - **it is told nothing by the looks.** A menu is a `nav` with an
     `aria-label`, its current link the one with `aria-current="page"`, and
     the page is what stands in `[data-arrive]` in the frame. A new row of
-    tabs joins in by being written that way;
-  - **windows and menus open the same way everywhere** (`motion.css`): a
-    window (`Modal`) rises into place and goes the way Settings goes, also
-    when its own button closes it (`useCloseModal`); what drops open under
-    a button comes down a little (`nirn-drop`, and any menu or list of
-    choices);
+    tabs joins in by being written that way. **A chosen option says that
+    it is chosen** (`aria-pressed` on a button, `aria-selected` on a tab,
+    `aria-current="true"` on a link that picks a view): that is what a
+    screen reader is told and what the mover watches, so a set of chips
+    drawn with a colour alone neither glides nor speaks;
+  - **windows and menus open and close the same way everywhere**
+    (`motion.css`): a window (`Modal`) and the search rise into place, a
+    side panel (`Sheet`) slides in, and what drops open under a button
+    comes down a little (`nirn-drop`, and any menu or list of choices).
+    **Whatever closes one, it goes out with motion** (owner, 28 December
+    2026: "do the side panels thingy"): its cross, Escape, the page behind
+    it, a button inside it or a save that went through. Nothing is asked
+    of any of them: when the thing leaves the page, a copy of it as it
+    stood is left for a sixth of a second, marked as leaving, and plays
+    the way out (`useLeaving`, `lib/ui/leave.ts`). The copy can be neither
+    clicked nor focused;
   - **nothing looks different at rest, and nothing is held afterwards.**
     `motion.css` has no colour, size or type of its own; every animation
     lets go of its element when it ends, and a block moves by `translate`

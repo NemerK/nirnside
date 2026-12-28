@@ -194,7 +194,7 @@ export function KnowledgeDetail({
         </div>
         <div className="flex gap-1">
           {(["all", "known", "missing"] as const).map((key) => (
-            <button
+            <button aria-pressed={filter === key}
               key={key}
               type="button"
               onClick={() => setFilter(key)}

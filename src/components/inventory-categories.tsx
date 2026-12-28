@@ -86,7 +86,7 @@ function TabButton({
   children: ReactNode;
 }) {
   return (
-    <button
+    <button aria-pressed={active}
       type="button"
       onClick={onClick}
       className={`rounded-md border px-2.5 py-1 text-xs ${

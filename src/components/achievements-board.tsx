@@ -142,7 +142,7 @@ export function AchievementsBoard({
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-1.5">
         <div className="flex flex-wrap items-center gap-0.5">
           {PITHKA_TABS.map((t) => (
-            <button
+            <button aria-pressed={tab === t.id}
               key={t.id}
               onClick={() => {
                 setTab(t.id);
@@ -173,7 +173,7 @@ export function AchievementsBoard({
               ["todo", "Not done"],
             ] as const
           ).map(([k, label]) => (
-            <button
+            <button aria-pressed={filter === k}
               key={k}
               onClick={() => setFilter(k)}
               className={`rounded px-2 py-1 text-sm transition-colors ${

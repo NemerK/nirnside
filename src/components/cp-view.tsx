@@ -43,7 +43,7 @@ export function CPView({
       <StickyMenu>
       <div className="inline-flex rounded-lg border border-border bg-bg p-0.5">
         {(["tree", "planner"] as const).map((t) => (
-          <button
+          <button aria-pressed={tab === t}
             key={t}
             onClick={() => setTab(t)}
             className={`rounded-md px-3 py-1.5 text-sm capitalize transition-colors ${

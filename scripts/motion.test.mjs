@@ -26,7 +26,7 @@ test("motion.css gives nothing a colour, a size or a typeface of its own", () =>
 test("what it holds, it holds only for a movement", () => {
   // Every rule is under a mark the mover sets for a flight, a class of something that opens, or a keyframe.
   const selectors = [...bare.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2].trim()).filter((s) => !/^(from|to|\d+%)$/.test(s));
-  for (const s of selectors) assert.match(s, /data-glide-host|data-gliding|nirn-veil|nirn-window|nirn-drop|role=/, `a rule for "${s}"`);
+  for (const s of selectors) assert.match(s, /data-glide-host|data-gliding|data-leaving|nirn-veil|nirn-window|nirn-drop|role=/, `a rule for "${s}"`);
 });
 
 test("reduced motion stills it, and Inkwash only fades", () => {
@@ -51,6 +51,29 @@ test("a page is never drawn anew just to animate it, and nothing stays held when
   assert.ok(!/fill: "(both|forwards)"[^\n]*\n[^\n]*block\.animate/.test(mover));
   assert.ok(mover.includes("ghost.remove()") && mover.includes('removeAttribute("data-glide-host")') && mover.includes('removeAttribute("data-gliding")'));
   assert.ok(mover.includes("translate") && !/transform:/.test(mover), "blocks move by translate, so whatever a block does with its own transform is kept");
+});
+
+test("a choice glides where one of a set takes another's place, and only there", () => {
+  for (const attr of ["aria-pressed", "aria-selected", "aria-checked", "aria-current"]) assert.ok(mover.includes(`"${attr}"`), attr);
+  assert.ok(mover.includes("attributeOldValue: true"), "it knows what a thing was before");
+  assert.ok(mover.includes('"page"'), "a menu that changes the address is the mover's own, not watched twice");
+  assert.ok(mover.includes(".set,"), "Settings glides by itself");
+  // The sets the app draws say which of them is on: a colour alone neither glides nor speaks.
+  const dailies = read("src", "components", "dailies-board.tsx");
+  assert.match(dailies, /aria-pressed=\{filter === k\}/);
+  assert.match(read("src", "components", "filter-bar.tsx"), /aria-pressed=\{tag === f\.id\}/);
+});
+
+test("whatever closes a window, a side panel or the search, a copy of it plays the way out", () => {
+  const leave = read("src", "lib", "ui", "leave.ts");
+  const ms = Number(/LEAVE_MS = (\d+)/.exec(leave)?.[1]);
+  assert.equal(ms, 150);
+  for (const name of ["nirn-veil-out", "nirn-window-out", "nirn-sheet-out"]) assert.match(bare, new RegExp(`animation: ${name} ${ms}ms`), name);
+  assert.ok(leave.includes('"inert"') && leave.includes("pointerEvents") && leave.includes("copy.remove()"), "the copy can be neither clicked nor focused, and is taken away");
+  assert.ok(leave.includes("prefers-reduced-motion"));
+  for (const file of [["modal.tsx"], ["sheet.tsx"], ["party", "command-palette.tsx"]]) assert.ok(read("src", "components", ...file).includes("useLeaving("), file.join("/"));
+  // Nothing inside a leaving copy starts anything of its own.
+  assert.match(bare, /\[data-leaving\] > \* \*\s*\{[^}]*animation: none !important/);
 });
 
 test("the flying highlight is the look's own drawing: a copy of the link, with nothing in it", () => {

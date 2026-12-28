@@ -121,7 +121,7 @@ function GoalEditorModal({
               ["account", "Every character"],
             ] as const
           ).map(([k, label]) => (
-            <button
+            <button aria-pressed={scope === k}
               key={k}
               type="button"
               onClick={() => setScope(k)}

@@ -73,7 +73,7 @@ export function AtlasRoster({
                 ["list", "List", listHref],
               ] as const
             ).map(([key, label, href]) => (
-              <Link
+              <Link aria-current={view === key ? "true" : undefined}
                 key={key}
                 href={href}
                 className={`rounded px-2.5 py-1.5 text-xs ${
@@ -92,7 +92,7 @@ export function AtlasRoster({
                 ["name", "Name"],
               ] as const
             ).map(([key, label]) => (
-              <Link
+              <Link aria-current={sort === key ? "true" : undefined}
                 key={key}
                 href={key === "progress" ? "/characters" : "/characters?sort=name"}
                 className={`rounded px-2.5 py-1.5 text-xs ${

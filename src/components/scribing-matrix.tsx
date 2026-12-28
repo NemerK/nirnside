@@ -419,6 +419,7 @@ function ScriptPicker({
           return (
             <button
               key={s.id}
+              aria-pressed={value === s.id}
               onClick={() => onOpen(s)}
               title={`${say}. Click for what it does and who has it.`}
               className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors ${

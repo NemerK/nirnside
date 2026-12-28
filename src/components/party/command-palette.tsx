@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CornerDownLeft, Search } from "lucide-react";
 import { toPartyHref } from "@/lib/party/links";
 import type { PartyLink, PartyMember } from "./types";
+import { useLeaving } from "../leaving";
 
 interface Hit {
   kind: string;
@@ -56,6 +57,7 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -120,11 +122,13 @@ export function CommandPalette({
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  useLeaving(frame, open);
   if (!open) return null;
 
   let index = -1;
   return (
     <div
+      ref={frame}
       className="nirn-veil fixed inset-0 z-50 flex items-start justify-center bg-[rgb(5_8_15/0.6)] px-4 pt-[12vh]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();

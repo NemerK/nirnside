@@ -31,18 +31,33 @@
   transition: none !important;
 }
 
-/* A window (Modal): it rises into place as the side sheets and dialogs do (boards.css), and goes the way Settings goes. */
+/*
+ * A window (Modal) and the search rise into place, as the side panels and dialogs do (boards.css).
+ * Whatever closes any of them, a copy is left for a moment, marked as leaving (lib/ui/leave.ts), and goes
+ * the way Settings goes: the window sinks a little and fades, a side panel slides back where it came from.
+ */
 .nirn-veil {
   animation: nirn-veil-in 180ms ease-out backwards;
 }
 .nirn-window {
   animation: nirn-window-in 240ms cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
 }
-[data-leaving] > .nirn-veil {
+[data-leaving] > .nirn-veil,
+[data-leaving] > .nirn-sheet-veil,
+[data-leaving].nirn-veil {
   animation: nirn-veil-out 150ms ease-in forwards;
 }
-[data-leaving] > .nirn-window {
+[data-leaving] > .nirn-window,
+[data-leaving] > .nirn-dialog {
   animation: nirn-window-out 150ms ease-in forwards;
+}
+[data-leaving] > .nirn-sheet {
+  animation: nirn-sheet-out 150ms ease-in forwards;
+}
+/* Nothing inside a leaving copy begins anything of its own. */
+[data-leaving] > * * {
+  animation: none !important;
+  transition: none !important;
 }
 @keyframes nirn-veil-in {
   from {
@@ -67,6 +82,12 @@
     scale: 0.99;
   }
 }
+@keyframes nirn-sheet-out {
+  to {
+    opacity: 0;
+    translate: 32px 0;
+  }
+}
 
 /* What drops open under a button (a menu, a list of choices) comes down a little. Any rule of the thing's own wins. */
 :where([role="menu"], [role="listbox"], .nirn-drop) {
@@ -84,7 +105,9 @@ html.inkwash .nirn-window {
   animation-name: nirn-veil-in;
   animation-duration: 180ms;
 }
-html.inkwash [data-leaving] > .nirn-window {
+html.inkwash [data-leaving] > .nirn-window,
+html.inkwash [data-leaving] > .nirn-dialog,
+html.inkwash [data-leaving] > .nirn-sheet {
   animation-name: nirn-veil-out;
 }
 html.inkwash :where([role="menu"], [role="listbox"], .nirn-drop) {
@@ -94,8 +117,8 @@ html.inkwash :where([role="menu"], [role="listbox"], .nirn-drop) {
 @media (prefers-reduced-motion: reduce) {
   .nirn-veil,
   .nirn-window,
-  [data-leaving] > .nirn-veil,
-  [data-leaving] > .nirn-window,
+  [data-leaving],
+  [data-leaving] > *,
   :where([role="menu"], [role="listbox"], .nirn-drop) {
     animation: none !important;
   }
