@@ -85,3 +85,14 @@ test("a flight moves by transform and opacity alone, and where a thing turns is 
   assert.deepEqual(forever, ["animation: aether-breathe 1.1s ease-in-out infinite alternate;"]);
   assert.ok(!css.includes("@property"), "a registered colour is animated by painting");
 });
+
+test("no tile is empty: every part's tile says a figure first, and the big ones go on", () => {
+  // A tile for a part is a <Tile id=…>; each has a glance.
+  const tiles = [...map.matchAll(/<Tile\b[^>]*?id="([\w-]+)"[\s\S]*?(?=<Tile\b|<\/div>\n  \);)/g)];
+  assert.ok(tiles.length >= 11, `only ${tiles.length} tiles`);
+  for (const t of tiles) {
+    assert.ok(t[0].includes("glance="), `${t[1]} has no figure`);
+    if (!t[0].includes('className="slim"')) assert.ok(t[0].includes("aether-lines"), `${t[1]} has nothing under its figure`);
+  }
+  assert.ok(map.includes("<TileArt href={href} />"), "a tile has no scene");
+});

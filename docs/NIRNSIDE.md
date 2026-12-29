@@ -961,6 +961,15 @@ all three ("Mix them, go wild") and had the look started over around that.
   2 something inside a part (a character, the Library's sets); 3 something
   inside that. A character is one place whatever tab of theirs is open.
   Whatever is open is a **card** over the map.
+- **No tile is empty** (owner, 29 December 2026: "a tiny icon on top left,
+  while the actual block itself is empty"). A tile is its sign and name,
+  the one figure it says first, then a line for each further thing worth
+  knowing (the purse under the gold, who has research slots idle, the
+  runs after the next one), and the part's own scene (`components/art`)
+  faint in its foot, in the part's colour. Everything on it is a read the
+  app already has and remembers. Lines that do not fit a small window are
+  left out whole, never cut through (`.aether-lines` wraps them out of
+  sight). A new part gets a tile with all three.
 - **The two places alone decide the move** (`moveBetween`), whatever
   caused it, a click, a key, the search or the browser's back. That is
   what makes it one space: the same two places always move the same way.
