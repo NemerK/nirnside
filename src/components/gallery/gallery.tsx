@@ -57,6 +57,8 @@ export function Gallery({ space, initial, spaces: givenSpaces, covers: givenCove
   const [offWall, setOffWall] = useState(false);
   const [sort, setSort] = useState<GallerySort>("newest");
   const [open, setOpen] = useState<string | null>(null);
+  /** The pictures the viewer steps through: those shown when it was opened, so that starring one or taking it off the wall does not shut it. */
+  const [openList, setOpenList] = useState<string[]>([]);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const here = space ? placeKey(space.kind, space.id) : null;
@@ -199,7 +201,11 @@ export function Gallery({ space, initial, spaces: givenSpaces, covers: givenCove
   };
 
   const chip = (on: boolean) => `inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 text-[13px] ${on ? "border-accent bg-accent-soft text-fg" : "border-border text-fg-muted hover:text-fg"}`;
-  const openIndex = open ? shown.findIndex((p) => p.id === open) : -1;
+  const viewing = useMemo(() => {
+    const byId = new Map((pictures ?? []).map((p) => [p.id, p]));
+    return openList.map((id) => byId.get(id)).filter((p): p is Picture => p != null);
+  }, [openList, pictures]);
+  const openIndex = open ? viewing.findIndex((p) => p.id === open) : -1;
 
   return (
     <div
@@ -290,7 +296,7 @@ export function Gallery({ space, initial, spaces: givenSpaces, covers: givenCove
               onDragOver={canOrder ? (e) => e.preventDefault() : undefined}
               onDrop={canOrder ? (e) => (e.preventDefault(), e.stopPropagation(), dropOn(p.id)) : undefined}
             >
-              <button type="button" className="nirn-gal-tile" onClick={() => setOpen(p.id)} aria-label={p.caption ? `Open: ${p.caption}` : "Open picture"}>
+              <button type="button" className="nirn-gal-tile" onClick={() => (setOpenList(shown.map((x) => x.id)), setOpen(p.id))} aria-label={p.caption ? `Open: ${p.caption}` : "Open picture"}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src(p, true)} alt={p.caption} loading="lazy" decoding="async" draggable={false} />
                 {p.star ? <Star className="nirn-gal-star" aria-label="Starred" /> : null}
@@ -306,16 +312,16 @@ export function Gallery({ space, initial, spaces: givenSpaces, covers: givenCove
       {openIndex >= 0 ? (
         <Viewer
           key="viewer"
-          list={shown}
+          list={viewing}
           index={openIndex}
           spaces={spaces}
           covers={covers}
           nameOf={nameOf}
-          onStep={(i) => setOpen(shown[i]?.id ?? null)}
+          onStep={(i) => setOpen(viewing[i]?.id ?? null)}
           onClose={() => setOpen(null)}
           onChange={change}
           onDelete={(id) => {
-            const next = shown[openIndex + 1] ?? shown[openIndex - 1] ?? null;
+            const next = viewing[openIndex + 1] ?? viewing[openIndex - 1] ?? null;
             setOpen(next?.id ?? null);
             void remove(id);
           }}

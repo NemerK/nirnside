@@ -26,6 +26,10 @@ add, a cache of icons, and a copy of your last save file as the game wrote
 it. Deleting that folder removes everything Nirnside knows. Updates never
 touch it.
 
+The gallery's pictures are kept there as you gave them, each with a small
+copy your own browser makes for the wall. They are yours alone and are
+never sent anywhere.
+
 If you installed Nirnside from the Microsoft Store and never used
 `Nirnside.exe`, Windows keeps that `data` folder in the app's own storage,
 and removing the app removes it. The Store updates that copy, so it does

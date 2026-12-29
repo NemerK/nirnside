@@ -121,7 +121,7 @@ it). Tables fall into three groups:
 | **The account** (replaced by each scan) | `characters`, `items`, `stickerbook`, `achievements`, `completed_achievements`, `character_completed_achievements`, `meta['account']` | Deleted and rewritten in one transaction, so no stale rows survive |
 | **What Nirnside has learned** | `catalog` (game catalog), `rank_gains` (skill-line ranks that rose between two saves), `curse_records` (the last reading of each Vampire or Werewolf line a character was seen with) | Merged: better sources win, gaps fill in, nothing is forgotten |
 | **The item index** | `game_items` | Brought in line with the scan: what the account holds plus the set collection's pieces, each filed in its place |
-| **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, `preferences`, `whats-new`, …) | Never touched by an import |
+| **What the player set** | `goals`, `roles`, `character_roles`, `gear_builds`, `raids`, `gallery_photos`, `gallery_places`, `gallery_covers`, `profile_media`, `meta` keys (`party-profile`, `daily-tracking`, `preferences`, `whats-new`, …) | Never touched by an import |
 
 Beside the database, `data/saves/` holds the kept copies of the save file
 itself (§2): the last one read whole, a fuller one where the latest lost
@@ -649,6 +649,46 @@ including a server. Database access lives in `src/lib/db/`.
     motion; Inkwash keeps one short fade; Settings keeps its own way in;
     the first page of a window is simply there. Nobody waits for it: the
     last block has begun within a third of a second.
+- **The gallery is one library with many places** (owner, 29 December
+  2026: a dedicated space for each character and each house, a general
+  gallery of the whole account, "a whole professional gallery system for
+  proper personalization"; private now, built to be shared later). Its
+  rules are in `lib/gallery/rules.ts`:
+  - **a picture is the account's, once.** It is *placed* in any number of
+    spaces (`gallery_places`: a character's, a house's; an album the
+    player names is the next kind). The general gallery is **the wall**:
+    every picture whose "show on the wall" is on. So what is added to one
+    character is on the wall too, with no copy, and taking a picture out
+    of a space does not delete it. The same file given twice is one
+    picture, only placed again (its fingerprint decides);
+  - **a picture carries** the player's caption, the day it was taken (a
+    screenshot is named by its moment; any other file says when it was
+    last changed), a star, and the wall switch. **A space has** a cover
+    picture, which is one of its own, and its own order;
+  - **one component draws every gallery** (`components/gallery/gallery.tsx`):
+    the wall (`/gallery`, one page re-exported by every look, in every
+    menu and on Aether's map), a character's space (the "Gallery" section
+    of a character, a line in `CHARACTER_SECTIONS`; `/characters/[id]/gallery`
+    in Atlas) and a house's (`/houses/[id]`, and the window `GalleryLink`
+    opens). Chips for all, starred and off the wall; whose pictures; the
+    order (newest, oldest, starred first, and in a space the player's
+    own, set by dragging). A picture opens large over the whole window:
+    arrows step, Space plays a slideshow, S stars, and everything about it
+    is said at the side, where it is also placed elsewhere, made a cover,
+    or deleted (in two steps: it is for good);
+  - **the browser makes each picture's small copy** for the wall when the
+    picture is added, because the app ships nothing that can resize an
+    image (`sharp` is left out of the bundle). A picture that has none
+    gets one the first time it is seen. The picture itself is kept as it
+    was given, byte for byte;
+  - **the files stand beside the database** (`data/gallery/`), are served
+    only as what the library says they are, and never leave the computer.
+    The old limit of twenty a gallery is gone; one picture may be 40 MB
+    (a 4K screenshot);
+  - what comes next, in order, is in `docs/notes.md`: picking from the
+    game's own Screenshots folder (the owner said yes to Nirnside reading
+    it; it is not built yet), covers around the app, albums, and
+    screenshots that sort themselves by who was played.
 - **A yes or no is a tick box, after the name** (owner, December 2026).
   In a list of things that are done or not (a dungeon's quest, a skyshard,
   a daily), the name comes first and the box stands after it at the row's
@@ -1212,6 +1252,7 @@ Write these once; a new look lays them out.
 | The Planner (one page, re-exported by Orrery, Lorebook and Inkwash; Atlas keeps its older planner): the standing model, the four views, the character window and the threshold bar; the level-ups an import records (`rankGains`, `db/gains.ts`) | `src/lib/goals/standing.ts`, `src/components/targets/`, `src/lib/progress/gains.ts`, `src/app/(party)/party/planner` |
 | The plan on the roster and on a character: the one loader (`loadPlan`, `characterPlan`), the roster's Plan cards (`RosterPlan`, `PlanCards`), a character's plan (`CharacterPlan`), and the body and marks they share (`PlanBody`, `PlanTallies`, `marks.tsx`) | `src/lib/party/plan.ts`, `src/components/plan/` |
 | The Calendar of raids and dungeons (`calendar.tsx`: what is next, the month, everything as a table), one page re-exported by every look. By the owner's wish (December 2026) a run has no page of its own: adding and changing one is a window over the calendar (`RaidForm`: what to run, picked by search from the model's trials, arenas and dungeons or named freely; when; optionally a character and its Wizard's Wardrobe page), and clicking a run opens a window that says ready, or where each missing piece is (`RaidView`). Builds are made in Wizard's Wardrobe only: a run links a page and holds no gear. Ready or not is the tick box (`ReadyMark`), drawn only where a character and a page are both linked. **Notifications** (owner, December 2026): a run has a "Notify me" box, and ticking it is the only thing that makes Nirnside ask the browser's permission; the player then picks the moments. Every look's frame carries the notifier beside `Live` (`RaidNotifier`), which shows each one from an open window; nothing is sent anywhere, and a run with notifications carries a bell | `src/components/raids/`, `src/lib/party/raids.ts`, `src/lib/db/raids.ts`, `src/app/(atlas)/raids`, `src/app/api/raids` |
+| The gallery: the rules (`lib/gallery/rules.ts`), the library (`lib/db/gallery.ts`), the spaces a picture can be placed in (`lib/gallery/subject.ts`), the one component and its styles, and the wall's page (§7, "The gallery is one library") | `src/lib/gallery/`, `src/lib/db/gallery.ts`, `src/components/gallery/gallery.tsx`, `src/app/gallery.css`, `src/app/(atlas)/gallery`, `src/app/api/gallery` |
 | The Companions page and the Library's Houses and Companions (one page each, re-exported by every look) | `src/components/companions/`, `src/lib/party/companions.ts`, `src/app/(atlas)/companions`, `src/app/(atlas)/encyclopedia/` |
 | Collectibles (a Collections tab in Party, Orrery, Lorebook and Inkwash, its own page in Atlas, and the Library's page with `everything`) and the Collections tabs' bodies and leads | `src/components/collectibles/`, `CollectionBody` in `party/scope-sections.tsx`, `COLLECTION_LEAD` in `party/areas.ts` |
 | The outfit book (Collections and the Library) | `src/components/outfit-book.tsx`, `src/lib/party/outfit-book.ts`, `readOutfitBook` in `game/outfits.ts` |
@@ -1329,6 +1370,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Snapshot shape | `src/lib/snapshot/schema.ts` |
 | Database | `src/lib/db/index.ts` (schema, and what is remembered: §3 "Speed"), `import.ts`, `queries.ts`, `items.ts`, `game-items.ts`, `game-knowledge.ts` |
 | Speed: what is remembered, the warm-up, what a click shows | §3 "Speed", `src/lib/db/index.ts`, `src/lib/warm.ts`, `src/components/nav-wait.tsx` |
+| The gallery | `src/lib/gallery/rules.ts`, `src/lib/db/gallery.ts`, `src/components/gallery/gallery.tsx`, `src/app/api/gallery/` (§7, "The gallery is one library") |
 | Settings | `src/components/settings/`, `src/lib/settings/catalog.ts`, `src/lib/prefs/list.ts`, `src/app/settings.css` (§7, "Settings is one place") |
 | What's new (the log, the launcher's five, the window on opening) | `data/whats-new.json`, `src/lib/whats-new/`, `src/components/whats-new-window.tsx`, `installer/news.go` |
 | Motion | `src/components/motion.tsx`, `src/lib/ui/motion.ts`, `src/app/motion.css` (§7, "The app moves the way Settings moves") |
