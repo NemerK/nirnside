@@ -25,15 +25,19 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { LOOKS, type LookId } from "@/lib/looks";
+import { LOOKS, menuPref, type LookId } from "@/lib/looks";
 import { PREFERENCES, type PreferenceId, type Preferences } from "@/lib/prefs/list";
 import type { SettingCategoryId } from "@/lib/settings/catalog";
 import { DEFAULT_TRACKED } from "@/lib/party/daily-tracking";
 import type { AetherMode } from "@/lib/aether/mode";
+import type { MetroMode } from "@/lib/metro/mode";
 import type { InkwashMode } from "@/lib/inkwash/mode";
 import type { ModuleDef } from "@/lib/modules";
 import type { Role } from "@/lib/roles/types";
 import { applyAetherMode, rememberAetherMode } from "@/components/aether/mode-switch";
+import { applyMetroMode, rememberMetroMode } from "@/components/metro/mode-switch";
+import { CheckBox } from "@/components/check-box";
+import { LOOK_MENU_CHANGED } from "@/components/look-links";
 import { applyInkwashMode, rememberInkwashMode } from "@/components/inkwash/mode-switch";
 import { useTheme, type Theme } from "@/components/theme-provider";
 import { ProfileSettings } from "@/components/profile-settings";
@@ -119,6 +123,8 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
   const [moving, setMoving] = useState<LookId | null>(null);
   const [ink, setInk] = useState<InkwashMode>(data.inkwashMode);
   const [aether, setAether] = useState<AetherMode>(data.aetherMode);
+  const [metro, setMetro] = useState<MetroMode>(data.metroMode);
+  const [menuBusy, setMenuBusy] = useState<string | null>(null);
   const { theme, setTheme } = useTheme();
   const prefersDark = useSyncExternalStore(
     (changed) => {
@@ -155,13 +161,15 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
       ? ink === "dark" || (ink === "auto" && prefersDark)
       : look === "aether"
         ? aether === "dark" || (aether === "auto" && prefersDark)
+        : look === "metro"
+          ? metro === "dark" || (metro === "auto" && prefersDark)
         : look === "atlas"
           ? theme === "dark" || (theme === "system" && prefersDark)
           : true;
 
   return (
     <>
-      <Row id="look" title="Look" words="Six looks over the same account: nothing but the appearance changes, and every page has its place in each. Nirnside opens in the one you used last.">
+      <Row id="look" title="Look" words="Seven looks over the same account: nothing but the appearance changes, and every page has its place in each. Nirnside opens in the one you used last, and any of them can always be opened from here.">
         <div className="set-looks" role="radiogroup" aria-label="Look">
           {LOOKS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={l.id === look} className="set-look" disabled={!!moving} onClick={() => wear(l.id)}>
@@ -177,6 +185,40 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
       </Row>
 
       <Row
+        id="lookMenu"
+        title="Looks in the Look menu"
+        words="Which looks every Look menu offers. The one you are using is always in its own menu, and a look left out is still here above whenever you want it."
+      >
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Looks in the Look menu">
+          {LOOKS.map((l) => {
+            const id = menuPref(l.id) as PreferenceId;
+            const on = prefs[id];
+            return (
+              <button
+                key={l.id}
+                type="button"
+                aria-pressed={on}
+                aria-busy={menuBusy === id}
+                className={`inline-flex min-h-[36px] items-center gap-2 rounded-lg border px-3 text-[14px] ${on ? "border-accent bg-accent-soft text-fg" : "border-border text-fg-muted hover:text-fg"}`}
+                onClick={async () => {
+                  play(on ? "off" : "on");
+                  setMenuBusy(id);
+                  setPrefs((p) => ({ ...p, [id]: !on }));
+                  const ok = await send("/api/preferences", "POST", { [id]: !on });
+                  if (!ok) setPrefs((p) => ({ ...p, [id]: on }));
+                  else window.dispatchEvent(new Event(LOOK_MENU_CHANGED));
+                  setMenuBusy(null);
+                }}
+              >
+                {l.label}
+                <CheckBox state={on ? "done" : "open"} title={on ? `${l.label} is in the menu` : `${l.label} is not in the menu`} />
+              </button>
+            );
+          })}
+        </div>
+      </Row>
+
+      <Row
         id="mode"
         title="Light or dark"
         words={
@@ -184,6 +226,8 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
             ? "Inkwash is made for long reading, and no one setting suits every eye. Auto follows this computer."
             : look === "aether"
               ? "Aether has a light side and a dark one, and moves the same in both. Auto follows your computer."
+              : look === "metro"
+              ? "Metro by day, or the night service. Auto follows your computer."
               : look === "atlas"
               ? "Atlas by day or at night. Auto follows this computer."
               : LOOK_NOTES[look]
@@ -211,11 +255,22 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
                 rememberAetherMode(next);
               }}
             />
+          ) : look === "metro" ? (
+            <Segmented
+              label="Light or dark"
+              value={metro}
+              options={inkModes}
+              onChange={(next) => {
+                setMetro(next);
+                applyMetroMode(next);
+                rememberMetroMode(next);
+              }}
+            />
           ) : look === "atlas" ? (
             <Segmented label="Light or dark" value={theme} options={atlasModes} onChange={(next: Theme) => setTheme(next)} />
           ) : undefined
         }
-        show={look === "inkwash" || look === "aether" || look === "atlas" ? <ModeExample look={look} dark={dark} /> : undefined}
+        show={look === "inkwash" || look === "aether" || look === "metro" || look === "atlas" ? <ModeExample look={look} dark={dark} /> : undefined}
         showCaption={dark ? "In use: light text on a dark page." : "In use: dark text on a light page."}
       />
 

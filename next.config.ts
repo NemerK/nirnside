@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
       // name and the looks are src/lib/looks.ts's, which a test holds to this.
       {
         source: "/",
-        has: [{ type: "cookie" as const, key: "nirnside-look", value: "(?<look>aether|inkwash|lorebook|orrery|party)" }],
+        has: [{ type: "cookie" as const, key: "nirnside-look", value: "(?<look>aether|inkwash|lorebook|metro|orrery|party)" }],
         destination: "/:look",
         permanent: false,
       },

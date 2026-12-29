@@ -14,6 +14,7 @@ import { listGoals } from "@/lib/db/goals";
 import { getAccount, getCharacters } from "@/lib/db/queries";
 import { gamePlanStatus } from "@/lib/party/game-plan";
 import { AETHER_MODE_COOKIE, aetherMode } from "@/lib/aether/mode";
+import { METRO_MODE_COOKIE, metroMode } from "@/lib/metro/mode";
 import { INKWASH_MODE_COOKIE, inkwashMode } from "@/lib/inkwash/mode";
 import { settingCategory } from "@/lib/settings/catalog";
 
@@ -50,6 +51,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     roles: safe(() => listRoles(), []),
     inkwashMode: inkwashMode((await cookies()).get(INKWASH_MODE_COOKIE)?.value),
     aetherMode: aetherMode((await cookies()).get(AETHER_MODE_COOKIE)?.value),
+    metroMode: metroMode((await cookies()).get(METRO_MODE_COOKIE)?.value),
     status: getSetupStatus(),
     health: safe(() => dataHealth(), []),
     plan: safe(() => gamePlanStatus(), null),

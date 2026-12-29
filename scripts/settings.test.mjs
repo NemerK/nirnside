@@ -26,7 +26,7 @@ test("Settings has no colour of its own", () => {
 });
 
 test("each look's small window is in that look's own colours", () => {
-  const sheets = { party: "party.css", orrery: "orrery.css", lorebook: "lorebook.css", inkwash: "inkwash.css", aether: "aether.css", atlas: "globals.css" };
+  const sheets = { party: "party.css", orrery: "orrery.css", lorebook: "lorebook.css", inkwash: "inkwash.css", aether: "aether.css", metro: "metro.css", atlas: "globals.css" };
   const table = previews.slice(previews.indexOf("const LOOK_INK"), previews.indexOf("const at ="));
   for (const [look, file] of Object.entries(sheets)) {
     const line = table.split("\n").find((l) => l.trim().startsWith(`${look}:`));
@@ -39,7 +39,7 @@ test("each look's small window is in that look's own colours", () => {
 
 test("the light and dark examples are the two looks' real sides", () => {
   const table = previews.slice(previews.indexOf("const SIDES"), previews.indexOf("export function ModeExample"));
-  for (const [look, file] of [["inkwash", "inkwash.css"], ["aether", "aether.css"], ["atlas", "globals.css"]]) {
+  for (const [look, file] of [["inkwash", "inkwash.css"], ["aether", "aether.css"], ["metro", "metro.css"], ["atlas", "globals.css"]]) {
     const line = table.split("\n").find((l) => l.trim().startsWith(`${look}:`));
     const theirs = new Set(hexes(read(`src/app/${file}`)));
     assert.equal(hexes(line).length, 8, `${look}: four colours a side`);
@@ -53,7 +53,7 @@ test("motion stops for reduced motion, and Inkwash keeps only the fades", () => 
 });
 
 test("every look's stylesheet brings Settings with it", () => {
-  for (const file of ["globals.css", "party.css", "orrery.css", "lorebook.css", "inkwash.css", "aether.css"]) {
+  for (const file of ["globals.css", "party.css", "orrery.css", "lorebook.css", "inkwash.css", "aether.css", "metro.css"]) {
     assert.ok(read(`src/app/${file}`).includes('@import "./settings.css";'), `${file} does not import settings.css`);
   }
 });

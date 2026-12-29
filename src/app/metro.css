@@ -1,0 +1,875 @@
+@import "tailwindcss";
+@import "./quality.css";
+@import "./crosshair.css";
+@import "./update.css";
+@import "./settings.css";
+@import "./motion.css";
+@import "./boards.css";
+
+/*
+ * Metro — Nirnside as a transit system.
+ *
+ * Owner, 29 December 2026: "draft up an entirely new weird design that
+ * works in terms of user experience … go completely wild without my input,
+ * something that is really catchy and different." (And: Aether stays as it
+ * is; this is its own thing.)
+ *
+ * The idea: a companion app is a wayfinding problem, and nothing has
+ * solved wayfinding better than a transit system. So here every group of
+ * pages is a **line** with its own colour, every page a **station** on it,
+ * and they meet at one interchange, Central. The roster's characters are
+ * stops on the Characters line. What is on a timer is a **departure**
+ * (research finishing, a riding lesson, the reset), and how each part
+ * stands is its **service** ("Good service", "Needs you"). The weirdness
+ * is the costume; underneath it is the most tested way there is of
+ * telling somebody where they are, what is next and what needs them.
+ * lib/metro/network.ts lays the map out; components/metro/ draws it.
+ *
+ * What it holds to:
+ *  - signage, not decoration: one grotesque made for road signs, square
+ *    corners, thick rules, a line's colour only where that line is meant;
+ *  - colour means what it means everywhere; gold is only gold, so no line
+ *    is yellow. A line's colour is a place's sign and says nothing of the
+ *    game. Service is never said by colour alone: the words are there;
+ *  - the departure board is the one dark thing in the light mode, as a
+ *    real one is;
+ *  - reduced motion: the nameplate does not flap and nothing else moves.
+ *
+ * Light and dark ("night service"), as Inkwash and Aether: the computer's
+ * setting until the player picks (MetroModeSwitch; lib/metro/mode.ts).
+ *
+ * Type: Overpass, drawn from the alphabet of road signs (SIL Open Font
+ * License, bundled: src/app/fonts/OFL-Overpass.txt), for everything.
+ */
+
+html.metro {
+  color-scheme: light;
+  --bg: #e8ebf2;
+  --bg-elev: #f7f8fb;
+  --surface: #fdfdfe;
+  --surface-2: #eceff5;
+  --border: #d5dae4;
+  --border-strong: #a8afbe;
+  --fg: #161920;
+  --fg-muted: #434957;
+  --fg-subtle: #5d6473;
+  --accent: #2f4fe0;
+  --accent-fg: #fdfdfe;
+  --accent-soft: rgb(47 79 224 / 0.1);
+  --ok: #0a7446;
+  --danger: #b5322a;
+  --info: #0f6c96;
+  --gold: #7d5b00;
+  --meter: #5f6675;
+  --meter-track: #dde1ea;
+  --rank-mandatory: #6a41cf;
+  --rank-extra: #0f6c96;
+  --rank-completionist: #5d6473;
+  --cp-craft: #1b6c36;
+  --cp-warfare: #1d5b92;
+  --cp-fitness: #a13835;
+  --craft-blacksmithing: #4c5d6e;
+  --craft-clothing: #76522e;
+  --craft-woodworking: #3a6830;
+  --craft-enchanting: #454e9f;
+  --craft-alchemy: #913968;
+  --craft-provisioning: #984b16;
+  --craft-jewelry: #00656a;
+
+  --q-trash: #656565;
+  --q-normal: #4a4d54;
+  --q-fine: #197112;
+  --q-superior: #1256b2;
+  --q-epic: #722daa;
+  --q-legendary: #7d5e00;
+  --q-mythic: #a24900;
+
+  --class-dragonknight: #a63d02;
+  --class-sorcerer: #005a9d;
+  --class-nightblade: #763790;
+  --class-templar: #7a5f00;
+  --class-warden: #0f6a31;
+  --class-necromancer: #446630;
+  --class-arcanist: #006762;
+  --alliance-dominion: #7a5f00;
+  --alliance-covenant: #1a52a1;
+  --alliance-pact: #9e2d26;
+
+  --shadow-pop: 0 24px 60px rgb(30 38 60 / 0.2), 0 4px 12px rgb(30 38 60 / 0.08);
+  --shadow-rest: 0 1px 2px rgb(30 38 60 / 0.05);
+  --art-ink: #5b6bb0;
+  --art-light: #2f4fe0;
+  --art-strength: 0.3;
+}
+
+/* Night. */
+html.metro[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #12141a;
+  --bg-elev: #1c1f28;
+  --surface: #20232d;
+  --surface-2: #2a2e3a;
+  --border: #353a48;
+  --border-strong: #596075;
+  --fg: #eceef4;
+  --fg-muted: #bcc2d0;
+  --fg-subtle: #979eaf;
+  --accent: #8fa3ff;
+  --accent-fg: #0f1220;
+  --accent-soft: rgb(143 163 255 / 0.16);
+  --ok: #6dd6a0;
+  --danger: #ff9486;
+  --info: #7cc8ee;
+  --gold: #e6c566;
+  --meter: #9aa1b2;
+  --meter-track: #323746;
+  --rank-mandatory: #b79cff;
+  --rank-extra: #7cc8ee;
+  --rank-completionist: #a4abba;
+  --cp-craft: #86d396;
+  --cp-warfare: #8bbcef;
+  --cp-fitness: #f1938c;
+  --craft-blacksmithing: #a9b9ca;
+  --craft-clothing: #d5af8c;
+  --craft-woodworking: #95c78a;
+  --craft-enchanting: #9eacf1;
+  --craft-alchemy: #e89dc0;
+  --craft-provisioning: #f0a276;
+  --craft-jewelry: #76c7cc;
+
+  --q-trash: #989898;
+  --q-normal: #cfcec7;
+  --q-fine: #83d670;
+  --q-superior: #75aef5;
+  --q-epic: #bf93f1;
+  --q-legendary: #e2c157;
+  --q-mythic: #f89a56;
+
+  --class-dragonknight: #f59569;
+  --class-sorcerer: #7fb6ee;
+  --class-nightblade: #cb96e2;
+  --class-templar: #e3ca69;
+  --class-warden: #76cf8a;
+  --class-necromancer: #a5cb90;
+  --class-arcanist: #75d1c5;
+  --alliance-dominion: #e3ca69;
+  --alliance-covenant: #7aaeef;
+  --alliance-pact: #f2897c;
+
+  --shadow-pop: 0 26px 64px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
+  --shadow-rest: none;
+  --art-ink: #8f9bd8;
+  --art-light: #8fa3ff;
+  --art-strength: 0.3;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-meter: var(--meter);
+  --color-meter-track: var(--meter-track);
+  --color-gold: var(--gold);
+  --color-tier-mandatory: var(--rank-mandatory);
+  --color-tier-extra: var(--rank-extra);
+  --color-tier-completionist: var(--rank-completionist);
+  --color-cp-craft: var(--cp-craft);
+  --color-cp-warfare: var(--cp-warfare);
+  --color-cp-fitness: var(--cp-fitness);
+  --font-sans: var(--font-metro-text);
+  --font-display: var(--font-metro-text);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --color-q-trash: var(--q-trash);
+  --color-q-normal: var(--q-normal);
+  --color-q-fine: var(--q-fine);
+  --color-q-superior: var(--q-superior);
+  --color-q-epic: var(--q-epic);
+  --color-q-legendary: var(--q-legendary);
+  --color-q-mythic: var(--q-mythic);
+}
+
+html.metro body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-metro-text), system-ui, sans-serif;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+
+html.metro .font-display,
+.metro-title {
+  font-family: var(--font-metro-text), system-ui, sans-serif;
+  font-weight: 640;
+  letter-spacing: -0.014em;
+}
+
+
+
+html.metro,
+html.metro body {
+  height: 100%;
+  overflow: hidden;
+}
+/* Signs have square corners: every shared board in this look is cut the same way. */
+html.metro {
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 5px;
+  --top-h: 52px;
+  --rail-w: 252px;
+  /* The board: dark by day and by night, as a real one is. */
+  --board: #0b0e12;
+  --board-ink: #e9f1ff;
+  --board-dim: #9fb0c8;
+  --board-ready: #63e6a1;
+  --board-rule: #1e2630;
+}
+
+/* The lines. None is yellow: gold is only gold. White can be read on every one (a test holds them to it). */
+.metro-line-central { --line: #2b3440; }
+.metro-line-account { --line: #cf2338; }
+.metro-line-characters { --line: #1f5fd6; }
+.metro-line-catalog { --line: #0d7a44; }
+.metro-line-planning { --line: #b84e0e; }
+.metro-line-system { --line: #5d6774; }
+html.metro[data-mode="dark"] .metro-line-central { --line: #8b97a6; }
+
+.metro-root {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  grid-template-rows: var(--top-h) minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* The strip across the top: the roundel, the indicator board, and the controls. */
+.metro-top {
+  display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 3px solid var(--fg);
+  background: var(--bg-elev);
+  padding: 0 14px 0 16px;
+}
+.metro-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+/* The roundel: a ring and a bar, Nirnside's own. */
+.metro-roundel {
+  position: relative;
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border: 5px solid var(--line, #cf2338);
+  border-radius: 50%;
+}
+.metro-roundel::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -9px;
+  right: -9px;
+  height: 6px;
+  translate: 0 -50%;
+  background: var(--fg);
+}
+.metro-indicator {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+  overflow: hidden;
+  margin-left: 8px;
+  border-radius: 3px;
+  background: var(--board);
+  padding: 0 14px;
+  height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--board-dim);
+}
+.metro-indicator b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--board-ink);
+}
+.metro-top-item {
+  display: inline-flex;
+  min-height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  border-radius: 3px;
+  padding: 0 9px;
+  font-size: 13px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+button.metro-top-item:hover,
+summary.metro-top-item:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+.metro-switch {
+  display: inline-flex;
+  gap: 0;
+  border: 2px solid var(--fg);
+  border-radius: 3px;
+}
+.metro-switch button {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.metro-switch button[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--bg-elev);
+}
+
+/* The rail: every line and its stations, as a strip map. */
+.metro-rail {
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--bg-elev);
+  padding: 14px 12px 18px 16px;
+}
+.metro-central {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 12px;
+  border-radius: 3px;
+  padding: 0 8px 0 3px;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--fg);
+}
+.metro-central::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: 4px solid var(--fg);
+  border-radius: 50%;
+  background: var(--bg-elev);
+  box-shadow: inset 0 0 0 3px var(--bg-elev), inset 0 0 0 20px transparent;
+}
+.metro-central[aria-current="page"]::before {
+  box-shadow: inset 0 0 0 3px var(--bg-elev), inset 0 0 0 20px var(--fg);
+}
+.metro-central:hover,
+.metro-stop:hover {
+  background: var(--surface-2);
+}
+.metro-line {
+  margin-top: 14px;
+}
+.metro-line-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px 3px;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: var(--fg-muted);
+}
+.metro-line-name::before {
+  content: "";
+  width: 20px;
+  height: 6px;
+  background: var(--line);
+}
+.metro-stops {
+  position: relative;
+}
+/* The line itself, running down through its stations. */
+.metro-stops::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 10px;
+  width: 6px;
+  background: var(--line);
+}
+.metro-stop {
+  position: relative;
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 3px;
+  padding: 0 8px 0 34px;
+  font-size: 14.5px;
+  font-weight: 520;
+  color: var(--fg-muted);
+}
+/* A station: a tick across the line; where you are, an interchange ring. */
+.metro-stop::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 12px;
+  height: 4px;
+  translate: 0 -50%;
+  background: var(--line);
+}
+.metro-stop[aria-current="page"],
+.metro-stop[data-through] {
+  font-weight: 750;
+  color: var(--fg);
+}
+.metro-stop[aria-current="page"]::before {
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--fg);
+  border-radius: 50%;
+  background: var(--bg-elev);
+}
+.metro-stop.minor {
+  min-height: 28px;
+  padding-left: 46px;
+  font-size: 13.5px;
+}
+.metro-stop.minor::before {
+  left: 13px;
+  width: 22px;
+}
+.metro-stop.minor[aria-current="page"]::before {
+  left: 20px;
+  width: 14px;
+  height: 14px;
+  border-width: 3px;
+}
+.metro-stop-note {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--fg-subtle);
+}
+
+/* The page. Its nameplate says the line and the station, and offers the stations either side. */
+.metro-main {
+  position: relative;
+  min-width: 0;
+  overflow: auto;
+}
+.metro-plate {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 12px;
+  background: var(--line);
+  padding: 0 22px;
+  font-size: 13px;
+  color: #fff;
+}
+.metro-plate-line {
+  font-weight: 600;
+  opacity: 0.9;
+}
+.metro-plate b {
+  display: inline-block;
+  font-size: 15.5px;
+  font-weight: 800;
+  transform-origin: 50% 0;
+  animation: metro-flap 0.26s ease-out both;
+}
+.metro-plate a {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 4px;
+  border-radius: 3px;
+  padding: 0 8px;
+  font-weight: 600;
+  color: #fff;
+}
+.metro-plate a:hover,
+.metro-plate a:focus-visible {
+  background: rgb(0 0 0 / 0.22);
+}
+/* A split-flap board turning to the next station. */
+@keyframes metro-flap {
+  from {
+    opacity: 0.2;
+    transform: perspective(300px) rotateX(-88deg);
+  }
+}
+.metro-page {
+  padding: 22px 26px 44px;
+}
+.metro-seg {
+  display: inline-flex;
+  border: 2px solid var(--fg);
+  border-radius: 3px;
+}
+.metro-seg a {
+  display: inline-flex;
+  min-height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--fg-muted);
+}
+.metro-seg a:hover {
+  color: var(--fg);
+}
+.metro-seg a[aria-current="page"] {
+  background: var(--fg);
+  color: var(--bg-elev);
+}
+
+/* Central: the departure board, the service of every line, and the network. */
+.metro-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.metro-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: var(--fg-muted);
+}
+.metro-h strong {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+.metro-board {
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--board);
+  padding: 6px 0 8px;
+  color: var(--board-ink);
+}
+.metro-board-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1.5fr) minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 14px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--board-rule);
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.metro-board-row:last-child {
+  border-bottom: 0;
+}
+.metro-board-row.head {
+  min-height: 30px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--board-dim);
+}
+.metro-board-row > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metro-board-row .due {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+.metro-board-row .who {
+  color: var(--board-dim);
+}
+.metro-board-row .state {
+  text-align: right;
+  color: var(--board-dim);
+}
+.metro-board-row.ready .due,
+.metro-board-row.ready .state {
+  color: var(--board-ready);
+}
+a.metro-board-row:hover,
+a.metro-board-row:focus-visible {
+  background: #151b23;
+}
+.metro-service {
+  border-top: 3px solid var(--fg);
+}
+.metro-service a {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 0.9fr) minmax(0, 1.5fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  border-bottom: 1px solid var(--border);
+  padding-right: 6px;
+  font-size: 14px;
+}
+.metro-service a::before {
+  content: "";
+  align-self: stretch;
+  background: var(--line);
+}
+.metro-service a:hover,
+.metro-service a:focus-visible {
+  background: var(--surface-2);
+}
+.metro-service .part {
+  font-weight: 700;
+  color: var(--fg);
+}
+.metro-service .fact {
+  overflow: hidden;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metro-pill {
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  padding: 1px 7px;
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.metro-pill.good {
+  color: var(--ok);
+}
+.metro-pill.attention {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg-elev);
+}
+.metro-pill.unknown {
+  border-style: dashed;
+  color: var(--fg-subtle);
+}
+
+/* The network: the lines drawn, and every station a link standing on its line. */
+.metro-map {
+  position: relative;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elev);
+}
+.metro-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.metro-map path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.metro-map-stop {
+  position: absolute;
+  width: 0;
+  height: 0;
+  color: var(--fg);
+}
+.metro-map-stop::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-elev);
+  transition: scale 0.16s ease-out;
+}
+.metro-map-stop.minor::before {
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border-width: 3px;
+}
+.metro-map-stop span {
+  position: absolute;
+  bottom: 12px;
+  left: 4px;
+  transform-origin: 0 100%;
+  rotate: -40deg;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+}
+.metro-map-stop.minor span {
+  font-size: 12px;
+  font-weight: 520;
+  color: var(--fg-muted);
+}
+.metro-map-stop:hover::before,
+.metro-map-stop:focus-visible::before {
+  scale: 1.35;
+  background: var(--line);
+}
+.metro-map-stop:hover span,
+.metro-map-stop:focus-visible span {
+  color: var(--fg);
+  text-decoration: underline;
+}
+.metro-map-hub {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.metro-map-hub::before {
+  content: "";
+  position: absolute;
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  border: 6px solid var(--fg);
+  border-radius: 50%;
+  background: var(--bg-elev);
+}
+.metro-map-hub span {
+  position: absolute;
+  top: 22px;
+  left: -14px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.metro-map-line {
+  position: absolute;
+  translate: 0 -50%;
+  background: var(--line);
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+  color: #fff;
+}
+
+/* Shared boards, in this look. */
+html.metro :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+html.metro ::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+html.metro .party-module {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow-rest);
+}
+html.metro a.party-module:hover {
+  border-color: var(--border-strong);
+}
+html.metro[data-mode="dark"] .craft-station-icon {
+  filter: none;
+}
+html.metro:not([data-mode="dark"]) .craft-station-icon {
+  opacity: 0.8;
+}
+/* The game's text colours were made for dark tooltips: by day, keep the hue but take on ink. */
+html.metro:not([data-mode="dark"]) .eso-run:not(.eso-strong) {
+  color: color-mix(in oklab, var(--eso) 38%, var(--fg));
+}
+html.metro .nirn-tip {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+}
+html.metro .sort-header {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html.metro .area-art {
+  opacity: 0.3;
+}
+
+html.metro ::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+html.metro ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+html.metro ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--fg) 38%, transparent);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html.metro ::-webkit-scrollbar-track {
+  background: transparent;
+}@media (max-width: 1320px) {
+  html.metro {
+    --rail-w: 222px;
+  }
+  .metro-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .metro-plate b {
+    animation: none;
+  }
+  .metro-map-stop::before {
+    transition: none;
+  }
+}

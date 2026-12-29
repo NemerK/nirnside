@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { LOOKS, isLookId, type LookId } from "@/lib/looks";
+import { LOOKS, isLookId, looksInMenu, type LookId } from "@/lib/looks";
 
 /** Tell the app which look to open in from now on. Resolves either way: a failed save must not block the switch. */
 async function rememberLook(look: LookId): Promise<void> {
@@ -90,6 +90,35 @@ export function useSearchKeys(toggle: () => void, open: () => void) {
  * The look switcher. A <details> menu, so it opens without script; Escape
  * and a click outside close it. Colors come from the look's own tokens.
  */
+/** Told to every open menu when the player changes which looks it offers (Settings). */
+export const LOOK_MENU_CHANGED = "nirnside:look-menu";
+let menuChoices: Promise<Record<string, boolean> | null> | null = null;
+
+/** The player's choice of looks for the menu, asked for once a window; null until it is known (the defaults stand in). */
+function useMenuChoices(): Record<string, boolean> | null {
+  const [choices, setChoices] = useState<Record<string, boolean> | null>(null);
+  useEffect(() => {
+    let gone = false;
+    const read = (again: boolean) => {
+      if (again || !menuChoices) {
+        menuChoices = fetch("/api/preferences")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j: { preferences?: Record<string, boolean> } | null) => j?.preferences ?? null)
+          .catch(() => null);
+      }
+      void menuChoices.then((c) => (gone ? undefined : setChoices(c)));
+    };
+    read(false);
+    const changed = () => read(true);
+    window.addEventListener(LOOK_MENU_CHANGED, changed);
+    return () => {
+      gone = true;
+      window.removeEventListener(LOOK_MENU_CHANGED, changed);
+    };
+  }, []);
+  return choices;
+}
+
 export function LookMenu({
   current,
   summaryClassName = "rounded-md px-2 py-1 text-[13px] text-fg-muted hover:bg-surface-2 hover:text-fg",
@@ -114,6 +143,7 @@ export function LookMenu({
   anchored?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  const offered = looksInMenu(current, useMenuChoices());
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape" && ref.current?.open) ref.current.open = false;
@@ -135,7 +165,7 @@ export function LookMenu({
         <ChevronDown className={`h-3.5 w-3.5 ${up ? "rotate-180" : ""}`} aria-hidden />
       </summary>
       <div className={`nirn-drop absolute z-50 w-72 max-w-[calc(100vw-1rem)] ${align === "right" ? "right-0" : "left-0"} ${up ? "bottom-full mb-2" : "mt-2"} ${panelClassName}`}>
-        {LOOKS.map((l) =>
+        {offered.map((l) =>
           l.id === current ? (
             <p key={l.id} className={`bg-accent-soft px-3 py-2 text-[13px] ${itemClassName}`}>
               <span className="block text-fg">{l.label}</span>
@@ -148,7 +178,14 @@ export function LookMenu({
             </Link>
           ),
         )}
-        <p className="px-3 pb-1.5 pt-2 text-[12px] leading-snug text-fg-subtle">Nirnside opens in the look you used last.</p>
+        <p className="px-3 pb-1.5 pt-2 text-[12px] leading-snug text-fg-subtle">
+          Nirnside opens in the look you used last.{" "}
+          {offered.length < LOOKS.length ? (
+            <Link href={`${current === "atlas" ? "" : `/${current}`}/setup?s=look#lookMenu`} prefetch={false} className="underline underline-offset-2 hover:text-fg">
+              More looks in Settings
+            </Link>
+          ) : null}
+        </p>
       </div>
     </details>
   );

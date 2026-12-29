@@ -1,5 +1,6 @@
 import type { HealthCheck } from "@/lib/game/health";
 import type { AetherMode } from "@/lib/aether/mode";
+import type { MetroMode } from "@/lib/metro/mode";
 import type { InkwashMode } from "@/lib/inkwash/mode";
 import type { ModuleDef } from "@/lib/modules";
 import type { DailyTrackable, DailyTracking } from "@/lib/party/daily-tracking";
@@ -20,6 +21,7 @@ export interface SettingsData {
   roles: Role[];
   inkwashMode: InkwashMode;
   aetherMode: AetherMode;
+  metroMode: MetroMode;
   status: ReturnType<typeof getSetupStatus>;
   health: HealthCheck[];
   plan: GamePlanStatus | null;

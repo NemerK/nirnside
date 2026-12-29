@@ -9,6 +9,7 @@ import { loadBuildPage } from "./builds/load";
 import { buildGoalIndexes, loadPlannerData } from "./planner/data";
 import { LIVE_HOOK } from "./db/live";
 import { getPreferredLook } from "./db/look";
+import { DEFAULT_LOOK } from "./looks";
 import { startSettled } from "./setup/settled";
 
 /**
@@ -122,7 +123,7 @@ export function firstPageDrawn(): Promise<void> {
     await startSettled();
     const port = Number(process.env.PORT);
     if (!Number.isInteger(port) || port <= 0) return;
-    const look = safe(getPreferredLook, null);
+    const look = safe(getPreferredLook, null) ?? DEFAULT_LOOK;
     const path = look && look !== "atlas" ? `/${look}` : "/";
     try {
       const res = await fetch(`http://127.0.0.1:${port}${path}`, {

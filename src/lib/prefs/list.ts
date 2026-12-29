@@ -41,6 +41,14 @@ export const PREFERENCES = [
       "When you open Nirnside after it has updated, a window lists what changed since you were last here. Off: nothing opens, and you can still read the list above.",
     fallback: true,
   },
+  // Which looks the Look menu offers (lib/looks.ts `looksInMenu`). The Look page draws these together, on the looks themselves.
+  { id: "menuMetro", category: "menu", label: "Metro in the Look menu", description: "Offer Metro in every look's Look menu.", fallback: true },
+  { id: "menuAether", category: "menu", label: "Aether in the Look menu", description: "Offer Aether in every look's Look menu.", fallback: true },
+  { id: "menuOrrery", category: "menu", label: "Orrery in the Look menu", description: "Offer Orrery in every look's Look menu.", fallback: true },
+  { id: "menuInkwash", category: "menu", label: "Inkwash in the Look menu", description: "Offer Inkwash in every look's Look menu.", fallback: false },
+  { id: "menuLorebook", category: "menu", label: "Lorebook in the Look menu", description: "Offer Lorebook in every look's Look menu.", fallback: false },
+  { id: "menuParty", category: "menu", label: "Party in the Look menu", description: "Offer Party in every look's Look menu.", fallback: false },
+  { id: "menuAtlas", category: "menu", label: "Atlas in the Look menu", description: "Offer Atlas in every look's Look menu.", fallback: false },
 ] as const;
 
 export type PreferenceId = (typeof PREFERENCES)[number]["id"];

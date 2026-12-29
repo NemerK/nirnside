@@ -116,6 +116,7 @@ const LOOK_INK: Record<LookId, { bg: string; panel: string; line: string; ink: s
   lorebook: { bg: "#0c0b0a", panel: "#171512", line: "#332d24", ink: "#e4dcc6", accent: "#d2ad72" },
   inkwash: { bg: "#efece8", panel: "#f9f7f4", line: "#d4d1ca", ink: "#282b33", accent: "#426aa2" },
   aether: { bg: "#e8ebf2", panel: "#fdfdfe", line: "#d5dae4", ink: "#161920", accent: "#2f4fe0" },
+  metro: { bg: "#e8ebf2", panel: "#fdfdfe", line: "#d5dae4", ink: "#161920", accent: "#2f4fe0" },
   atlas: { bg: "#14161c", panel: "#20242d", line: "#323846", ink: "#d8dbe3", accent: "#8aa0e8" },
 };
 
@@ -176,6 +177,31 @@ export function LookWindow({ look }: { look: LookId }) {
         {panel(29, 62, 64, 26)}
         {text(33, 70, 40)}
         {text(33, 78, 30)}
+      </>
+    );
+  } else if (look === "metro") {
+    // The strip with its rule, the rail of lines with their stations, the dark departure board, the nameplate in a line's colour.
+    const lines = ["#cf2338", "#1f5fd6", "#0d7a44", "#b84e0e"];
+    body = (
+      <>
+        <i style={at(0, 0, 100, 11, { background: c.panel, borderBottom: `2px solid ${c.ink}` })} />
+        <i style={at(3, 2.5, 5, 6, { border: `2px solid ${lines[0]}`, borderRadius: "50%" })} />
+        {text(10, 4, 12, true)}
+        <i style={at(28, 2.5, 30, 6, { background: "#0b0e12", borderRadius: 1 })} />
+        <i style={at(0, 11, 22, 89, { background: c.panel, borderRight: `1px solid ${c.line}` })} />
+        {lines.map((l, i) => (
+          <i key={l} style={at(4, 18 + i * 20, 1.6, 15, { background: l })} />
+        ))}
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => text(8, 19 + i * 10, 9 - (i % 3), i === 2))}
+        <i style={at(22, 11, 78, 8, { background: lines[1] })} />
+        <i style={at(26, 25, 40, 40, { background: "#0b0e12", borderRadius: 1 })} />
+        {[0, 1, 2, 3].map((i) => (
+          <i key={i} style={at(28, 30 + i * 8, 30 - i * 3, 2.6, { background: i === 0 ? "#63e6a1" : "#e9f1ff", opacity: i === 0 ? 0.95 : 0.7, borderRadius: 1 })} />
+        ))}
+        {panel(69, 25, 27, 40, { borderRadius: 1 })}
+        {[0, 1, 2].map((i) => text(72, 31 + i * 9, 18 - i * 3, i === 0))}
+        <i style={at(26, 82, 70, 2.4, { background: lines[0] })} />
+        <i style={at(26, 90, 50, 2.4, { background: lines[2] })} />
       </>
     );
   } else if (look === "aether") {
@@ -259,15 +285,16 @@ export function LookWindow({ look }: { look: LookId }) {
 
 /* ---- Light or dark ---- */
 
-/** The light and the dark side of the looks that have both, in their own colours (`inkwash.css`, `aether.css`, `globals.css`; held by the same test). */
+/** The light and the dark side of the looks that have both, in their own colours (`inkwash.css`, `aether.css`, `metro.css`, `globals.css`; held by the same test). */
 const SIDES = {
   aether: { light: { bg: "#e8ebf2", panel: "#fdfdfe", ink: "#161920", line: "#d5dae4" }, dark: { bg: "#12141a", panel: "#20232d", ink: "#eceef4", line: "#353a48" } },
+  metro: { light: { bg: "#e8ebf2", panel: "#fdfdfe", ink: "#161920", line: "#d5dae4" }, dark: { bg: "#12141a", panel: "#20232d", ink: "#eceef4", line: "#353a48" } },
   inkwash: { light: { bg: "#efece8", panel: "#f9f7f4", ink: "#282b33", line: "#d4d1ca" }, dark: { bg: "#1a1917", panel: "#242320", ink: "#dfdcd4", line: "#403e3b" } },
   atlas: { light: { bg: "#f4f5f7", panel: "#ffffff", ink: "#1c1f26", line: "#e3e6ec" }, dark: { bg: "#14161c", panel: "#20242d", ink: "#d8dbe3", line: "#323846" } },
 } as const;
 
 /** Both sides, side by side; the one in use is ringed (on Auto: the one this computer asks for now). */
-export function ModeExample({ look, dark }: { look: "inkwash" | "aether" | "atlas"; dark: boolean }) {
+export function ModeExample({ look, dark }: { look: "inkwash" | "aether" | "metro" | "atlas"; dark: boolean }) {
   const side = (name: "light" | "dark") => {
     const c = SIDES[look][name];
     return (

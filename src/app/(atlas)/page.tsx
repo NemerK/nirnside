@@ -7,7 +7,7 @@ import { PageHeader, EmptyState } from "@/components/ui";
 import { LoadDemoButton } from "@/components/demo-controls";
 import { redirect } from "next/navigation";
 import { getPreferredLook } from "@/lib/db/look";
-import { lookFrontDoor } from "@/lib/looks";
+import { DEFAULT_LOOK, lookFrontDoor } from "@/lib/looks";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,8 @@ export default function HomePage() {
 
   // This address is the front door: the launcher opens it. Someone whose look is not Atlas goes on to theirs.
   // next.config.ts does this from the look's cookie before anything is drawn; this is for a browser without it.
-  const theirs = lookFrontDoor(safe(() => getPreferredLook()) ?? null);
+  // Somebody who has never chosen a look opens in the default one.
+  const theirs = lookFrontDoor((safe(() => getPreferredLook()) ?? null) ?? DEFAULT_LOOK);
   if (theirs) redirect(theirs);
 
   return <LivingHomeScreen />;
