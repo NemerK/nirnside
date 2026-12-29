@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AtlasSection } from "@/components/atlas/section";
-import { GalleryBoard } from "@/components/gallery-board";
-import type { GalleryPhoto } from "@/lib/db/gallery";
-import type { GallerySubject } from "@/lib/gallery/subject";
+import { Gallery } from "@/components/gallery/gallery";
+import type { Picture } from "@/lib/gallery/rules";
+import type { GallerySpace, GallerySubject } from "@/lib/gallery/subject";
 
-export function GalleryView({ subject, photos }: { subject: GallerySubject; photos: GalleryPhoto[] }) {
-  const board = <GalleryBoard kind={subject.kind} ownerId={subject.id} photos={photos} />;
+export function GalleryView({ subject, photos, spaces, covers }: { subject: GallerySubject; photos: Picture[]; spaces: GallerySpace[]; covers: Record<string, string> }) {
+  const board = <Gallery space={{ kind: subject.kind, id: subject.id, name: subject.title }} initial={photos} spaces={spaces} covers={covers} />;
   const back = (
     <Link
       href={subject.backHref}
@@ -15,7 +15,7 @@ export function GalleryView({ subject, photos }: { subject: GallerySubject; phot
       <ArrowLeft className="h-4 w-4" /> {subject.backLabel}
     </Link>
   );
-  const subtitle = `${subject.detail}. Photos stay on this computer and are not part of a snapshot.`;
+  const subtitle = `${subject.detail}. Pictures stay on this computer; each is also on the wall of the whole account unless you say otherwise.`;
 
   return (
     <AtlasSection title={subject.title} subtitle={subtitle}>

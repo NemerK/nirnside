@@ -260,6 +260,7 @@ html.aether body {
 .aether-app-builds { --tint-a: #f48aa0; --tint-b: #b72e52; }
 .aether-app-raids { --tint-a: #86d6a0; --tint-b: #2a8a52; }
 .aether-app-setup { --tint-a: #b7bdc9; --tint-b: #5c6474; }
+.aether-app-gallery { --tint-a: #f08ad8; --tint-b: #a82c92; }
 
 /*
  * The field: soft light behind everything, in the colour of where you are.
@@ -376,8 +377,8 @@ button.aether-status-item[aria-expanded="true"] {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: repeat(6, minmax(0, 1fr));
   grid-template-areas:
-    "now now now now ros ros ros ros dai dai dai dai"
-    "now now now now ros ros ros ros dai dai dai dai"
+    "now now now now ros ros ros ros dai dai gal gal"
+    "now now now now ros ros ros ros dai dai gal gal"
     "now now now now ros ros ros ros inv inv col col"
     "pla pla pla pla kno kno lib lib inv inv col col"
     "pla pla pla pla kno kno lib lib ach ach rai rai"
@@ -500,6 +501,22 @@ a.aether-tile:focus-visible {
 }
 .aether-lines.cols .aether-line {
   width: calc(50% - 11px);
+}
+/* The gallery's tile: its newest pictures in its foot, where another tile has more lines. */
+.aether-tile-pics {
+  display: grid;
+  flex-shrink: 0;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.aether-tile-pics img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  object-fit: cover;
 }
 /* The part's own scene, in the part's colour, in the foot of its tile. */
 .aether-tile-art {

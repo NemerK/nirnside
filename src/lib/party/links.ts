@@ -23,6 +23,9 @@ const PARTY_ROUTES: [RegExp, string][] = [
   [/^\/(?:goals|planner)(?=$|[/?#])/, "/party/planner"],
   [/^\/builds(?=$|[/?#])/, "/party/builds"],
   [/^\/raids(?=$|[/?#])/, "/party/raids"],
+  // One character's gallery is a page of that character's own; the wall is the account's.
+  [/^\/characters\/([^/?#]+)\/gallery\/?/, "/party/c/$1/gallery"],
+  [/^\/gallery(?=$|[/?#])/, "/party/gallery"],
   [/^\/setup(?=$|[/?#])/, "/party/setup"],
 ];
 

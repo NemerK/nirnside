@@ -24,6 +24,7 @@ import {
   Trophy,
   Users,
   type LucideIcon,
+  Images,
 } from "lucide-react";
 import { toLorebookHref } from "@/lib/lorebook/links";
 import { CHARACTER_SECTIONS } from "@/lib/party/sections";
@@ -48,6 +49,7 @@ const ICONS: Record<PartyIcon, LucideIcon> = {
   companion: Handshake,
   shard: Diamond,
   raid: CalendarClock,
+  image: Images,
   list: ListChecks,
   swords: Swords,
   settings: Settings,

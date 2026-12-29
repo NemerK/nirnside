@@ -37,6 +37,30 @@ work and delete it here.
 
 ## Open questions
 
+- **The gallery (29 December 2026): what is built, and what comes next.**
+  Built: the library (one picture, many places), the wall, each
+  character's and house's space, captions, stars, covers, the wall
+  switch, the order, the viewer and slideshow, in every look. The owner
+  has not used it yet. Next, in the order agreed:
+  1. *The game's Screenshots folder.* The owner said yes to Nirnside
+     reading it ("Both"): a picker over what the game saved, read only,
+     a picked picture copied into the library. It needs the folder found
+     (beside SavedVariables, `live/Screenshots`), the rules file and
+     PRIVACY.md said so, and small copies made a page at a time by the
+     browser (there is nothing on the server to resize with).
+  2. *Covers around the app*: a character's cover on the roster, their
+     page and Aether's map.
+  3. *Albums* the player names, and ones that fill themselves from a run
+     on the Calendar (the screenshots taken during it).
+  4. *Screenshots that sort themselves*: the addon noting when each
+     character logs in and out, so a screenshot is offered to whoever
+     was played then. It changes the addon, so it waits for the owner's
+     yes (asked 29 December 2026).
+  5. A timeline (the wall by month) and a share picture (a character
+     card as one image).
+  Not done in what is built: tags; the wall's own order (only a space
+  has one); a size for the tiles; nothing is stripped from a file yet
+  (it matters when a picture is first shared, not before).
 - **Aether (28 December 2026): what is not settled or not seen.** The
   owner has seen pictures of an earlier desktop version only, and none of
   the moving, which is the whole point of the look: what a flight feels

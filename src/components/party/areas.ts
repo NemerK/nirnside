@@ -13,6 +13,7 @@ export type PartyIcon =
   | "book"
   | "library"
   | "companion" | "shard" | "raid"
+  | "image"
   | "list"
   | "swords"
   | "settings";
@@ -55,6 +56,7 @@ export const PARTY_NAV: PartyNavGroup[] = [
       { id: "dailies", label: "Dailies", href: "/party/dailies", icon: "calendar", match: ["/party/dailies"] },
       { id: "companions", label: "Companions", href: "/party/companions", icon: "companion", match: ["/party/companions"] },
       { id: "skill-points", label: "Skill points", href: "/party/skill-points", icon: "shard", match: ["/party/skill-points"] },
+      { id: "gallery", label: "Gallery", href: "/party/gallery", icon: "image", match: ["/party/gallery"] },
     ],
   },
   {

@@ -1,0 +1,226 @@
+/*
+ * The gallery (components/gallery/gallery.tsx), in every look. It has no
+ * colour of its own but the dark behind a picture seen large: everything
+ * else is the look's tokens.
+ */
+.nirn-gal {
+  position: relative;
+}
+.nirn-gal-over::after {
+  content: "Drop to add";
+  position: absolute;
+  inset: -8px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 82%, var(--accent));
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fg);
+  pointer-events: none;
+}
+.nirn-gal-select {
+  min-height: 32px;
+  max-width: 220px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--fg);
+}
+.nirn-gal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.nirn-gal-grid li {
+  min-width: 0;
+}
+.nirn-gal-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  cursor: zoom-in;
+}
+.nirn-gal-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.28s ease-out;
+}
+.nirn-gal-tile:hover img {
+  scale: 1.045;
+}
+.nirn-gal-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nirn-gal-star {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  fill: #fff;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.65));
+}
+.nirn-gal-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.58);
+  padding: 2px 9px;
+  font-size: 11.5px;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nirn-gal-caption {
+  overflow: hidden;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nirn-gal-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  padding: 52px 20px;
+  text-align: center;
+  color: var(--fg-subtle);
+}
+
+/* A picture seen large: the picture on the dark, what is said about it at the side. */
+.nirn-gal-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  background: rgb(7 8 11 / 0.95);
+  animation: nirn-gal-in 0.18s ease-out both;
+}
+.nirn-gal-stage {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  padding: 28px;
+}
+.nirn-gal-stage img {
+  max-width: 100%;
+  max-height: calc(100vh - 56px);
+  border-radius: 8px;
+  object-fit: contain;
+  animation: nirn-gal-picture 0.24s ease-out both;
+}
+.nirn-gal-step {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  translate: 0 -50%;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+.nirn-gal-step:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+.nirn-gal-step.left {
+  left: 14px;
+}
+.nirn-gal-step.right {
+  right: 14px;
+}
+.nirn-gal-side {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border-left: 1px solid var(--border);
+  background: var(--bg-elev);
+  padding: 18px;
+  color: var(--fg);
+}
+.nirn-gal-icon {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--fg-muted);
+}
+.nirn-gal-icon:hover,
+.nirn-gal-icon[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.nirn-gal-pill {
+  min-height: 30px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+.nirn-gal-pill.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+@keyframes nirn-gal-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nirn-gal-picture {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@media (max-width: 900px) {
+  .nirn-gal-viewer {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .nirn-gal-side {
+    max-height: 46vh;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nirn-gal-viewer,
+  .nirn-gal-stage img {
+    animation: none;
+  }
+  .nirn-gal-tile img {
+    transition: none;
+  }
+}

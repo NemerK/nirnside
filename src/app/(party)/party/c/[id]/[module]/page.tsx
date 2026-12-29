@@ -34,6 +34,9 @@ import { knowledgeView } from "@/lib/party/knowledge";
 import { SkillPointsCharacter } from "@/components/skyshards/character";
 import { skillPointsFor } from "@/lib/party/skyshards";
 import { isCharacterSection, sectionLabel } from "@/lib/party/sections";
+import { Gallery } from "@/components/gallery/gallery";
+import { galleryCovers, listSpace } from "@/lib/db/gallery";
+import { gallerySpaces } from "@/lib/gallery/subject";
 
 export const dynamic = "force-dynamic";
 
@@ -383,7 +386,12 @@ export default async function CharacterModulePage({ params, searchParams }: Page
       <h1 className="sr-only">
         {c.name}: {sectionLabel(which)}
       </h1>
-      {c.lastSeen == null ? (
+      {which === "gallery" ? (
+        // A character's own pictures: theirs whether or not a save has been read yet.
+        <div className="party-module p-5">
+          <Gallery space={{ kind: "character", id: c.id, name: c.name }} initial={safe(() => listSpace("character", c.id), [])} spaces={safe(() => gallerySpaces(), [])} covers={safe(() => Object.fromEntries(galleryCovers()), {})} />
+        </div>
+      ) : c.lastSeen == null ? (
         <p className="party-module px-5 py-8 text-center text-fg-muted">
           {c.name} hasn&apos;t logged out with the addon yet, so there&apos;s nothing to show here.
         </p>

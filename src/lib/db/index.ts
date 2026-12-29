@@ -444,6 +444,24 @@ function migrate(db: Database.Database) {
     );
     CREATE INDEX IF NOT EXISTS idx_gallery_owner ON gallery_photos(ownerKind, ownerId, createdAt);
 
+    -- Where a picture is placed: a character's space, a house's. One picture, any number of places.
+    CREATE TABLE IF NOT EXISTS gallery_places (
+      photoId   TEXT NOT NULL,
+      kind      TEXT NOT NULL,
+      ownerId   TEXT NOT NULL,
+      position  INTEGER,
+      addedAt   INTEGER NOT NULL,
+      PRIMARY KEY (photoId, kind, ownerId)
+    );
+    CREATE INDEX IF NOT EXISTS idx_gallery_place ON gallery_places(kind, ownerId);
+    -- A space's cover picture.
+    CREATE TABLE IF NOT EXISTS gallery_covers (
+      kind     TEXT NOT NULL,
+      ownerId  TEXT NOT NULL,
+      photoId  TEXT NOT NULL,
+      PRIMARY KEY (kind, ownerId)
+    );
+
     -- The player's own profile picture and banner. Not game data;
     -- a snapshot re-import must not wipe them. Files live beside the db.
     CREATE TABLE IF NOT EXISTS profile_media (
@@ -454,6 +472,7 @@ function migrate(db: Database.Database) {
     );
   `);
   ensureCharacterSummaryColumns(db);
+  ensureGalleryLibrary(db);
   ensureGameItemPlaceColumns(db);
   migrateCharacterRolesToMany(db);
   migrateGoalsTable(db);
@@ -656,3 +675,33 @@ export function setMeta(key: string, value: unknown): void {
 }
 
 export const DB_FILE = DB_PATH;
+
+/**
+ * The gallery became one library (December 2026): a picture is the
+ * account's, with a caption, a day, a star and a small copy, and is placed
+ * in spaces by `gallery_places`. A picture from before was one character's
+ * or one house's: it is placed there, once, and is on the wall like any other.
+ */
+function ensureGalleryLibrary(db: Database.Database): void {
+  const have = new Set((db.prepare(`PRAGMA table_info(gallery_photos)`).all() as { name: string }[]).map((c) => c.name));
+  const add: [string, string][] = [
+    ["caption", "TEXT NOT NULL DEFAULT ''"],
+    ["takenAt", "INTEGER"],
+    ["star", "INTEGER NOT NULL DEFAULT 0"],
+    ["onWall", "INTEGER NOT NULL DEFAULT 1"],
+    ["width", "INTEGER"],
+    ["height", "INTEGER"],
+    ["thumb", "INTEGER NOT NULL DEFAULT 0"],
+    ["hash", "TEXT"],
+    ["source", "TEXT NOT NULL DEFAULT 'upload'"],
+  ];
+  for (const [name, type] of add) if (!have.has(name)) db.exec(`ALTER TABLE gallery_photos ADD COLUMN ${name} ${type}`);
+  // Once: a picture placed again after the player took it out of its first space would be a surprise.
+  const done = db.prepare(`SELECT 1 FROM meta WHERE key = 'gallery-library'`).get();
+  if (done) return;
+  db.transaction(() => {
+    db.exec(`INSERT OR IGNORE INTO gallery_places (photoId, kind, ownerId, position, addedAt)
+             SELECT id, ownerKind, ownerId, NULL, createdAt FROM gallery_photos WHERE ownerKind IN ('character', 'house')`);
+    db.prepare(`INSERT OR REPLACE INTO meta (key, value) VALUES ('gallery-library', '1')`).run();
+  })();
+}

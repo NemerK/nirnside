@@ -3,13 +3,14 @@ import { PartChip } from "@/components/aether/shell";
 import { CheckBox } from "@/components/check-box";
 import { Countdown } from "@/components/countdown";
 import { Meter, Ring } from "@/components/gauges";
-import { Until } from "@/components/live-time";
+import { Ago, Until } from "@/components/live-time";
 import { sceneFor } from "@/components/art/area";
 import { Scene } from "@/components/art/scenes";
 import { PARTY_NAV, navItemVisible } from "@/components/party/areas";
 import { Crest } from "@/components/party/character-switcher";
 import { dayWords } from "@/components/raids/words";
 import { catalogCount } from "@/lib/db/catalog-queries";
+import { galleryCounts, galleryTotals, listWall } from "@/lib/db/gallery";
 import { gameRules, resetClock } from "@/lib/db/game-knowledge";
 import { formatNumber } from "@/lib/format";
 import { readAccountCompanions } from "@/lib/game/companions";
@@ -35,6 +36,7 @@ const NAV = new Map(PARTY_NAV.flatMap((g) => g.items).map((i) => [i.id, i] as co
 const AREA: Record<string, string> = {
   characters: "ros",
   dailies: "dai",
+  gallery: "gal",
   inventory: "inv",
   collections: "col",
   planner: "pla",
@@ -152,6 +154,12 @@ export function AetherMap() {
   const calendar = safe(() => raidCalendarData(), null);
   const sets = safe(() => catalogCount("set"), 0);
   const library = safe(() => libraryTallies(), null);
+  const album = safe(() => galleryTotals(), { pictures: 0, starred: 0, newest: null });
+  const latest = album.pictures > 0 ? safe(() => listWall(), []).slice(0, 3) : [];
+  const pictured = safe(() => [...galleryCounts("character")], [])
+    .map(([id, n]) => ({ id, n, name: members.find((m) => m.id === id)?.name ?? null }))
+    .filter((x) => x.name)
+    .sort((x, y) => y.n - x.n);
 
   const idle = rows.reduce((n, r) => n + (r.research?.idle ?? 0), 0);
   const dailiesLeft = rows.reduce((n, r) => n + (r.dailies ? Math.max(0, r.dailies.total - r.dailies.done) : 0), 0);
@@ -237,28 +245,49 @@ export function AetherMap() {
         id="dailies"
         off={off}
         glance={
-          <span className="aether-glance justify-between">
-            <span className="min-w-0">
-              <span className="aether-figure flex items-center gap-2.5">
-                {dailiesKnown ? dailiesLeft : "–"}
-                {dailiesKnown && dailiesLeft === 0 ? <CheckBox state="done" title="All tracked dailies done" /> : null}
-              </span>
-              <span className="aether-tile-note">{!dailiesKnown ? "no save since the reset" : dailiesLeft === 0 ? "all tracked dailies done" : "left today"}</span>
+          <span className="aether-glance col">
+            <span className="aether-figure flex items-center gap-2.5">
+              {dailiesKnown ? dailiesLeft : "–"}
+              {dailiesKnown && dailiesLeft === 0 ? <CheckBox state="done" title="All tracked dailies done" /> : null}
             </span>
-            <span className="text-right">
-              <span className="aether-figure small block">
-                <Countdown to={resetAt} />
-              </span>
-              <span className="aether-tile-note">until the reset</span>
-            </span>
+            <span className="aether-tile-note">{!dailiesKnown ? "no save since the reset" : dailiesLeft === 0 ? "all tracked dailies done" : "left today"}</span>
           </span>
         }
       >
-        <span className="aether-lines cols">
-          {behind.slice(0, 8).map((r) => (
+        <span className="aether-lines">
+          <Line name="Until the reset" value={<Countdown to={resetAt} />} />
+          {behind.slice(0, 4).map((r) => (
             <Line key={r.id} name={first(r.name)} value={`${r.dailies!.total - r.dailies!.done} left`} />
           ))}
         </span>
+      </Tile>
+
+      <Tile
+        id="gallery"
+        off={off}
+        glance={
+          <span className="aether-glance col">
+            <span className="aether-figure small">{formatNumber(album.pictures)}</span>
+            <span className="aether-tile-note">{album.pictures === 1 ? "picture" : "pictures"}</span>
+          </span>
+        }
+      >
+        <span className="aether-lines">
+          {album.pictures === 0 ? <Line name="Drop your first one in" value="" /> : null}
+          {album.starred > 0 ? <Line name="Starred" value={formatNumber(album.starred)} /> : null}
+          {album.newest ? <Line name="Newest" value={<Ago at={Math.floor(album.newest / 1000)} />} /> : null}
+          {pictured.slice(0, 2).map((x) => (
+            <Line key={x.id} name={first(x.name!)} value={x.n} />
+          ))}
+        </span>
+        {latest.length > 0 ? (
+          <span className="aether-tile-pics" aria-hidden>
+            {latest.map((p) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={p.id} src={`/api/gallery/picture/${p.id}?small=1${p.thumb ? "&t=1" : ""}`} alt="" loading="lazy" decoding="async" />
+            ))}
+          </span>
+        ) : null}
       </Tile>
 
       <Tile

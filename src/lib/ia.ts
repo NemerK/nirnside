@@ -96,6 +96,12 @@ export const ATLAS_NAV: IaGroup[] = [
         href: "/skill-points",
         blurb: "Skyshards each character has absorbed, zone by zone, with the game's hint to the rest.",
       },
+      {
+        id: "gallery",
+        label: "Gallery",
+        href: "/gallery",
+        blurb: "Your pictures: the wall of the whole account, and each character's and house's own.",
+      },
     ],
   },
   {
