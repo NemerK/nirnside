@@ -15,6 +15,7 @@ import {
   Trophy,
   Users,
   type LucideIcon,
+  Images,
 } from "lucide-react";
 import { Scene } from "@/components/art/scenes";
 import { sceneFor } from "@/components/art/area";
@@ -49,6 +50,7 @@ const ICONS: Record<PartyIcon, LucideIcon> = {
   companion: Handshake,
   shard: Diamond,
   raid: CalendarClock,
+  image: Images,
   list: ListChecks,
   swords: Swords,
   settings: Settings,

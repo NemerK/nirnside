@@ -47,3 +47,19 @@ export function gallerySubject(kind: string, id: string): GallerySubject | null 
   if (kind === "house") return houseGallerySubject(id);
   return null;
 }
+
+export interface GallerySpace {
+  kind: GalleryKind;
+  id: string;
+  name: string;
+}
+
+/** Every space a picture can be placed in: the roster's characters, then the houses this account owns. */
+export function gallerySpaces(): GallerySpace[] {
+  const characters = getCharacters().map((c) => ({ kind: "character" as const, id: c.id, name: c.name }));
+  const houses = getHouses()
+    .map((h) => ({ kind: "house" as const, id: String(h.collectibleId), name: h.name }))
+    .filter((h) => parseGalleryOwner("house", h.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return [...characters, ...houses];
+}
