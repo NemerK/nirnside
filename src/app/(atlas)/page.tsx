@@ -6,12 +6,13 @@ import { candidatePaths, seesWindowsDocuments } from "@/lib/snapshot/locate";
 import { PageHeader, EmptyState } from "@/components/ui";
 import { LoadDemoButton } from "@/components/demo-controls";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getPreferredLook } from "@/lib/db/look";
-import { lookFrontDoor } from "@/lib/looks";
+import { DEFAULT_LOOK, LOOK_COOKIE, isLookId, lookFrontDoor } from "@/lib/looks";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
+export default async function HomePage() {
   const account = safe(() => getAccount());
   const autoSetup = safe(() => getAutoSetup());
   if (!account)
@@ -25,7 +26,11 @@ export default function HomePage() {
 
   // This address is the front door: the launcher opens it. Someone whose look is not Atlas goes on to theirs.
   // next.config.ts does this from the look's cookie before anything is drawn; this is for a browser without it.
-  const theirs = lookFrontDoor(safe(() => getPreferredLook()) ?? null);
+  // Somebody who has never chosen a look opens in the default one. Atlas chosen is a choice too: its cookie or
+  // the database's answer keeps them here.
+  const cookie = (await cookies()).get(LOOK_COOKIE)?.value;
+  const chosen = (isLookId(cookie) ? cookie : null) ?? safe(() => getPreferredLook()) ?? null;
+  const theirs = lookFrontDoor(chosen ?? DEFAULT_LOOK);
   if (theirs) redirect(theirs);
 
   return <LivingHomeScreen />;

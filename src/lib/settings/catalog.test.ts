@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { PREFERENCES } from "../prefs/list";
+import { PREFERENCES, preferenceRow } from "../prefs/list";
 import { SETTINGS, SETTING_CATEGORIES, categoryDirection, findSettings, neighbourCategory, settingCategory, settingsHref } from "./catalog";
 
 test("every yes-or-no choice has its place in Settings", () => {
   for (const p of PREFERENCES) {
-    const entry = SETTINGS.find((s) => s.id === p.id);
+    // A choice drawn with others in one row (the looks in the Look menu) is found under that row.
+    const entry = SETTINGS.find((s) => s.id === (preferenceRow(p) ?? p.id));
     assert.ok(entry, `${p.id} is not listed`);
     assert.equal(entry.category, p.category);
     assert.ok(SETTING_CATEGORIES.some((c) => c.id === p.category), `${p.id} names a category that does not exist`);

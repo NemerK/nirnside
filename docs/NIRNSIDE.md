@@ -18,14 +18,22 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Six looks, one app.** *Aether* (one space you move through: a map to
+- **Seven looks, one app.** *Metro* (Nirnside as a transit system: lines,
+  stations and a departure board, light and dark, `/metro`), *Aether* (one
+  space you move through: a map to
   dive into and cards that fly, light and dark, `/aether`), *Party*
   (character first, under `/party`),
   *Orrery* (the night sky, time as its axis, `/orrery`), *Lorebook* (stone,
   iron and bronze, `/lorebook`), *Inkwash* (made for the eyes: ink on
   paper, light and dark, `/inkwash`) and *Atlas* (the original). They share
   one database and one game model, and each links to the others
-  (`src/lib/looks.ts`). Nirnside opens in the look used last. An earlier
+  (`src/lib/looks.ts`). Nirnside opens in the look used last, and in
+  Orrery until one has been chosen (owner, 29 December 2026: "Orrery is
+  default for now"; `DEFAULT_LOOK`). **The player chooses which looks the
+  Look menu offers** (same day: "which themes you want in your selection
+  tab"): Metro, Aether and Orrery until they say otherwise, the other four
+  kept in Settings, where every look can always be worn (§7, "What the
+  looks share"). No look was removed for this. An earlier
   look, *Ledger* (sage paper, a teal accent), was removed in November 2026;
   its `/ledger` addresses redirect to Party's. Do not bring it back under
   another name.
@@ -1091,6 +1099,77 @@ all three ("Mix them, go wild") and had the look started over around that.
   `toAetherHref` maps links. Checking a change to the flights takes a
   browser: nothing in `npm test` sees a card fly (`docs/notes.md`).
 
+### The Metro look
+
+Metro (`src/app/(metro)/metro`, `src/components/metro`, `src/lib/metro`,
+`src/app/metro.css`) is Nirnside as a transit system (owner, 29 December
+2026: "an entirely new weird design that works in terms of user
+experience … go completely wild without my input, something that is
+really catchy and different"; and, of Aether, "keep Aether as is, and do
+something completely brand new"). The idea: a companion app is a
+wayfinding problem, and nothing has solved wayfinding better than a
+transit system. So the look takes a transit system's whole language, and
+every piece of it does a job:
+
+- **Lines and stations.** Each group of pages is a *line* with a colour
+  of its own (Account, Characters, Catalog, Planning, System:
+  `lib/metro/lines.ts` reads them from `PARTY_NAV`, so a new page is a
+  new station with nothing written here); each page is a *station*; the
+  first page is the interchange, **Central**. The roster's characters are
+  stops on the Characters line, after the Roster. The rail down the side
+  is the network as a list, and on a character's page it shows their stop
+  with the one before and the one after.
+- **The nameplate.** Every station's page stands under a plate in its
+  line's colour: the line, the station, and the station before and after
+  it, each one click away. That is the whole of "where am I and what is
+  next to here", answered once, the same way, on every page
+  (`whereOn` in `lib/metro/network.ts`).
+- **Central** (`home.tsx`) is three boards:
+  - *Departures*: what is on a timer, soonest first, as a departure
+    board (due, service, calling at, status). It is `readSky`, as on every
+    look's first page: what ran out is "Ready … Arrived", what is coming
+    counts down live, the reset is one row for all lines;
+  - *Service*: how every part stands, in a transit system's three words
+    (`SERVICE_WORDS`): **Good service**, **Needs you** (idle research
+    slots, plans unmet, a run that is not ready), **No reading** (no save
+    says). The plain fact stands beside it, and what needs you is first.
+    The words differ in shape as well as colour (a solid plate, an
+    outline, a dashed outline);
+  - *The network*: the whole app as a transit map (`layNetwork`, pure and
+    tested): every line leaves Central on a diagonal and then runs level,
+    stations of all lines stand in the same columns, and every station is
+    a link. Each line's name stands before it, level with it.
+- **Its rules:**
+  - **a line's colour is a place's sign and nothing else**, as Aether's
+    part colours are: it says nothing about the game, none is gold or
+    yellow, white is readable on every one, and each stands out from the
+    page in both modes (`lib/metro/sheet.test.ts` holds the stylesheet to
+    all of it, and every text colour to 4.5:1 on every ground);
+  - **the words are a transit system's only where they are plainer than
+    ours.** "Reset in", "Last save", a page's own name and everything
+    inside a page are said as everywhere else. A station is never renamed
+    to be clever;
+  - **nobody's sign is copied.** The mark is Nirnside's own. No ring with
+    a bar through it, no transit authority's lettering, map or colours:
+    the lines' colours are picked for contrast here, and the map is the
+    plain idea of a schematic map (45 degrees and level), which is
+    nobody's. The test forbids the word "roundel" in the stylesheet;
+  - **square and flat**: signage, not glass. Radii are 2 to 5 pixels,
+    nothing is frosted and nothing floats; one typeface, Overpass (SIL
+    Open Font License, bundled), a signage face, for everything;
+  - **the board is dark in both modes**, as a departure board is, with
+    its own inks (`--board*`);
+  - **motion is the app's own** (§7, "The app moves the way Settings
+    moves") and one thing more: a station's name flips in on its plate
+    like a board's flap when the station changes. Reduced motion stills
+    it.
+- **Light and dark, both**, as Inkwash and Aether: the computer's setting
+  until the player picks (`MetroModeSwitch`, a cookie,
+  `lib/metro/mode.ts`), drawn by the server.
+- The pages inside are Party's and Atlas's, re-exported in the Metro
+  frame; `toMetroHref` maps links. **Aether is not touched by any of
+  this**: Metro has its own files throughout.
+
 ### Art
 
 Nirnside's art is drawn for Nirnside (`src/components/art/`, `src/app/art.css`):
@@ -1241,7 +1320,8 @@ Write these once; a new look lays them out.
 | The list of looks, `lookHref(root)` (the link rule), and `LOOK_ROOTS` (every look's first address but Atlas's: what a frame, the art and Settings ask to know which look an address is in) | `src/lib/looks.ts` |
 | Class and alliance colors: the game's hues, which a look may replace with its own (`--class-templar`, `--alliance-pact`, …), as Inkwash does for paper | `classColor` in `src/lib/classes.ts`, `ALLIANCE_ACCENT` in `src/lib/format.ts` |
 | Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
-| The look Nirnside opens in: the one used last. Being in Party, Orrery, Lorebook or Inkwash remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn, with Atlas's home page as the fallback | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts` |
+| The look Nirnside opens in: the one used last. Being in any look but Atlas remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn. With no cookie the front door's page asks the database; **with no look ever chosen it opens `DEFAULT_LOOK`** (Orrery, the owner's word; one constant). Atlas chosen is a choice: its cookie keeps the player on Atlas's home | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts`, `src/app/(atlas)/page.tsx` |
+| **Which looks the Look menu offers** (owner, 29 December 2026). Each look has a yes-or-no choice (`menuPref`: `menuMetro`, `menuOrrery`, …; what it is until chosen is `LOOKS_IN_MENU`: Metro, Aether and Orrery in, the rest out). One rule gives the list (`looksInMenu`): the looks chosen, **and always the look in use**, so nobody is left without their own in the menu. Every frame's switcher reads it (`LookMenu`; Party's and Atlas's own lists through `useOtherLooks`), asked once a window and again when Settings changes it (`LOOK_MENU_CHANGED`). Settings sets it ("Looks in the Look menu", under Look) and is where every look can be worn whatever the menu holds; the menu ends in a link there. **A look left out of the menu is not retired**: its pages, its addresses and a player who opens in it are untouched. A new look is a line in `LOOKS` and one in `LOOKS_IN_MENU` | `src/lib/looks.ts`, `src/components/look-links.tsx`, `src/components/settings/panes.tsx`, `src/lib/prefs/list.ts` |
 | The frame's account and roster read | `src/lib/party/shell.ts` |
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
 | Roster rows | `src/lib/party/overview.ts` |
@@ -1378,6 +1458,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
+| Metro pages, Central's boards, the network | `src/app/(metro)/metro/`, `src/components/metro/` (`shell.tsx`, `home.tsx`), `src/lib/metro/` (`network.ts`, `lines.ts`), `src/app/metro.css` |
 | Aether pages, the map, the engine that flies the cards | `src/app/(aether)/aether/`, `src/components/aether/` (`shell.tsx`, `map.tsx`, `engine.ts`, `fan.tsx`), `src/lib/aether/` (`places.ts`, `flight.ts`) |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |
 | The plan in the game | `src/lib/goals/game-plan.ts`, `src/lib/party/game-plan.ts`, `src/lib/db/plan-changed.ts`, `addon/NirnsideSnapshot/PlanMarks.lua` |

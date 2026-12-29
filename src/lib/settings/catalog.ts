@@ -11,7 +11,7 @@
  * sections, the dailies, the pictures…) is named once below, with the
  * words somebody might type to find it.
  */
-import { PREFERENCES } from "../prefs/list";
+import { PREFERENCES, preferenceRow } from "../prefs/list";
 
 export const SETTING_CATEGORIES = [
   { id: "look", label: "Look and feel", blurb: "The look, light or dark, and sounds." },
@@ -38,7 +38,8 @@ export interface SettingEntry {
 
 /** What is adjustable and is not a yes-or-no choice from `prefs/list.ts`. */
 const PLACED: SettingEntry[] = [
-  { id: "look", category: "look", label: "Look", words: "theme style appearance party orrery lorebook inkwash aether map cards atlas skin" },
+  { id: "look", category: "look", label: "Look", words: "theme style appearance party orrery lorebook inkwash aether map cards metro transit atlas skin" },
+  { id: "lookMenu", category: "look", label: "Looks in the Look menu", words: "themes retire hide show which looks selection switcher menu" },
   { id: "mode", category: "look", label: "Light or dark", words: "theme dark mode light mode night day auto" },
   { id: "modules", category: "sections", label: "Sections in the menu", words: "modules hide show sidebar menu pages" },
   { id: "tracking", category: "dailies", label: "Dailies to track", words: "writs pledges world bosses riding lesson random dungeon today" },
@@ -60,7 +61,7 @@ const PLACED: SettingEntry[] = [
 /** Every adjustable thing, in the order its category lists it: the placed ones, then the yes-or-no choices. */
 export const SETTINGS: SettingEntry[] = SETTING_CATEGORIES.flatMap((c) => [
   ...PLACED.filter((e) => e.category === c.id),
-  ...PREFERENCES.filter((p) => p.category === c.id).map((p) => ({ id: p.id, category: c.id, label: p.label, words: p.description })),
+  ...PREFERENCES.filter((p) => p.category === c.id && !preferenceRow(p)).map((p) => ({ id: p.id, category: c.id, label: p.label, words: p.description })),
 ]);
 
 export function isSettingCategory(value: unknown): value is SettingCategoryId {

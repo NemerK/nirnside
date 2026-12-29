@@ -11,6 +11,7 @@ import { toPartyHref } from "@/lib/party/links";
 
 /** Every look's switcher lists these. */
 export const LOOKS = [
+  { id: "metro", label: "Metro", href: "/metro", blurb: "Nirnside as a transit system: lines, stations, departures; light and dark" },
   { id: "aether", label: "Aether", href: "/aether", blurb: "One space to move through: a map to dive into, cards that fly; light and dark" },
   { id: "inkwash", label: "Inkwash", href: "/inkwash", blurb: "Ink on paper, easy on the eyes: light and dark" },
   { id: "lorebook", label: "Lorebook", href: "/lorebook", blurb: "Stone, iron and bronze: the game's own materials" },
@@ -28,6 +29,25 @@ export const LOOK_ROOTS: readonly string[] = LOOKS.filter((l) => l.id !== "atlas
  * the front door before a page is drawn. The database keeps the same
  * answer (`lib/db/look.ts`) for a browser that has lost the cookie.
  */
+/** The look somebody who has never chosen one opens in (owner, 29 December 2026: "Orrery is default for now"). */
+export const DEFAULT_LOOK: LookId = "orrery";
+
+/**
+ * Which looks the Look menu offers (owner, 29 December 2026: the player
+ * picks "which themes you want in your selection tab"; Orrery and Aether
+ * by default, the older ones kept in Settings). Each is one of the
+ * player's yes-or-no choices (`lib/prefs/list.ts`), named by `menuPref`.
+ * The look in use is always in its own menu, and every look can always be
+ * opened from Settings, so none can be lost.
+ */
+export const menuPref = (id: LookId) => `menu${id[0].toUpperCase()}${id.slice(1)}`;
+export const LOOKS_IN_MENU: Record<LookId, boolean> = { metro: true, aether: true, orrery: true, inkwash: false, lorebook: false, party: false, atlas: false };
+
+/** The looks a menu shows: those chosen (the defaults until the choices are known), and always the one in use. */
+export function looksInMenu(current: LookId, prefs: Readonly<Record<string, boolean>> | null): (typeof LOOKS)[number][] {
+  return LOOKS.filter((l) => l.id === current || (prefs?.[menuPref(l.id)] ?? LOOKS_IN_MENU[l.id]));
+}
+
 export const LOOK_COOKIE = "nirnside-look";
 
 export function isLookId(value: unknown): value is LookId {

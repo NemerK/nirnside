@@ -61,6 +61,25 @@ work and delete it here.
   Not done in what is built: tags; the wall's own order (only a space
   has one); a size for the tiles; nothing is stripped from a file yet
   (it matters when a picture is first shared, not before).
+- **Metro, the Look menu and the default look (29 December 2026): what
+  is not settled or not seen.** The owner asked for a new look with no
+  input from him, so all of Metro is a first proposal he has seen only in
+  pictures. To hear from him: whether the transit idea reads at once or
+  needs explaining; the five line colours; whether Central's three boards
+  are the right first page; whether the lines' names ("Account line") are
+  right. Not built, and worth it if he likes the look:
+  - a line's own page (the Account line as a strip of its stations with
+    each one's service), reached from the line's name in the rail;
+  - a character's stop showing its own next departure in the rail;
+  - a keyboard way along a line (Ctrl with an arrow, as Aether's glide);
+  - the board's rows flipping when a timer runs out while it is watched.
+  About the default: Orrery is opened by anyone **who has never chosen a
+  look**. A player who has always used Atlas without ever picking it from
+  a switcher has chosen nothing as far as Nirnside knows, and now opens
+  in Orrery once; Atlas is in Settings (Look), and picking it there is
+  remembered. The four looks out of the menu by default are whole and
+  tested as before; if one is truly to go, that is a separate change (its
+  addresses must redirect, as Ledger's do).
 - **Aether (28 December 2026): what is not settled or not seen.** The
   owner has seen pictures of an earlier desktop version only, and none of
   the moving, which is the whole point of the look: what a flight feels

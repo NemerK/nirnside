@@ -7,6 +7,9 @@
  * `category` is where Settings lists it (`settings/catalog.ts`): a choice
  * with a category shows there as a switch with no more work, and gets an
  * example beside it when one is drawn for it (`components/settings/`).
+ * A choice with a `row` is one of several that a row of Settings draws
+ * together (the looks in the Look menu): it is found under that row, and
+ * is not listed as a switch of its own.
  */
 export const PREFERENCES = [
   {
@@ -41,7 +44,20 @@ export const PREFERENCES = [
       "When you open Nirnside after it has updated, a window lists what changed since you were last here. Off: nothing opens, and you can still read the list above.",
     fallback: true,
   },
+  // Which looks the Look menu offers (lib/looks.ts `looksInMenu`). The Look page draws these together, on the looks themselves.
+  { id: "menuMetro", category: "look", row: "lookMenu", label: "Metro in the Look menu", description: "Offer Metro in every look's Look menu.", fallback: true },
+  { id: "menuAether", category: "look", row: "lookMenu", label: "Aether in the Look menu", description: "Offer Aether in every look's Look menu.", fallback: true },
+  { id: "menuOrrery", category: "look", row: "lookMenu", label: "Orrery in the Look menu", description: "Offer Orrery in every look's Look menu.", fallback: true },
+  { id: "menuInkwash", category: "look", row: "lookMenu", label: "Inkwash in the Look menu", description: "Offer Inkwash in every look's Look menu.", fallback: false },
+  { id: "menuLorebook", category: "look", row: "lookMenu", label: "Lorebook in the Look menu", description: "Offer Lorebook in every look's Look menu.", fallback: false },
+  { id: "menuParty", category: "look", row: "lookMenu", label: "Party in the Look menu", description: "Offer Party in every look's Look menu.", fallback: false },
+  { id: "menuAtlas", category: "look", row: "lookMenu", label: "Atlas in the Look menu", description: "Offer Atlas in every look's Look menu.", fallback: false },
 ] as const;
+
+/** The row of Settings that draws this choice with others, where it is not a switch of its own. */
+export function preferenceRow(p: (typeof PREFERENCES)[number]): string | null {
+  return "row" in p ? p.row : null;
+}
 
 export type PreferenceId = (typeof PREFERENCES)[number]["id"];
 export type Preferences = Record<PreferenceId, boolean>;
