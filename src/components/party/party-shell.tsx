@@ -26,7 +26,7 @@ import {
   Images,
 } from "lucide-react";
 import { toPartyHref } from "@/lib/party/links";
-import { useLookLinks, useRememberLook, useSearchKeys } from "@/components/look-links";
+import { useLookLinks, useOtherLooks, useRememberLook, useSearchKeys } from "@/components/look-links";
 import { PARTY_NAV, navItemActive, navItemVisible, type PartyIcon } from "./areas";
 import { CommandPalette } from "./command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "./types";
@@ -82,6 +82,7 @@ export function PartyShell({
   // the same thing instead, so a click never switches looks.
   useLookLinks(toPartyHref);
   useRememberLook("party");
+  const otherLooks = useOtherLooks("party");
 
   const pages = useMemo<PartyLink[]>(
     () =>
@@ -158,25 +159,17 @@ export function PartyShell({
           ) : null}
           <p className="hidden px-1 text-[12px] text-fg-subtle lg:block">
             Look:{" "}
-            <Link href="/aether" prefetch={false} data-look="aether" className="hover:text-fg" title="Switch to the Aether look">
-              Aether
-            </Link>
+            {otherLooks.map((l, i) => (
+              <span key={l.id}>
+                {i > 0 ? " · " : null}
+                <Link href={l.href} prefetch={false} data-look={l.id} className="hover:text-fg" title={`Switch to the ${l.label} look`}>
+                  {l.label}
+                </Link>
+              </span>
+            ))}
             {" · "}
-            <Link href="/inkwash" prefetch={false} data-look="inkwash" className="hover:text-fg" title="Switch to the Inkwash look">
-              Inkwash
-            </Link>
-            {" · "}
-            <Link href="/lorebook" prefetch={false} data-look="lorebook" className="hover:text-fg" title="Switch to the Lorebook look">
-              Lorebook
-            </Link>
-            {" · "}
-            <Link href="/orrery" prefetch={false} data-look="orrery" className="hover:text-fg" title="Switch to the Orrery look">
-              Orrery
-            </Link>
-
-            {" · "}
-            <Link href="/" prefetch={false} data-look="atlas" className="hover:text-fg" title="Switch back to the Atlas look">
-              Atlas
+            <Link href="/party/setup?s=look#lookMenu" className="hover:text-fg" title="Every look, and which of them are offered here">
+              more
             </Link>
           </p>
         </div>

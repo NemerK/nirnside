@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { LOOKS, menuPref, type LookId } from "@/lib/looks";
-import { PREFERENCES, type PreferenceId, type Preferences } from "@/lib/prefs/list";
+import { PREFERENCES, preferenceRow, type PreferenceId, type Preferences } from "@/lib/prefs/list";
 import type { SettingCategoryId } from "@/lib/settings/catalog";
 import { DEFAULT_TRACKED } from "@/lib/party/daily-tracking";
 import type { AetherMode } from "@/lib/aether/mode";
@@ -98,7 +98,7 @@ function Choices({ category, prefs, setPrefs }: { category: SettingCategoryId; p
 
   return (
     <>
-      {PREFERENCES.filter((p) => p.category === category).map((p) => {
+      {PREFERENCES.filter((p) => p.category === category && !preferenceRow(p)).map((p) => {
         const on = prefs[p.id];
         const ex = example(p.id, on);
         return (

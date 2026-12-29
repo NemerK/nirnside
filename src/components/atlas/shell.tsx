@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrosshair } from "@/components/crosshair";
+import { useOtherLooks } from "@/components/look-links";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -121,6 +122,8 @@ export function AtlasShell({
 }) {
   useCrosshair();
   const [open, setOpen] = useState(false);
+  // The looks the player keeps in the Look menu (Settings); every look is in Settings itself.
+  const otherLooks = useOtherLooks("atlas");
   return (
     <div className="atlas-shell app-bg flex h-full flex-col overflow-hidden md:flex-row">
       <aside className="atlas-rail hidden h-full w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-bg-elev/80 p-4 md:flex">
@@ -129,36 +132,19 @@ export function AtlasShell({
         </div>
         <AtlasNav hiddenModules={hiddenModules} />
         <div className="mt-auto space-y-3 px-1 pt-6">
-          <a
-            href="/party"
-            className="block rounded-md border border-accent/40 bg-accent-soft px-3 py-2 text-xs font-medium text-accent hover:bg-accent hover:text-accent-fg"
-          >
-            Try the new Party look
-          </a>
-          <a
-            href="/orrery"
-            className="block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
-          >
-            Try the Orrery look
-          </a>
-          <a
-            href="/lorebook"
-            className="block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
-          >
-            Try the Lorebook look
-          </a>
-          <a
-            href="/inkwash"
-            className="block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
-          >
-            Try the Inkwash look
-          </a>
-          <a
-            href="/aether"
-            className="block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
-          >
-            Try the Aether look
-          </a>
+          {otherLooks.map((l, i) => (
+            <a
+              key={l.id}
+              href={l.href}
+              className={
+                i === 0
+                  ? "block rounded-md border border-accent/40 bg-accent-soft px-3 py-2 text-xs font-medium text-accent hover:bg-accent hover:text-accent-fg"
+                  : "block rounded-md border border-border px-3 py-2 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg"
+              }
+            >
+              Open the {l.label} look
+            </a>
+          ))}
           <div className="flex items-center justify-between gap-2">
             <ThemeToggle />
             <NirnsideSettings compact />

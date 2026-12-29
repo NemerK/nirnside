@@ -11,7 +11,7 @@
  * sections, the dailies, the pictures…) is named once below, with the
  * words somebody might type to find it.
  */
-import { PREFERENCES } from "../prefs/list";
+import { PREFERENCES, preferenceRow } from "../prefs/list";
 
 export const SETTING_CATEGORIES = [
   { id: "look", label: "Look and feel", blurb: "The look, light or dark, and sounds." },
@@ -61,7 +61,7 @@ const PLACED: SettingEntry[] = [
 /** Every adjustable thing, in the order its category lists it: the placed ones, then the yes-or-no choices. */
 export const SETTINGS: SettingEntry[] = SETTING_CATEGORIES.flatMap((c) => [
   ...PLACED.filter((e) => e.category === c.id),
-  ...PREFERENCES.filter((p) => p.category === c.id).map((p) => ({ id: p.id, category: c.id, label: p.label, words: p.description })),
+  ...PREFERENCES.filter((p) => p.category === c.id && !preferenceRow(p)).map((p) => ({ id: p.id, category: c.id, label: p.label, words: p.description })),
 ]);
 
 export function isSettingCategory(value: unknown): value is SettingCategoryId {

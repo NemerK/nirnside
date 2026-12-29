@@ -243,13 +243,11 @@ html.metro {
 }
 
 /* The lines. None is yellow: gold is only gold. White can be read on every one (a test holds them to it). */
-.metro-line-central { --line: #2b3440; }
 .metro-line-account { --line: #cf2338; }
-.metro-line-characters { --line: #1f5fd6; }
+.metro-line-characters { --line: #2a69e0; }
 .metro-line-catalog { --line: #0d7a44; }
 .metro-line-planning { --line: #b84e0e; }
-.metro-line-system { --line: #5d6774; }
-html.metro[data-mode="dark"] .metro-line-central { --line: #8b97a6; }
+.metro-line-system { --line: #66717f; }
 
 .metro-root {
   display: grid;
@@ -260,7 +258,7 @@ html.metro[data-mode="dark"] .metro-line-central { --line: #8b97a6; }
   color: var(--fg);
 }
 
-/* The strip across the top: the roundel, the indicator board, and the controls. */
+/* The strip across the top: Nirnside's mark, the indicator board, and the controls. */
 .metro-top {
   display: flex;
   min-width: 0;
@@ -280,26 +278,6 @@ html.metro[data-mode="dark"] .metro-line-central { --line: #8b97a6; }
   font-weight: 800;
   letter-spacing: -0.01em;
   color: var(--fg);
-}
-/* The roundel: a ring and a bar, Nirnside's own. */
-.metro-roundel {
-  position: relative;
-  display: inline-block;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border: 5px solid var(--line, #cf2338);
-  border-radius: 50%;
-}
-.metro-roundel::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: -9px;
-  right: -9px;
-  height: 6px;
-  translate: 0 -50%;
-  background: var(--fg);
 }
 .metro-indicator {
   display: flex;
@@ -714,33 +692,34 @@ a.metro-board-row:focus-visible {
 }
 .metro-map-stop {
   position: absolute;
-  width: 0;
-  height: 0;
+  width: 26px;
+  height: 26px;
+  translate: -50% -50%;
+  border-radius: 50%;
   color: var(--fg);
 }
 .metro-map-stop::before {
   content: "";
   position: absolute;
-  top: -8px;
-  left: -8px;
+  top: 50%;
+  left: 50%;
   width: 16px;
   height: 16px;
+  translate: -50% -50%;
   border: 4px solid var(--line);
   border-radius: 50%;
   background: var(--bg-elev);
   transition: scale 0.16s ease-out;
 }
 .metro-map-stop.minor::before {
-  top: -6px;
-  left: -6px;
   width: 12px;
   height: 12px;
   border-width: 3px;
 }
 .metro-map-stop span {
   position: absolute;
-  bottom: 12px;
-  left: 4px;
+  bottom: 25px;
+  left: 17px;
   transform-origin: 0 100%;
   rotate: -40deg;
   font-size: 13px;
@@ -781,20 +760,23 @@ a.metro-board-row:focus-visible {
 }
 .metro-map-hub span {
   position: absolute;
-  top: 22px;
-  left: -14px;
+  top: 20px;
+  right: -14px;
   font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
   color: var(--fg);
 }
+/* A line's name stands before the line, level with it, where nothing else is drawn. */
 .metro-map-line {
   position: absolute;
+  left: 14px;
   translate: 0 -50%;
   background: var(--line);
   padding: 2px 7px;
   font-size: 11px;
   font-weight: 750;
+  line-height: 1.3;
   white-space: nowrap;
   color: #fff;
 }

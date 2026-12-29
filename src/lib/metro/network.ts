@@ -37,6 +37,8 @@ export interface LaidStation extends MetroStation {
 export interface LaidLine {
   id: string;
   name: string;
+  /** Where the line turns level after leaving Central. */
+  turn: number;
   /** The line's way from Central to its last station, as an SVG path. */
   d: string;
   y: number;
@@ -51,10 +53,11 @@ export interface LaidNetwork {
 }
 
 export const NETWORK_WIDTH = 1200;
-const HUB_X = 64;
-const TOP = 92;
-const ROW = 80;
-const FOOT = 34;
+/** Central stands in from the edge: each line's name is written before it, level with the line. */
+const HUB_X = 136;
+const TOP = 84;
+const ROW = 70;
+const FOOT = 40;
 const STEP_MAX = 58;
 const round = (n: number) => Math.round(n * 10) / 10;
 
@@ -77,7 +80,7 @@ export function layNetwork(lines: readonly MetroLine[]): LaidNetwork {
       const turn = HUB_X + Math.abs(y - hubY);
       const stations = line.stations.map((s, k) => ({ ...s, x: round(first + k * step), y }));
       const end = stations[stations.length - 1].x;
-      return { id: line.id, name: line.name, y, stations, d: `M ${HUB_X} ${round(hubY)} L ${round(turn)} ${y} L ${end} ${y}` };
+      return { id: line.id, name: line.name, y, turn: round(turn), stations, d: `M ${HUB_X} ${round(hubY)} L ${round(turn)} ${y} L ${end} ${y}` };
     }),
   };
 }

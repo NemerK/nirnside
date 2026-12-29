@@ -181,11 +181,11 @@ export function LookWindow({ look }: { look: LookId }) {
     );
   } else if (look === "metro") {
     // The strip with its rule, the rail of lines with their stations, the dark departure board, the nameplate in a line's colour.
-    const lines = ["#cf2338", "#1f5fd6", "#0d7a44", "#b84e0e"];
+    const lines = ["#cf2338", "#2a69e0", "#0d7a44", "#b84e0e"];
     body = (
       <>
         <i style={at(0, 0, 100, 11, { background: c.panel, borderBottom: `2px solid ${c.ink}` })} />
-        <i style={at(3, 2.5, 5, 6, { border: `2px solid ${lines[0]}`, borderRadius: "50%" })} />
+        <i style={at(3, 2.8, 4, 5.4, { background: c.ink, borderRadius: 1 })} />
         {text(10, 4, 12, true)}
         <i style={at(28, 2.5, 30, 6, { background: "#0b0e12", borderRadius: 1 })} />
         <i style={at(0, 11, 22, 89, { background: c.panel, borderRight: `1px solid ${c.line}` })} />

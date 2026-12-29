@@ -9,6 +9,7 @@ import { Countdown } from "@/components/countdown";
 import { useCrosshair } from "@/components/crosshair";
 import { Ago, useNow } from "@/components/live-time";
 import { LookMenu, useLookLinks, useRememberLook, useSearchKeys } from "@/components/look-links";
+import { NirnsideMark } from "@/components/nirnside-mark";
 import { PARTY_NAV, navItemVisible } from "@/components/party/areas";
 import { CommandPalette } from "@/components/party/command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
@@ -36,7 +37,7 @@ function Clock() {
 
 /**
  * Metro's frame (metro.css says what the look is). The strip across the
- * top carries the roundel and the indicator board; the rail down the side
+ * top carries Nirnside's mark and the indicator board; the rail down the side
  * is every line with its stations; and the page stands under a nameplate
  * that says which line and station this is and offers the stations either
  * side, so the next page along is always one click away.
@@ -84,7 +85,7 @@ export function MetroShell({
     <div className="metro-root">
       <header className="metro-top">
         <Link href="/metro" className="metro-brand" title="Central: where every line meets">
-          <span className="metro-roundel" aria-hidden />
+          <NirnsideMark small className="h-[26px] w-[26px] shrink-0" />
           Nirnside
         </Link>
         <div className="metro-indicator">

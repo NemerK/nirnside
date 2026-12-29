@@ -95,7 +95,7 @@ export const LOOK_MENU_CHANGED = "nirnside:look-menu";
 let menuChoices: Promise<Record<string, boolean> | null> | null = null;
 
 /** The player's choice of looks for the menu, asked for once a window; null until it is known (the defaults stand in). */
-function useMenuChoices(): Record<string, boolean> | null {
+export function useMenuChoices(): Record<string, boolean> | null {
   const [choices, setChoices] = useState<Record<string, boolean> | null>(null);
   useEffect(() => {
     let gone = false;
@@ -189,4 +189,10 @@ export function LookMenu({
       </div>
     </details>
   );
+}
+
+/** The looks to offer from `current`, as the player chose them (Settings, "Looks in the Look menu"): for a frame that lists them itself. */
+export function useOtherLooks(current: LookId) {
+  const choices = useMenuChoices();
+  return looksInMenu(current, choices).filter((l) => l.id !== current);
 }

@@ -61,7 +61,7 @@ function Network({ lines }: { lines: MetroLine[] }) {
         <span>Central</span>
       </span>
       {map.lines.map((l) => (
-        <span key={l.id} className={`metro-map-line metro-line-${l.id}`} style={{ ...at(l.stations[l.stations.length - 1].x, l.y), marginLeft: 16 }} aria-hidden>
+        <span key={l.id} className={`metro-map-line metro-line-${l.id}`} style={{ top: at(0, l.y).top }} aria-hidden>
           {l.name}
         </span>
       ))}
@@ -127,7 +127,8 @@ export function MetroHome() {
   const nextRun = (calendar?.raids ?? []).filter((r) => r.next != null).sort((x, y) => x.next!.localeCompare(y.next!) || x.raid.time.localeCompare(y.raid.time))[0];
   const shards = rows.reduce((n, r) => n + (r.skyshards?.absorbed ?? 0), 0);
   const ready = sky?.ready ?? [];
-  const soon = sky?.upcoming ?? [];
+  // The reset has a row of its own at the foot of the board, for every line.
+  const soon = (sky?.upcoming ?? []).filter((e) => e.kind !== "reset");
   const resetAt = nextEsoResetAt(now, clock);
   const pct = (done: number, total: number) => (total > 0 ? Math.floor((done / total) * 100) : 0);
 
