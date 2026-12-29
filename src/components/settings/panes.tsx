@@ -115,6 +115,7 @@ const LOOK_NOTES: Partial<Record<LookId, string>> = {
   party: "Party is a night look and has no light side. Aether, Inkwash and Atlas have both.",
   orrery: "Orrery is the night sky and has no light side. Aether, Inkwash and Atlas have both.",
   lorebook: "Lorebook is torchlit and has no light side. Aether, Inkwash and Atlas have both.",
+  pulsar: "Pulsar is a console in the dark and has no light side. Aether, Inkwash and Atlas have both.",
 };
 
 export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs: Preferences; setPrefs: SetPrefs }) {
@@ -169,7 +170,7 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
 
   return (
     <>
-      <Row id="look" title="Look" words="Seven looks over the same account: nothing but the appearance changes, and every page has its place in each. Nirnside opens in the one you used last, and any of them can always be opened from here.">
+      <Row id="look" title="Look" words="Eight looks over the same account: nothing but the appearance changes, and every page has its place in each. Nirnside opens in the one you used last, and any of them can always be opened from here.">
         <div className="set-looks" role="radiogroup" aria-label="Look">
           {LOOKS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={l.id === look} className="set-look" disabled={!!moving} onClick={() => wear(l.id)}>

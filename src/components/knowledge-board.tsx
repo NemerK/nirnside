@@ -352,7 +352,7 @@ function ResearchPanel({
         </p>
       </div>
       {/* Every station stays in the layout, stacked, so the pane is as tall as the largest one. */}
-      <div className="grid">
+      <div className="grid grid-cols-[minmax(0,1fr)]">
         {research.crafts.map((craft) => {
           const active = craft.craft === selected.craft;
           const timers = research.inProgress.filter((row) => row.craft === craft.craft);
@@ -371,7 +371,7 @@ function ResearchPanel({
           return (
             <div
               key={craft.craft}
-              className={`col-start-1 row-start-1 ${active ? "" : "invisible pointer-events-none"}`}
+              className={`col-start-1 row-start-1 min-w-0 ${active ? "" : "invisible pointer-events-none"}`}
               aria-hidden={active ? undefined : true}
             >
               {timers.length > 0 ? (

@@ -18,7 +18,9 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Seven looks, one app.** *Metro* (Nirnside as a transit system: lines,
+- **Eight looks, one app.** *Pulsar* (a ship's console in the void: a
+  scanner over everything on a timer, `/pulsar`), *Metro* (Nirnside as a
+  transit system: lines,
   stations and a departure board, light and dark, `/metro`), *Aether* (one
   space you move through: a map to
   dive into and cards that fly, light and dark, `/aether`), *Party*
@@ -31,7 +33,7 @@ game works, so every page reads the same answers.
   Orrery until one has been chosen (owner, 29 December 2026: "Orrery is
   default for now"; `DEFAULT_LOOK`). **The player chooses which looks the
   Look menu offers** (same day: "which themes you want in your selection
-  tab"): Metro, Aether and Orrery until they say otherwise, the other four
+  tab"): Pulsar, Aether and Orrery until they say otherwise, the other five
   kept in Settings, where every look can always be worn (§7, "What the
   looks share"). No look was removed for this. An earlier
   look, *Ledger* (sage paper, a teal accent), was removed in November 2026;
@@ -1099,6 +1101,83 @@ all three ("Mix them, go wild") and had the look started over around that.
   `toAetherHref` maps links. Checking a change to the flights takes a
   browser: nothing in `npm test` sees a card fly (`docs/notes.md`).
 
+### The Pulsar look
+
+Pulsar (`src/app/(pulsar)/pulsar`, `src/components/pulsar`,
+`src/lib/pulsar`, `src/app/pulsar.css`) is Nirnside on a ship's console
+(owner, 29 December 2026, having seen Metro: "I was hoping a wild crazy
+futuristic sci-fi look, something like Orrery but very different"). It is
+Orrery's subject, time, seen from the other end: Orrery is a quiet night
+sky with time round a dial; Pulsar is a console in the void with a
+scanner turning over everything on a timer.
+
+- **The scope** (the first page; `lib/pulsar/scope.ts` lays it out, pure
+  and tested; `components/pulsar/scope.tsx` draws it). **Time is distance
+  and the character is the bearing.** Every character has a spoke of
+  their own round the circle, their name on the rim; a thing on a timer
+  is a blip on its character's spoke, as far from the middle as it is
+  from now. So one look says who has something waiting and who is about
+  to:
+  - what is ready sits at the core's edge, one round blip a character
+    with the count in it, and the core says how many in all;
+  - what is coming is a diamond further out. The distance is a logarithm
+    of the time left (`scopeRadius`): the next hour gets as much room as
+    the next month, because that is how much it matters. The rings are
+    1h, 6h, 1d, 7d and 30d; anything later sits on the rim;
+  - the daily reset is the whole account's, so it is a ring, not a blip,
+    and closes in on the core as it nears;
+  - blips that would land on each other step aside along the spoke;
+  - it is `readSky`, as on every look's first page, counted from each
+    character's last save (principle 6). Every spoke's name and every
+    blip is a link with a title, and they are Next's links, so they open
+    in place (a plain link inside a drawing loads the whole window again,
+    as `useLookLinks` leaves it alone).
+- Beside the scope, **Contacts** is the same things as a list (ready
+  first, then soonest, counting live), and under both, **Systems** is how
+  every part stands (`partStatus`, the read Metro's Service shares) in a
+  console's three words: Nominal, Needs you, No signal, each in a plate of
+  its own shape, the plain fact under the part's name.
+- **The frame** is a console: readouts across the top (reset, last save,
+  account), every section down the side with its group's name, and the
+  page in a viewport with a bracket at each corner.
+- **What it is made of**: the void, with a floor of light running to a
+  horizon behind everything; projected light, so hairlines and corner
+  brackets, nothing frosted (that is Orrery) and nothing rounded. Two
+  lights: cyan is the console's own (the accent: where you are, what you
+  can act on), violet the second trace (the reset's ring, a riding
+  lesson). Green is ready, red is danger only, gold is only gold. Oxanium,
+  a squared face drawn for readouts, for names, titles and figures; Exo 2
+  to read (both SIL Open Font License, bundled).
+- **Motion**, beyond what every look does (§7, "The app moves the way
+  Settings moves"):
+  - *the beam* turns over the scope, one turn in eight seconds. It is the
+    one thing that moves at rest, and it is one layer;
+  - *a line of light* passes once down the viewport when the page
+    changes: the console reading the new page in;
+  - *the console starts up* when the window opens: its line draws across
+    the top, the sections come in, the scope's rings open from the core.
+    The scope opens once a window (`ScopeDrawn` marks the document, as
+    Orrery's dial does), so coming back to it shows it at once.
+- **Its rules** (`lib/pulsar/sheet.test.ts` holds the stylesheet to them):
+  - **every moving thing is a transform or an opacity**, and only the
+    beam runs forever;
+  - **nothing around the page holds it**: the frame and the viewport
+    carry no transform, filter or containment, so a window, a menu or
+    Settings inside stands where it should. The void is a layer beside
+    the page, never around it;
+  - every text colour and every light that says something is at least
+    4.5:1 on every ground; none of the console's lights is a yellow;
+  - **never colour alone**: ready is round and coming is a diamond, and a
+    part's state is a word;
+  - reduced motion: the beam stands still, no line passes, nothing
+    starts up;
+  - **drawn for Nirnside, and nobody's console.** Nothing of any film's,
+    series' or game's interface is copied (no named ship's panels, no
+    borrowed lettering or layout), and nothing of the game's.
+- Dark only: a projection needs the dark, as Lorebook needs its torches.
+- The pages inside are Party's and Atlas's, re-exported in the Pulsar
+  frame; `toPulsarHref` maps links.
+
 ### The Metro look
 
 Metro (`src/app/(metro)/metro`, `src/components/metro`, `src/lib/metro`,
@@ -1131,8 +1210,9 @@ every piece of it does a job:
     counts down live, the reset is one row for all lines;
   - *Service*: how every part stands, in a transit system's three words
     (`SERVICE_WORDS`): **Good service**, **Needs you** (idle research
-    slots, plans unmet, a run that is not ready), **No reading** (no save
-    says). The plain fact stands beside it, and what needs you is first.
+    slots, plans unmet, tracked dailies left), **No reading** (no save
+    says). It is `partStatus` (`lib/party/part-status.ts`), the one read
+    of how each part stands, which Pulsar's Systems shares. The plain fact stands beside it, and what needs you is first.
     The words differ in shape as well as colour (a solid plate, an
     outline, a dashed outline);
   - *The network*: the whole app as a transit map (`layNetwork`, pure and
@@ -1321,8 +1401,9 @@ Write these once; a new look lays them out.
 | Class and alliance colors: the game's hues, which a look may replace with its own (`--class-templar`, `--alliance-pact`, …), as Inkwash does for paper | `classColor` in `src/lib/classes.ts`, `ALLIANCE_ACCENT` in `src/lib/format.ts` |
 | Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
 | The look Nirnside opens in: the one used last. Being in any look but Atlas remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn. With no cookie the front door's page asks the database; **with no look ever chosen it opens `DEFAULT_LOOK`** (Orrery, the owner's word; one constant). Atlas chosen is a choice: its cookie keeps the player on Atlas's home | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts`, `src/app/(atlas)/page.tsx` |
-| **Which looks the Look menu offers** (owner, 29 December 2026). Each look has a yes-or-no choice (`menuPref`: `menuMetro`, `menuOrrery`, …; what it is until chosen is `LOOKS_IN_MENU`: Metro, Aether and Orrery in, the rest out). One rule gives the list (`looksInMenu`): the looks chosen, **and always the look in use**, so nobody is left without their own in the menu. Every frame's switcher reads it (`LookMenu`; Party's and Atlas's own lists through `useOtherLooks`), asked once a window and again when Settings changes it (`LOOK_MENU_CHANGED`). Settings sets it ("Looks in the Look menu", under Look) and is where every look can be worn whatever the menu holds; the menu ends in a link there. **A look left out of the menu is not retired**: its pages, its addresses and a player who opens in it are untouched. A new look is a line in `LOOKS` and one in `LOOKS_IN_MENU` | `src/lib/looks.ts`, `src/components/look-links.tsx`, `src/components/settings/panes.tsx`, `src/lib/prefs/list.ts` |
+| **Which looks the Look menu offers** (owner, 29 December 2026). Each look has a yes-or-no choice (`menuPref`: `menuMetro`, `menuOrrery`, …; what it is until chosen is `LOOKS_IN_MENU`: Pulsar, Aether and Orrery in, the rest out; Metro was in for a day and came out when the owner asked for Pulsar instead). One rule gives the list (`looksInMenu`): the looks chosen, **and always the look in use**, so nobody is left without their own in the menu. Every frame's switcher reads it (`LookMenu`; Party's and Atlas's own lists through `useOtherLooks`), asked once a window and again when Settings changes it (`LOOK_MENU_CHANGED`). Settings sets it ("Looks in the Look menu", under Look) and is where every look can be worn whatever the menu holds; the menu ends in a link there. **A look left out of the menu is not retired**: its pages, its addresses and a player who opens in it are untouched. A new look is a line in `LOOKS` and one in `LOOKS_IN_MENU` | `src/lib/looks.ts`, `src/components/look-links.tsx`, `src/components/settings/panes.tsx`, `src/lib/prefs/list.ts` |
 | The frame's account and roster read | `src/lib/party/shell.ts` |
+| How every part stands, in one line each: whether it needs the player, and the one fact to say first (`partStatus`, `partsInOrder`). Metro's Service and Pulsar's Systems both read it, so they cannot disagree | `src/lib/party/part-status.ts` |
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
 | Roster rows | `src/lib/party/overview.ts` |
 | A table whose columns sort on click and whose rows filter by chips and search (`SortableTable`, `lib/ui/row-filter.ts`); `SortHeader`, `lib/ui/column-sort.ts` and `FilterBar` for client boards | `src/components/sortable-table.tsx`, `filter-bar.tsx` |
@@ -1458,6 +1539,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
+| Pulsar pages, the scope, the console's frame | `src/app/(pulsar)/pulsar/`, `src/components/pulsar/` (`shell.tsx`, `home.tsx`, `scope.tsx`), `src/lib/pulsar/scope.ts`, `src/app/pulsar.css` |
 | Metro pages, Central's boards, the network | `src/app/(metro)/metro/`, `src/components/metro/` (`shell.tsx`, `home.tsx`), `src/lib/metro/` (`network.ts`, `lines.ts`), `src/app/metro.css` |
 | Aether pages, the map, the engine that flies the cards | `src/app/(aether)/aether/`, `src/components/aether/` (`shell.tsx`, `map.tsx`, `engine.ts`, `fan.tsx`), `src/lib/aether/` (`places.ts`, `flight.ts`) |
 | Addons | `addon/NirnsideSnapshot/`, `addon/NirnsideCatalog/` |

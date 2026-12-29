@@ -14,6 +14,8 @@
  * the same columns. Pure, so it can be tested; `components/metro/` draws it.
  */
 
+import type { PartState } from "../party/part-status";
+
 export interface MetroStation {
   /** The page it opens. */
   href: string;
@@ -104,7 +106,8 @@ export function whereOn(lines: readonly MetroLine[], pathname: string): { line: 
   return { line, station: line.stations[at], before: line.stations[at - 1] ?? null, after: line.stations[at + 1] ?? null };
 }
 
-export type Service = "good" | "attention" | "unknown";
+/** How a part stands (lib/party/part-status.ts), under the name a transit system gives it. */
+export type Service = PartState;
 
 /** What a line's board says of a part: in a transit system's words, with the plain fact after it. */
 export const SERVICE_WORDS: Record<Service, string> = {
