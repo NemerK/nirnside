@@ -117,6 +117,7 @@ const LOOK_INK: Record<LookId, { bg: string; panel: string; line: string; ink: s
   inkwash: { bg: "#efece8", panel: "#f9f7f4", line: "#d4d1ca", ink: "#282b33", accent: "#426aa2" },
   aether: { bg: "#e8ebf2", panel: "#fdfdfe", line: "#d5dae4", ink: "#161920", accent: "#2f4fe0" },
   metro: { bg: "#e8ebf2", panel: "#fdfdfe", line: "#d5dae4", ink: "#161920", accent: "#2f4fe0" },
+  pulsar: { bg: "#03060b", panel: "#0a1220", line: "#17293d", ink: "#e4f6ff", accent: "#47e3ff" },
   atlas: { bg: "#14161c", panel: "#20242d", line: "#323846", ink: "#d8dbe3", accent: "#8aa0e8" },
 };
 
@@ -177,6 +178,31 @@ export function LookWindow({ look }: { look: LookId }) {
         {panel(29, 62, 64, 26)}
         {text(33, 70, 40)}
         {text(33, 78, 30)}
+      </>
+    );
+  } else if (look === "pulsar") {
+    // The console: readouts across the top, sections down the side, the scope with its rings, its beam and what is ready at the core.
+    const ring = (size: number, more: CSSProperties = {}) => <i style={{ left: "47%", top: "55%", width: `${size}%`, aspectRatio: "1", translate: "-50% -50%", border: `1px solid ${c.accent}`, borderRadius: "50%", opacity: 0.45, ...more }} />;
+    body = (
+      <>
+        <i style={at(0, 0, 100, 100, { background: `radial-gradient(90% 70% at 80% -10%, ${c.accent}2e, transparent 60%)` })} />
+        <i style={at(0, 0, 100, 11, { borderBottom: `1px solid ${c.accent}` })} />
+        {text(4, 4, 12, true)}
+        {text(22, 4.4, 9)}
+        {text(35, 4.4, 9)}
+        <i style={at(0, 11, 20, 89, { borderRight: `1px solid ${c.line}` })} />
+        <i style={at(0, 20, 18, 8, { background: `linear-gradient(90deg, ${c.accent}55, transparent)`, borderLeft: `2px solid ${c.accent}` })} />
+        {[0, 1, 2, 3, 4, 5].map((i) => text(5, 23 + i * 11, 9 - (i % 3), i === 0))}
+        {ring(46, { opacity: 0.7 })}
+        {ring(32)}
+        {ring(18)}
+        <i style={{ left: "47%", top: "55%", width: "46%", aspectRatio: "1", translate: "-50% -50%", borderRadius: "50%", background: `conic-gradient(from 20deg, transparent 0 290deg, ${c.accent}66 358deg, transparent 360deg)` }} />
+        <i style={{ left: "47%", top: "55%", width: "8%", aspectRatio: "1", translate: "-50% -50%", borderRadius: "50%", background: c.bg, border: `1px solid ${c.accent}` }} />
+        {[[52, 44, "#5dfdb0"], [41, 60, "#5dfdb0"], [57, 66, c.accent], [38, 42, c.accent], [60, 50, "#b792ff"]].map(([l, t, col], i) => (
+          <i key={i} style={{ left: `${l}%`, top: `${t}%`, width: "2.4%", aspectRatio: "1", background: col as string, borderRadius: i < 2 ? "50%" : 0, rotate: i < 2 ? undefined : "45deg" }} />
+        ))}
+        {panel(74, 22, 22, 66, { borderRadius: 0 })}
+        {[0, 1, 2, 3, 4].map((i) => text(77, 29 + i * 11, 15 - (i % 2) * 4, i === 0))}
       </>
     );
   } else if (look === "metro") {

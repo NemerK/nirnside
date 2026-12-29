@@ -45,7 +45,8 @@ export const PREFERENCES = [
     fallback: true,
   },
   // Which looks the Look menu offers (lib/looks.ts `looksInMenu`). The Look page draws these together, on the looks themselves.
-  { id: "menuMetro", category: "look", row: "lookMenu", label: "Metro in the Look menu", description: "Offer Metro in every look's Look menu.", fallback: true },
+  { id: "menuPulsar", category: "look", row: "lookMenu", label: "Pulsar in the Look menu", description: "Offer Pulsar in every look's Look menu.", fallback: true },
+  { id: "menuMetro", category: "look", row: "lookMenu", label: "Metro in the Look menu", description: "Offer Metro in every look's Look menu.", fallback: false },
   { id: "menuAether", category: "look", row: "lookMenu", label: "Aether in the Look menu", description: "Offer Aether in every look's Look menu.", fallback: true },
   { id: "menuOrrery", category: "look", row: "lookMenu", label: "Orrery in the Look menu", description: "Offer Orrery in every look's Look menu.", fallback: true },
   { id: "menuInkwash", category: "look", row: "lookMenu", label: "Inkwash in the Look menu", description: "Offer Inkwash in every look's Look menu.", fallback: false },

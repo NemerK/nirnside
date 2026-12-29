@@ -11,6 +11,7 @@ import { toPartyHref } from "@/lib/party/links";
 
 /** Every look's switcher lists these. */
 export const LOOKS = [
+  { id: "pulsar", label: "Pulsar", href: "/pulsar", blurb: "A ship's console in the void: a scanner over everything on a timer" },
   { id: "metro", label: "Metro", href: "/metro", blurb: "Nirnside as a transit system: lines, stations, departures; light and dark" },
   { id: "aether", label: "Aether", href: "/aether", blurb: "One space to move through: a map to dive into, cards that fly; light and dark" },
   { id: "inkwash", label: "Inkwash", href: "/inkwash", blurb: "Ink on paper, easy on the eyes: light and dark" },
@@ -41,7 +42,7 @@ export const DEFAULT_LOOK: LookId = "orrery";
  * opened from Settings, so none can be lost.
  */
 export const menuPref = (id: LookId) => `menu${id[0].toUpperCase()}${id.slice(1)}`;
-export const LOOKS_IN_MENU: Record<LookId, boolean> = { metro: true, aether: true, orrery: true, inkwash: false, lorebook: false, party: false, atlas: false };
+export const LOOKS_IN_MENU: Record<LookId, boolean> = { pulsar: true, aether: true, orrery: true, metro: false, inkwash: false, lorebook: false, party: false, atlas: false };
 
 /** The looks a menu shows: those chosen (the defaults until the choices are known), and always the one in use. */
 export function looksInMenu(current: LookId, prefs: Readonly<Record<string, boolean>> | null): (typeof LOOKS)[number][] {

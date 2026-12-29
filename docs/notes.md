@@ -61,6 +61,31 @@ work and delete it here.
   Not done in what is built: tags; the wall's own order (only a space
   has one); a size for the tiles; nothing is stripped from a file yet
   (it matters when a picture is first shared, not before).
+- **Pulsar (29 December 2026): what is not settled or not seen.** The
+  owner saw Metro and said he had hoped for "a wild crazy futuristic
+  sci-fi look, something like Orrery but very different". Pulsar is that,
+  built again without his input, and he has seen it only in pictures: the
+  beam turning, the line that reads a page in and the console starting up
+  are the look, and nobody has watched them on his computer. Metro is
+  kept, out of the Look menu until he ticks it (Settings, Look). To hear
+  from him: whether this is the sci-fi he meant; the two lights (cyan and
+  violet); whether the beam is a pleasure or a distraction after an hour.
+  Not built, and worth it if he likes the look:
+  - a blip that flares as the beam passes it (left out: a hundred
+    animated blips cost more than the one layer the beam is);
+  - pointing at a character's name lighting their row in Contacts;
+  - the scope on a character's own page, for their timers alone;
+  - a light side. It is dark only, as Orrery and Lorebook are.
+  Known: the save in the test database is twelve days old, so the scope
+  was only ever seen with eight things on it. With a full roster in play
+  it holds up to nine blips a spoke; they step aside from each other
+  (`LANES`), which a test covers but no eye has judged.
+  Found on the way: Craft's research table was wider than its column and
+  pushed the page sideways in Party at 1180 (it only just fitted in the
+  other looks). It is held to its column now and scrolls inside its own
+  box there, which is still against "no table scrolls sideways": the
+  table wants about 700 pixels and has 574 to 610 at that width. Its
+  columns want dropping or its headers shortening.
 - **Metro, the Look menu and the default look (29 December 2026): what
   is not settled or not seen.** The owner asked for a new look with no
   input from him, so all of Metro is a first proposal he has seen only in

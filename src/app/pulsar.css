@@ -1,0 +1,990 @@
+@import "tailwindcss";
+@import "./quality.css";
+@import "./crosshair.css";
+@import "./update.css";
+@import "./settings.css";
+@import "./motion.css";
+@import "./boards.css";
+
+/*
+ * Pulsar — Nirnside on a ship's console.
+ *
+ * Owner, 29 December 2026, having seen Metro: "I was hoping a wild crazy
+ * futuristic sci-fi look, something like Orrery but very different."
+ *
+ * So this is Orrery's subject, time, seen from the other end. Orrery is a
+ * quiet night sky with time round a dial. Pulsar is a console in the void:
+ * a scanner whose beam turns over everything on a timer, where **time is
+ * distance and the character is the bearing** (lib/pulsar/scope.ts). What
+ * is ready sits at the core; what is nearly ready is close in.
+ *
+ * What it is made of:
+ *  - the void, with a floor of light running to a horizon behind
+ *    everything;
+ *  - projected light, not glass: hairlines, a bracket at each corner of
+ *    the viewport and of a panel, nothing frosted (that is Orrery) and
+ *    nothing rounded;
+ *  - two lights. Cyan is the console's own (what you can act on, where you
+ *    are). Violet is the second trace (the reset's ring, a riding lesson).
+ *    Green is ready, red is danger only, and gold is only gold;
+ *  - Oxanium, a squared face drawn for readouts, for names, titles and
+ *    every figure; Exo 2 to read (both SIL Open Font License, bundled:
+ *    src/app/fonts/OFL-Oxanium.txt, OFL-Exo2.txt).
+ *
+ * What it holds to:
+ *  - **drawn for Nirnside**: plain shapes and nobody's console. Nothing of
+ *    any film's, game's or series' interface is copied, and nothing of the
+ *    game's;
+ *  - **every moving thing is a transform or an opacity** (the beam, the
+ *    line that reads a new page in, the console starting up), so none of
+ *    it costs the page anything. The beam is the one thing that moves at
+ *    rest, and it is one layer;
+ *  - **nothing around the page holds it**: the viewport carries no
+ *    transform, filter or containment, so a window, a menu or Settings
+ *    inside it stands where it should;
+ *  - **never colour alone**: a part's state is a word in a plate of its
+ *    own shape, and what is ready is a round blip where what is coming is
+ *    a diamond;
+ *  - reduced motion: the beam stands still, no line passes, nothing starts
+ *    up.
+ *
+ * Dark only: a projection needs the dark, as Lorebook needs its torches.
+ * lib/pulsar/sheet.test.ts holds every text colour to 4.5:1 on every
+ * ground.
+ */
+
+html.pulsar {
+  color-scheme: dark;
+  --bg: #03060b;
+  --bg-elev: #070c15;
+  --surface: #0a1220;
+  --surface-2: #101b2d;
+  --border: #17293d;
+  --border-strong: #2a4d68;
+  --fg: #e4f6ff;
+  --fg-muted: #a4c0d0;
+  --fg-subtle: #7895a8;
+  --accent: #47e3ff;
+  --accent-fg: #021018;
+  --accent-soft: rgb(71 227 255 / 0.12);
+  --danger: #ff7387;
+  --ok: #5dfdb0;
+  --info: #8aa8ff;
+  --gold: #f0c86a;
+  --meter: #5f8196;
+  --meter-track: #122033;
+  --rank-mandatory: #b89cff;
+  --rank-extra: #6fa2ff;
+  --rank-completionist: #7f93a5;
+  --cp-craft: #6fe39a;
+  --cp-warfare: #6fb4ff;
+  --cp-fitness: #ff8088;
+  --craft-blacksmithing: #9fb1c4;
+  --craft-clothing: #c9a27e;
+  --craft-woodworking: #8fbf6e;
+  --craft-enchanting: #7f9cff;
+  --craft-alchemy: #e486ad;
+  --craft-provisioning: #ea9461;
+  --craft-jewelry: #62c9c3;
+  --shadow-pop: 0 0 0 1px rgb(71 227 255 / 0.22), 0 26px 70px rgb(0 0 0 / 0.82), 0 0 44px rgb(71 227 255 / 0.07);
+  --art-ink: #5fa9c4;
+  --art-light: #47e3ff;
+  --art-strength: 0.32;
+
+  /* The console's lights. */
+  --holo: #47e3ff;
+  --holo-2: #b792ff;
+  --pulse: #ff7ad9;
+  --holo-line: rgb(71 227 255 / 0.16);
+  --panel: linear-gradient(180deg, rgb(12 23 39 / 0.94), rgb(7 13 23 / 0.94));
+  /* One turn of the beam. */
+  --sweep: 8s;
+
+  --radius-sm: 0px;
+  --radius-md: 1px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 3px;
+  --top-h: 50px;
+  --rail-w: 214px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-meter: var(--meter);
+  --color-meter-track: var(--meter-track);
+  --color-gold: var(--gold);
+  --color-tier-mandatory: var(--rank-mandatory);
+  --color-tier-extra: var(--rank-extra);
+  --color-tier-completionist: var(--rank-completionist);
+  --color-cp-craft: var(--cp-craft);
+  --color-cp-warfare: var(--cp-warfare);
+  --color-cp-fitness: var(--cp-fitness);
+  --font-sans: var(--font-pulsar-text);
+  --font-display: var(--font-pulsar-display);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --color-q-trash: var(--q-trash);
+  --color-q-normal: var(--q-normal);
+  --color-q-fine: var(--q-fine);
+  --color-q-superior: var(--q-superior);
+  --color-q-epic: var(--q-epic);
+  --color-q-legendary: var(--q-legendary);
+  --color-q-mythic: var(--q-mythic);
+}
+
+html.pulsar,
+html.pulsar body {
+  height: 100%;
+  overflow: hidden;
+}
+html.pulsar body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-pulsar-text), system-ui, sans-serif;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+html.pulsar .font-display,
+.pulsar-title {
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.012em;
+}
+
+/* ── The frame ─────────────────────────────────────────────────────────── */
+
+.pulsar-root {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  grid-template-rows: var(--top-h) minmax(0, 1fr);
+  color: var(--fg);
+}
+
+/* The void: two far lights, and a floor of light running to the horizon. It is a layer beside the page, never around it. */
+.pulsar-void {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(110% 70% at 78% -12%, rgb(16 62 92 / 0.55) 0%, transparent 58%),
+    radial-gradient(80% 60% at 4% 112%, rgb(58 30 112 / 0.5) 0%, transparent 62%),
+    var(--bg);
+}
+.pulsar-void::before {
+  content: "";
+  position: absolute;
+  right: -60%;
+  bottom: -4%;
+  left: -60%;
+  height: 44%;
+  background-image:
+    linear-gradient(to right, rgb(71 227 255 / 0.26) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(71 227 255 / 0.26) 1px, transparent 1px);
+  background-size: 72px 72px;
+  transform: perspective(460px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 4%, transparent 88%);
+  mask-image: linear-gradient(to top, #000 4%, transparent 88%);
+  opacity: 0.42;
+}
+/* The horizon: one line of light where the floor ends. */
+.pulsar-void::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 40%;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(71 227 255 / 0.2) 30%, rgb(183 146 255 / 0.22) 70%, transparent);
+}
+
+.pulsar-top {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgb(4 8 15 / 0.86);
+  padding: 0 14px 0 16px;
+}
+/* The console's line of light, under the strip. It draws itself when the window opens. */
+.pulsar-top::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--holo) 0, rgb(71 227 255 / 0.5) 214px, rgb(71 227 255 / 0.12) 46%, transparent 78%);
+  transform-origin: 0 50%;
+  animation: pulsar-line 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  pointer-events: none;
+}
+.pulsar-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fg);
+  text-shadow: 0 0 18px rgb(71 227 255 / 0.5);
+}
+.pulsar-readouts {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  overflow: hidden;
+  margin-left: 14px;
+  white-space: nowrap;
+}
+.pulsar-readouts > span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 16px;
+  border-left: 1px solid var(--border-strong);
+}
+.pulsar-readouts i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+.pulsar-readouts b {
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--fg);
+}
+.pulsar-key {
+  display: inline-flex;
+  min-height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: rgb(10 18 32 / 0.6);
+  padding: 0 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: border-color 0.14s, color 0.14s;
+}
+.pulsar-key:hover,
+details[open] > .pulsar-key {
+  border-color: var(--holo);
+  color: var(--fg);
+}
+.pulsar-drop {
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-pop);
+}
+
+/* Every section, down the side. */
+.pulsar-rail {
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: rgb(4 8 15 / 0.62);
+  padding: 14px 0 20px 10px;
+  animation: pulsar-rail 0.5s 0.12s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+.pulsar-rail section + section {
+  margin-top: 14px;
+}
+.pulsar-rail-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 5px 12px;
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+.pulsar-rail-label::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
+}
+.pulsar-nav {
+  position: relative;
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 11px;
+  padding: 0 14px 0 12px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  /* The far corner is cut, as every plate of this console is. */
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%);
+}
+.pulsar-nav:hover {
+  background: rgb(71 227 255 / 0.07);
+  color: var(--fg);
+}
+.pulsar-nav[aria-current="page"] {
+  background: linear-gradient(90deg, rgb(71 227 255 / 0.24), rgb(71 227 255 / 0.05));
+  box-shadow: inset 2px 0 0 var(--holo);
+  color: var(--fg);
+  font-weight: 600;
+}
+.pulsar-nav[aria-current="page"] svg {
+  color: var(--holo);
+}
+
+/* The viewport. It scrolls, and carries nothing that would hold a fixed box. */
+.pulsar-main {
+  position: relative;
+  min-width: 0;
+  overflow: auto;
+}
+/* A bracket at each corner of the viewport. */
+.pulsar-main::before {
+  content: "";
+  position: fixed;
+  top: calc(var(--top-h) + 7px);
+  right: 7px;
+  bottom: 7px;
+  left: calc(var(--rail-w) + 7px);
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.75;
+  background:
+    linear-gradient(var(--holo), var(--holo)) left top / 20px 1.5px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) left top / 1.5px 20px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) right top / 20px 1.5px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) right top / 1.5px 20px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) left bottom / 20px 1.5px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) left bottom / 1.5px 20px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) right bottom / 20px 1.5px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) right bottom / 1.5px 20px no-repeat;
+}
+.pulsar-page {
+  padding: 24px 28px 44px;
+}
+/* The line that reads a new page in: once down the viewport, then gone. */
+.pulsar-wipe {
+  position: fixed;
+  top: var(--top-h);
+  right: 0;
+  left: var(--rail-w);
+  z-index: 5;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--holo) 20%, #d9fbff 50%, var(--holo) 80%, transparent);
+  box-shadow: 0 0 22px 3px rgb(71 227 255 / 0.55);
+  opacity: 0;
+  animation: pulsar-wipe 0.66s cubic-bezier(0.3, 0.1, 0.25, 1) both;
+}
+
+/* A character's pages, as a row of tabs. */
+.pulsar-seg {
+  display: inline-flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.pulsar-seg a {
+  display: inline-flex;
+  min-height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 13px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+.pulsar-seg a:hover {
+  color: var(--fg);
+}
+.pulsar-seg a[aria-current="page"] {
+  background: linear-gradient(180deg, rgb(71 227 255 / 0.04), rgb(71 227 255 / 0.2));
+  box-shadow: inset 0 -2px 0 var(--holo);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* ── A panel: projected, with a bracket at two corners ─────────────────── */
+
+.pulsar-panel {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(var(--holo), var(--holo)) left top / 14px 1.5px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) left top / 1.5px 14px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) right bottom / 14px 1.5px no-repeat,
+    linear-gradient(var(--holo), var(--holo)) right bottom / 1.5px 14px no-repeat,
+    var(--panel);
+  background-origin: border-box;
+}
+.pulsar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 11px 16px 10px;
+}
+.pulsar-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.pulsar-head h2::before {
+  content: "";
+  width: 3px;
+  height: 13px;
+  background: var(--holo);
+  box-shadow: 0 0 10px var(--holo);
+}
+.pulsar-head p {
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+.pulsar-go {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  background: var(--holo);
+  padding: 0 22px;
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent-fg);
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
+}
+.pulsar-go:hover {
+  background: #8ff0ff;
+}
+
+/* ── The scope's page ──────────────────────────────────────────────────── */
+
+.pulsar-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.pulsar-home-scope {
+  display: flex;
+  flex-direction: column;
+}
+.pulsar-home-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.pulsar-home-side > section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.pulsar-home-systems {
+  grid-column: 1 / -1;
+}
+
+.pulsar-scope {
+  position: relative;
+  width: 100%;
+  /* Never taller than the window has room for: the whole scope is seen at once. */
+  max-width: min(800px, calc((100dvh - var(--top-h) - 214px) * 1.1875));
+  margin: 4px auto 0;
+}
+.pulsar-scope svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+}
+.pulsar-scope-field {
+  fill: rgb(71 227 255 / 0.028);
+  stroke: rgb(71 227 255 / 0.4);
+  stroke-width: 1.2;
+}
+.pulsar-bezel {
+  fill: none;
+  stroke: rgb(71 227 255 / 0.45);
+  stroke-width: 5;
+  stroke-dasharray: 0.35 2.65;
+}
+.pulsar-ring {
+  fill: none;
+  stroke: var(--holo-line);
+  stroke-width: 1;
+}
+.pulsar-ring.now {
+  stroke: rgb(93 253 176 / 0.45);
+  stroke-dasharray: 2 6;
+}
+.pulsar-ring-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  fill: var(--fg-subtle);
+}
+.pulsar-reset circle {
+  fill: none;
+  stroke: var(--holo-2);
+  stroke-width: 1.3;
+  stroke-dasharray: 8 7;
+  opacity: 0.85;
+}
+.pulsar-reset text {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  fill: var(--holo-2);
+}
+.pulsar-spoke line {
+  stroke: rgb(71 227 255 / 0.1);
+  stroke-width: 1;
+}
+.pulsar-spoke.has-ready line {
+  stroke: rgb(93 253 176 / 0.38);
+}
+.pulsar-spoke > a:first-of-type text {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  fill: var(--fg-muted);
+}
+.pulsar-spoke.has-ready > a:first-of-type text {
+  fill: var(--ok);
+}
+.pulsar-spoke .n {
+  font-weight: 700;
+}
+.pulsar-spoke-end {
+  fill: var(--bg);
+  stroke: rgb(71 227 255 / 0.55);
+  stroke-width: 1.2;
+}
+.pulsar-spoke.has-ready .pulsar-spoke-end {
+  stroke: var(--ok);
+}
+.pulsar-spoke:hover line,
+.pulsar-spoke:focus-within line {
+  stroke: var(--holo);
+}
+.pulsar-spoke:hover > a:first-of-type text,
+.pulsar-spoke:focus-within > a:first-of-type text {
+  fill: var(--fg);
+}
+.pulsar-blip .dot {
+  fill: var(--holo);
+}
+.pulsar-blip.riding .dot {
+  fill: var(--holo-2);
+}
+.pulsar-blip.buff .dot {
+  fill: var(--pulse);
+}
+.pulsar-blip.ready .dot {
+  fill: var(--ok);
+  stroke: rgb(93 253 176 / 0.35);
+  stroke-width: 5;
+  paint-order: stroke;
+}
+.pulsar-blip .count {
+  font-size: 11.5px;
+  font-weight: 800;
+  fill: #02160c;
+}
+.pulsar-blip:hover .dot,
+.pulsar-blip:focus-visible .dot {
+  fill: #fff;
+}
+.pulsar-core {
+  fill: #050b14;
+  stroke: var(--holo);
+  stroke-width: 1.4;
+}
+.pulsar-core-n {
+  font-size: 34px;
+  font-weight: 700;
+  fill: var(--ok);
+}
+.pulsar-core-n.quiet {
+  fill: var(--fg-subtle);
+}
+.pulsar-core-w {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  fill: var(--fg-muted);
+}
+/* The beam: a wedge of light that trails its leading edge, with the core left clear. */
+.pulsar-beam {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 292deg, rgb(71 227 255 / 0.03) 300deg, rgb(71 227 255 / 0.2) 352deg, rgb(190 248 255 / 0.6) 359.4deg, transparent 360deg);
+  -webkit-mask-image: radial-gradient(circle closest-side, transparent 0 17.6%, #000 18%);
+  mask-image: radial-gradient(circle closest-side, transparent 0 17.6%, #000 18%);
+  animation: pulsar-sweep var(--sweep) linear infinite;
+}
+.pulsar-scope-note {
+  position: absolute;
+  bottom: 2px;
+  left: 14px;
+  font-size: 12.5px;
+  color: var(--holo-2);
+}
+
+.pulsar-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+}
+.pulsar-figures > div {
+  padding: 11px 16px 12px;
+}
+.pulsar-figures > div + div {
+  border-left: 1px solid var(--border);
+}
+.pulsar-figures dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+.pulsar-figures dd {
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--fg);
+}
+.pulsar-figures dd.words {
+  padding-top: 7px;
+  font-size: 18px;
+}
+.pulsar-figures small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--fg-subtle);
+}
+.pulsar-figures .ready dd {
+  color: var(--ok);
+  text-shadow: 0 0 22px rgb(93 253 176 / 0.45);
+}
+
+.pulsar-contacts {
+  display: flex;
+  flex-direction: column;
+}
+.pulsar-contact {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  min-height: 36px;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  font-size: 14px;
+}
+.pulsar-contact:last-child {
+  border-bottom: 0;
+}
+a.pulsar-contact:hover {
+  background: rgb(71 227 255 / 0.07);
+}
+.pulsar-contact .mark {
+  width: 8px;
+  height: 8px;
+  rotate: 45deg;
+  background: var(--holo);
+}
+.pulsar-contact .mark.riding {
+  background: var(--holo-2);
+}
+.pulsar-contact .mark.buff {
+  background: var(--pulse);
+}
+.pulsar-contact.ready .mark {
+  rotate: none;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgb(93 253 176 / 0.25);
+}
+.pulsar-contact .what,
+.pulsar-contact .who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pulsar-contact .what {
+  font-weight: 500;
+  color: var(--fg);
+}
+.pulsar-contact .who {
+  font-size: 13.5px;
+  color: var(--fg-muted);
+}
+.pulsar-contact .when {
+  min-width: 84px;
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--fg-muted);
+}
+.pulsar-contact.ready .when {
+  color: var(--ok);
+}
+.pulsar-more {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding: 9px 16px;
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+
+.pulsar-systems {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pulsar-systems a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  margin: -1px 0 0 -1px;
+  padding: 11px 14px 12px 16px;
+}
+.pulsar-systems a:hover {
+  background: rgb(71 227 255 / 0.07);
+}
+.pulsar-systems .part {
+  font-family: var(--font-pulsar-display), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--fg);
+}
+.pulsar-systems .fact {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+/* A part's state: a word in a plate of its own shape, so it is never said by colour alone. */
+.pulsar-systems .state {
+  border: 1px solid var(--border-strong);
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-subtle);
+}
+.pulsar-systems .attention .state {
+  border-color: var(--holo);
+  background: var(--holo);
+  color: var(--accent-fg);
+  box-shadow: 0 0 16px rgb(71 227 255 / 0.4);
+}
+.pulsar-systems .attention .part {
+  color: var(--holo);
+}
+.pulsar-systems .unknown .state {
+  border-style: dashed;
+}
+
+/* ── Shared boards, in this look ───────────────────────────────────────── */
+
+html.pulsar :focus-visible {
+  outline: 2px solid var(--holo);
+  outline-offset: 2px;
+}
+html.pulsar ::selection {
+  background: rgb(71 227 255 / 0.3);
+}
+html.pulsar .party-module {
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+html.pulsar a.party-module:hover {
+  border-color: var(--holo);
+}
+html.pulsar .nirn-tip {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  box-shadow: var(--shadow-pop);
+}
+html.pulsar .area-art {
+  opacity: 0.3;
+}
+html.pulsar ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html.pulsar ::-webkit-scrollbar-thumb {
+  background: rgb(71 227 255 / 0.24);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html.pulsar ::-webkit-scrollbar-thumb:hover {
+  background: rgb(71 227 255 / 0.5);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html.pulsar ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── Motion: transforms and opacities only ─────────────────────────────── */
+
+@keyframes pulsar-sweep {
+  from {
+    rotate: 0turn;
+  }
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes pulsar-wipe {
+  0% {
+    opacity: 0.95;
+    transform: translateY(0);
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(100dvh - var(--top-h)));
+  }
+}
+@keyframes pulsar-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pulsar-rail {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The scope starting up: its rings open from the core, once a window (the document is marked when it has). */
+@keyframes pulsar-open {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulsar-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+html.pulsar:not([data-scope-drawn]) .pulsar-scope .pulsar-ring,
+html.pulsar:not([data-scope-drawn]) .pulsar-scope .pulsar-bezel,
+html.pulsar:not([data-scope-drawn]) .pulsar-scope .pulsar-scope-field {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: pulsar-open 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+html.pulsar:not([data-scope-drawn]) .pulsar-scope .pulsar-spoke,
+html.pulsar:not([data-scope-drawn]) .pulsar-scope .pulsar-reset,
+html.pulsar:not([data-scope-drawn]) .pulsar-scope .pulsar-beam {
+  animation: pulsar-show 0.5s 0.45s both;
+}
+html.pulsar:not([data-scope-drawn]) .pulsar-scope .pulsar-beam {
+  animation: pulsar-show 0.5s 0.45s both, pulsar-sweep var(--sweep) linear infinite;
+}
+
+@media (max-width: 1360px) {
+  html.pulsar {
+    --rail-w: 196px;
+  }
+  .pulsar-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pulsar-systems {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulsar-beam,
+  .pulsar-top::after,
+  .pulsar-rail,
+  html.pulsar:not([data-scope-drawn]) .pulsar-scope * {
+    animation: none !important;
+  }
+  .pulsar-wipe {
+    display: none;
+  }
+}

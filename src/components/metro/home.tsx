@@ -1,20 +1,15 @@
 import Link from "next/link";
 import { Until } from "@/components/live-time";
-import { PARTY_NAV, navItemVisible } from "@/components/party/areas";
-import { dayWords } from "@/components/raids/words";
-import { galleryTotals } from "@/lib/db/gallery";
-import { gameRules, resetClock } from "@/lib/db/game-knowledge";
-import { formatNumber } from "@/lib/format";
-import { readAccountCompanions } from "@/lib/game/companions";
+import { PARTY_NAV } from "@/components/party/areas";
+import { resetClock } from "@/lib/db/game-knowledge";
 import { currentUnix, nextEsoResetAt } from "@/lib/game/daily-reset";
 import { metroLines } from "@/lib/metro/lines";
 import { toMetroHref } from "@/lib/metro/links";
-import { layNetwork, SERVICE_WORDS, type MetroLine, type Service } from "@/lib/metro/network";
+import { layNetwork, SERVICE_WORDS, type MetroLine } from "@/lib/metro/network";
 import { readSky, type OrreryEvent } from "@/lib/orrery/events";
 import { motionCharacters, roster } from "@/lib/party/data";
-import { libraryTallies } from "@/lib/party/library";
-import { account, achievementsSummary, collectionsSummary, planProgress, rosterRows, treasury } from "@/lib/party/overview";
-import { raidCalendarData } from "@/lib/party/raids";
+import { partsInOrder, partStatus } from "@/lib/party/part-status";
+import { account } from "@/lib/party/overview";
 import { shellFrame } from "@/lib/party/shell";
 
 function safe<T>(fn: () => T, fallback: T): T {
@@ -108,51 +103,14 @@ export function MetroHome() {
   const members = frame?.members ?? [];
   const lines = metroLines(off, members);
   const sky = safe(() => readSky(motionCharacters(), now, clock, page), null);
-  const rows = safe(() => rosterRows(a), []);
-  const money = safe(() => treasury(a, characters), null);
-  const col = safe(() => collectionsSummary(a), null);
-  const ach = safe(() => achievementsSummary(), []);
-  const plans = safe(() => planProgress(), []).filter((p) => p.all.total > 0);
-  const companions = safe(() => readAccountCompanions(a.companions ?? [], gameRules().companionMaxLevel), []);
-  const calendar = safe(() => raidCalendarData(), null);
-  const library = safe(() => libraryTallies(), null);
-  const album = safe(() => galleryTotals(), { pictures: 0, starred: 0, newest: null });
-
-  const idle = rows.reduce((n, r) => n + (r.research?.idle ?? 0), 0);
-  const dailiesKnown = rows.some((r) => r.dailies != null);
-  const dailiesLeft = rows.reduce((n, r) => n + (r.dailies ? Math.max(0, r.dailies.total - r.dailies.done) : 0), 0);
-  const achDone = ach.reduce((n, t) => n + t.done, 0);
-  const achTotal = ach.reduce((n, t) => n + t.total, 0);
-  const plansMet = plans.filter((p) => p.all.done >= p.all.total).length;
-  const nextRun = (calendar?.raids ?? []).filter((r) => r.next != null).sort((x, y) => x.next!.localeCompare(y.next!) || x.raid.time.localeCompare(y.raid.time))[0];
-  const shards = rows.reduce((n, r) => n + (r.skyshards?.absorbed ?? 0), 0);
   const ready = sky?.ready ?? [];
   // The reset has a row of its own at the foot of the board, for every line.
   const soon = (sky?.upcoming ?? []).filter((e) => e.kind !== "reset");
   const resetAt = nextEsoResetAt(now, clock);
-  const pct = (done: number, total: number) => (total > 0 ? Math.floor((done / total) * 100) : 0);
-
-  // How each part stands: a transit system's three words, and the plain fact after them.
-  const service: Record<string, [Service, string]> = {
-    inventory: ["good", money ? `${formatNumber(money.gold)} gold` : "Nothing read yet"],
-    collections: ["good", col && col.pieces.total > 0 ? `${pct(col.pieces.collected, col.pieces.total)}% of set pieces collected` : "No set collection read yet"],
-    achievements: [achTotal > 0 && achDone < achTotal ? "good" : "good", achTotal > 0 ? `${achDone} of ${achTotal} tracked done` : "Nothing tracked yet"],
-    dailies: !dailiesKnown ? ["unknown", "No save since the reset"] : dailiesLeft > 0 ? ["attention", `${dailiesLeft} tracked ${dailiesLeft === 1 ? "daily" : "dailies"} left today`] : ["good", "All tracked dailies done"],
-    companions: ["good", `${companions.length} unlocked`],
-    "skill-points": ["good", shards > 0 ? `${formatNumber(shards)} skyshards absorbed` : "Skyshards, quests and dungeons"],
-    gallery: ["good", `${formatNumber(album.pictures)} ${album.pictures === 1 ? "picture" : "pictures"}`],
-    characters: ["good", `${members.length} characters`],
-    knowledge: idle > 0 ? ["attention", `${idle} research ${idle === 1 ? "slot" : "slots"} idle`] : ["good", "Every research slot busy"],
-    encyclopedia: ["good", library?.sets ? `${library.sets.have} of ${library.sets.total} sets complete` : "The live game, as scanned"],
-    planner: plans.length === 0 ? ["unknown", "No plans set"] : plansMet < plans.length ? ["attention", `${plansMet} of ${plans.length} plans met`] : ["good", "Every plan met"],
-    builds: ["good", "Gear, as planned"],
-    raids: nextRun ? ["good", `${nextRun.raid.title}, ${dayWords(nextRun.next!)} at ${nextRun.raid.time}`] : ["unknown", "Nothing planned"],
-  };
-  const lineOf = new Map(PARTY_NAV.flatMap((g) => g.items.map((i) => [i.id, lines.find((l) => l.stations.some((s) => s.href === toMetroHref(i.href)))?.id ?? "system"] as const)));
-  const parts = PARTY_NAV.flatMap((g) => g.items).filter((i) => service[i.id] && navItemVisible(i, off));
-  // What needs the player comes first; within that, the lines in their own order.
-  const order: Service[] = ["attention", "unknown", "good"];
-  const listed = [...parts].sort((x, y) => order.indexOf(service[x.id][0]) - order.indexOf(service[y.id][0]));
+  // How each part stands (lib/party/part-status.ts), in a transit system's three words.
+  const status = safe(() => partStatus(), {});
+  const lineOf = new Map(PARTY_NAV.flatMap((g) => g.items.map((i) => [i.id, lines.find((l) => l.stations.some((st) => st.href === toMetroHref(i.href)))?.id ?? "system"] as const)));
+  const listed = partsInOrder(status, off);
   const departures = [...ready.slice(0, 5).map((e) => ({ e, ready: true })), ...soon.slice(0, Math.max(3, 9 - Math.min(5, ready.length))).map((e) => ({ e, ready: false }))];
 
   return (
@@ -190,16 +148,13 @@ export function MetroHome() {
           <strong>Service</strong> how every part stands
         </p>
         <div className="metro-service">
-          {listed.map((i) => {
-            const [state, fact] = service[i.id];
-            return (
-              <Link key={i.id} href={toMetroHref(i.href)} className={`metro-line-${lineOf.get(i.id)}`}>
-                <span className="part">{i.label}</span>
-                <span className="fact">{fact}</span>
-                <span className={`metro-pill ${state}`}>{SERVICE_WORDS[state]}</span>
-              </Link>
-            );
-          })}
+          {listed.map((i) => (
+            <Link key={i.id} href={toMetroHref(i.href)} className={`metro-line-${lineOf.get(i.id)}`}>
+              <span className="part">{i.label}</span>
+              <span className="fact">{i.fact}</span>
+              <span className={`metro-pill ${i.state}`}>{SERVICE_WORDS[i.state]}</span>
+            </Link>
+          ))}
         </div>
       </section>
 
