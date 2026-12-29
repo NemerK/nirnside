@@ -38,8 +38,8 @@ test("reduced motion stills it, and Inkwash only fades", () => {
 });
 
 test("every look carries it, and every frame says what arrives", () => {
-  for (const sheet of ["globals.css", "party.css", "orrery.css", "lorebook.css", "inkwash.css", "aether.css", "metro.css", "pulsar.css"]) assert.ok(read("src", "app", sheet).includes('@import "./motion.css";'), sheet);
-  for (const shell of [["party", "party-shell.tsx"], ["orrery", "shell.tsx"], ["lorebook", "shell.tsx"], ["inkwash", "shell.tsx"], ["aether", "shell.tsx"], ["metro", "shell.tsx"], ["pulsar", "shell.tsx"], ["atlas", "shell.tsx"]]) assert.ok(read("src", "components", ...shell).includes("data-arrive"), shell.join("/"));
+  for (const sheet of ["globals.css", "party.css", "orrery.css", "lorebook.css", "inkwash.css", "aether.css", "metro.css", "pulsar.css", "aspect.css"]) assert.ok(read("src", "app", sheet).includes('@import "./motion.css";'), sheet);
+  for (const shell of [["party", "party-shell.tsx"], ["orrery", "shell.tsx"], ["lorebook", "shell.tsx"], ["inkwash", "shell.tsx"], ["aether", "shell.tsx"], ["metro", "shell.tsx"], ["pulsar", "shell.tsx"], ["aspect", "shell.tsx"], ["atlas", "shell.tsx"]]) assert.ok(read("src", "components", ...shell).includes("data-arrive"), shell.join("/"));
   assert.ok(read("src", "components", "live.tsx").includes("<Motion />"), "Live carries the mover into every frame");
 });
 

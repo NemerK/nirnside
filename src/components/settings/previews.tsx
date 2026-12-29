@@ -118,6 +118,7 @@ const LOOK_INK: Record<LookId, { bg: string; panel: string; line: string; ink: s
   aether: { bg: "#e8ebf2", panel: "#fdfdfe", line: "#d5dae4", ink: "#161920", accent: "#2f4fe0" },
   metro: { bg: "#e8ebf2", panel: "#fdfdfe", line: "#d5dae4", ink: "#161920", accent: "#2f4fe0" },
   pulsar: { bg: "#03060b", panel: "#0a1220", line: "#17293d", ink: "#e4f6ff", accent: "#47e3ff" },
+  aspect: { bg: "#07080d", panel: "#12151f", line: "#242a3a", ink: "#eef0f6", accent: "#a8b8ff" },
   atlas: { bg: "#14161c", panel: "#20242d", line: "#323846", ink: "#d8dbe3", accent: "#8aa0e8" },
 };
 
@@ -178,6 +179,36 @@ export function LookWindow({ look }: { look: LookId }) {
         {panel(29, 62, 64, 26)}
         {text(33, 70, 40)}
         {text(33, 78, 30)}
+      </>
+    );
+  } else if (look === "aspect") {
+    // A character's page: their class's light on the night, the emblem in its ring, the name, the rule, and the class at work beside it (here a Warden's green).
+    const light = "#6fdc8c";
+    body = (
+      <>
+        <i style={at(0, 0, 100, 100, { background: `radial-gradient(90% 80% at 14% 0%, ${light}33, transparent 62%)` })} />
+        <i style={at(0, 0, 100, 17, { borderBottom: `1px solid ${c.line}` })} />
+        {text(4, 3.6, 13, true)}
+        {[0, 1, 2, 3, 4, 5].map((i) => text(4 + i * 9, 11, 6, i === 2))}
+        <i style={{ left: "6%", top: "27%", width: "13%", aspectRatio: "1", borderRadius: "50%", border: `1px solid ${light}`, background: `radial-gradient(circle, ${light}40, transparent 70%)` }} />
+        <i style={{ left: "10.8%", top: "35.5%", width: "3.4%", aspectRatio: "1", borderRadius: "70% 0 70% 0", background: light }} />
+        {text(24, 30, 8)}
+        <i style={at(24, 36, 30, 6, { background: c.ink, opacity: 0.9, borderRadius: 2 })} />
+        {text(24, 46, 22)}
+        <i style={at(4, 56, 92, 0.8, { background: `linear-gradient(90deg, ${light}, transparent 70%)` })} />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <i key={i} style={{ left: `${30 + i * 5.5}%`, top: `${52 - (i % 3) * 1.5}%`, width: 0, height: 0, borderLeft: "3px solid transparent", borderRight: "3px solid transparent", borderBottom: `${7 + (i % 3) * 3}px solid ${light}`, opacity: 0.8 }} />
+        ))}
+        <i style={at(64, 32, 22, 17, { border: `1px solid ${light}`, background: `${light}22`, borderRadius: "46% 40% 18% 18%" })} />
+        {[[58, 30], [60, 40], [56, 36], [90, 28]].map(([l, t], i) => (
+          <i key={i} style={{ left: `${l}%`, top: `${t}%`, width: "1%", aspectRatio: "1", borderRadius: "50%", background: "#c4ecff", opacity: 0.8 }} />
+        ))}
+        {panel(4, 64, 28, 28, { borderRadius: 7 })}
+        {panel(36, 64, 28, 28, { borderRadius: 7 })}
+        {panel(68, 64, 28, 28, { borderRadius: 7 })}
+        {text(7, 70, 12, true)}
+        {text(39, 70, 12, true)}
+        {text(71, 70, 12, true)}
       </>
     );
   } else if (look === "pulsar") {

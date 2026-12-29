@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getDb, remember, settingsWrite } from "./index";
 import { planChanged } from "./plan-changed";
-import { ROLE_COLOR_RE, type Role, type RoleAssignments } from "../roles/types";
+import { OFFICIAL_ROLES, ROLE_COLOR_RE, type OfficialRoleId, type Role, type RoleAssignments } from "../roles/types";
 import { roleIcon } from "../roles/icons";
 
 export function ensureRoleTables() {
@@ -22,6 +22,59 @@ export function ensureRoleTables() {
   // The icon a player gave a role (December 2026). Added to a table that may be older.
   const cols = getDb().prepare("PRAGMA table_info(roles)").all() as { name: string }[];
   if (!cols.some((c) => c.name === "icon")) getDb().exec("ALTER TABLE roles ADD COLUMN icon TEXT");
+  if (!cols.some((c) => c.name === "official")) getDb().exec("ALTER TABLE roles ADD COLUMN official TEXT");
+  ensureOfficialRoles();
+}
+
+/**
+ * Nirnside's own three roles are there in every install (roles/types.ts).
+ * A role the player already made under one of their names becomes the
+ * official one where it stands: its id is kept, so its characters and its
+ * targets are, and so are the colour and icon the player gave it. Only its
+ * name is set to the official one. Otherwise the role is added, first in
+ * the list. Checked on every use and written only when one is missing.
+ */
+function ensureOfficialRoles() {
+  const conn = getDb();
+  const have = new Set((conn.prepare("SELECT official FROM roles WHERE official IS NOT NULL").all() as { official: string }[]).map((r) => r.official));
+  if (OFFICIAL_ROLES.every((o) => have.has(o.id))) return;
+  const rows = conn.prepare("SELECT id, name, official FROM roles").all() as { id: string; name: string; official: string | null }[];
+  const min = (conn.prepare("SELECT COALESCE(MIN(sortOrder), 0) AS m FROM roles").get() as { m: number }).m;
+  conn.transaction(() => {
+    OFFICIAL_ROLES.forEach((o, i) => {
+      if (have.has(o.id)) return;
+      const theirs = rows.find((r) => r.official == null && o.aliases.includes(r.name.trim().toLowerCase()));
+      if (theirs) {
+        const clash = rows.some((r) => r.id !== theirs.id && r.name.trim().toLowerCase() === o.name.toLowerCase());
+        conn.prepare("UPDATE roles SET official = ?, name = ? WHERE id = ?").run(o.id, clash ? theirs.name : o.name, theirs.id);
+        theirs.official = o.id;
+        return;
+      }
+      conn
+        .prepare("INSERT INTO roles (id, name, color, icon, sortOrder, official) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(`official-${o.id}`, o.name, o.color, o.icon, min - OFFICIAL_ROLES.length + i, o.id);
+    });
+  })();
+}
+
+/** Which of Nirnside's own roles a character plays, for a look that draws by role: the one given first, or none. The player's own word, never the game's. */
+export function officialRoleOf(characterId: string): OfficialRoleId | null {
+  return officialRoles()[characterId] ?? null;
+}
+
+/** characterId → the official role given to them first. */
+export function officialRoles(): Record<string, OfficialRoleId> {
+  return remember("officialRoles", () => {
+    const rows = db()
+      .prepare(
+        `SELECT cr.characterId, r.official FROM character_roles cr
+         JOIN roles r ON r.id = cr.roleId WHERE r.official IS NOT NULL ORDER BY cr.rowid ASC`,
+      )
+      .all() as { characterId: string; official: OfficialRoleId }[];
+    const out: Record<string, OfficialRoleId> = {};
+    for (const r of rows) out[r.characterId] ??= r.official;
+    return out;
+  });
 }
 
 /** An icon id as kept: one Nirnside draws, or none. Anything else is refused, never stored. */
@@ -50,7 +103,7 @@ function assertColor(color: string): string {
 export function listRoles(): Role[] {
   return remember("roles", () =>
     db()
-      .prepare("SELECT id, name, color, icon, sortOrder FROM roles ORDER BY sortOrder ASC, name ASC")
+      .prepare("SELECT id, name, color, icon, sortOrder, official FROM roles ORDER BY sortOrder ASC, name ASC")
       .all() as Role[],
   );
 }
@@ -77,7 +130,7 @@ function readAssignments(): RoleAssignments {
 }
 
 export function getRole(id: string): Role | null {
-  const row = db().prepare("SELECT id, name, color, icon, sortOrder FROM roles WHERE id = ?").get(id) as Role | undefined;
+  const row = db().prepare("SELECT id, name, color, icon, sortOrder, official FROM roles WHERE id = ?").get(id) as Role | undefined;
   return row ?? null;
 }
 
@@ -99,7 +152,7 @@ function writeCreateRole(rawName: string, rawColor: string, rawIcon?: string | n
   if (taken) throw new Error(`A role named “${name}” already exists.`);
 
   const max = conn.prepare("SELECT COALESCE(MAX(sortOrder), -1) AS m FROM roles").get() as { m: number };
-  const role: Role = { id: randomUUID(), name, color, icon, sortOrder: max.m + 1 };
+  const role: Role = { id: randomUUID(), name, color, icon, sortOrder: max.m + 1, official: null };
   conn.prepare("INSERT INTO roles (id, name, color, icon, sortOrder) VALUES (@id, @name, @color, @icon, @sortOrder)").run(role);
   return role;
 }
@@ -112,6 +165,7 @@ function writeUpdateRole(id: string, patch: { name?: string; color?: string; ico
   const existing = getRole(id);
   if (!existing) throw new Error("That role is gone.");
   const name = patch.name != null ? normalizeName(patch.name) : existing.name;
+  if (existing.official && name !== existing.name) throw new Error(`${existing.name} is one of Nirnside's own roles and keeps its name. Its colour and icon are yours to change.`);
   if (!name) throw new Error("Give the role a name.");
   if (name.length > 32) throw new Error("Role names are 32 characters or fewer.");
   const color = patch.color != null ? assertColor(patch.color) : existing.color;
@@ -133,6 +187,8 @@ export function deleteRole(id: string): void {
 }
 
 function writeDeleteRole(id: string) : void {
+  const existing = getRole(id);
+  if (existing?.official) throw new Error(`${existing.name} is one of Nirnside's own roles and stays. Take it off a character instead.`);
   db().prepare("DELETE FROM roles WHERE id = ?").run(id);
   planChanged("role");
 }

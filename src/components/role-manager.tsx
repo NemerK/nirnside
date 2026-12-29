@@ -104,8 +104,9 @@ export function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: (
   return (
     <Modal title="Roles" onClose={onClose} maxWidthClass="max-w-xl">
       <p className="mb-4 text-sm text-fg-muted">
-        Your labels, stored only on this machine. Create them here, give each a color and an icon, then assign one or
-        more on any character. Snapshot imports do not wipe them.
+        Tank, Healer and Damage Dealer are Nirnside&apos;s own and always here; the rest are your labels. Everything is
+        stored only on this machine. Give each a color and an icon, then assign one or more on any character. Snapshot
+        imports do not wipe them.
       </p>
       {roles.length > 0 ? (
         <ul className="mb-4 space-y-2">
@@ -142,14 +143,20 @@ export function RoleManagerModal({ roles, onClose }: { roles: Role[]; onClose: (
                   </button>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => remove(r.id)}
-                className="rounded p-1 text-fg-subtle hover:text-danger"
-                aria-label={`Delete ${r.name}`}
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              {r.official ? (
+                <span className="shrink-0 text-xs text-fg-subtle" title="One of Nirnside's own roles: it cannot be deleted or renamed. Its colour and icon are yours.">
+                  Nirnside&apos;s own
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => remove(r.id)}
+                  className="rounded p-1 text-fg-subtle hover:text-danger"
+                  aria-label={`Delete ${r.name}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
               </div>
               {picking === r.id ? (
                 <div className="border-t border-border px-3 py-3">

@@ -107,7 +107,7 @@ export default async function CharacterSheet({ params }: PageProps<"/party/c/[id
     <div className="mx-auto w-full max-w-[1400px]">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[30px] leading-tight text-fg">{c.name}</h1>
+          <h1 data-character-name className="font-display text-[30px] leading-tight text-fg">{c.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-fg-muted">
             <span>
               {c.race} <span style={{ color }}>{c.class}</span> ·{" "}

@@ -21,7 +21,7 @@ before(async () => {
 
 describe("a role's icon", () => {
   it("is none on a role made before icons, and the role is kept", () => {
-    assert.deepEqual(roles.listRoles(), [{ id: "old-tank", name: "Tank", color: "#3f7fd6", icon: null, sortOrder: 0 }]);
+    assert.deepEqual(roles.getRole("old-tank"), { id: "old-tank", name: "Tank", color: "#3f7fd6", icon: null, sortOrder: 0, official: "tank" });
   });
 
   it("is set, changed and taken off by the player", () => {
@@ -45,5 +45,40 @@ describe("a role's icon", () => {
     assert.throws(() => roles.updateRole("old-tank", { icon: "https://example.com/x.png" }), /not one Nirnside has/);
     assert.throws(() => roles.createRole("Odd", "#888888", "<svg>"), /not one Nirnside has/);
     assert.equal(roles.getRole("old-tank")?.icon, null);
+  });
+});
+
+describe("Nirnside's own roles", () => {
+  it("are always there: a role the player had under one of their names becomes it, the others are added", () => {
+    const own = roles.listRoles().filter((r) => r.official);
+    assert.deepEqual(own.map((r) => r.official).sort(), ["dd", "healer", "tank"]);
+    // The player's own Tank kept its id, so its characters and targets are kept.
+    assert.equal(own.find((r) => r.official === "tank")?.id, "old-tank");
+    assert.equal(own.find((r) => r.official === "dd")?.name, "Damage Dealer");
+    assert.equal(own.find((r) => r.official === "healer")?.icon, "healing-staff");
+  });
+
+  it("cannot be deleted or renamed; their colour and icon are the player's", () => {
+    assert.throws(() => roles.deleteRole("old-tank"), /Nirnside's own roles and stays/);
+    assert.throws(() => roles.updateRole("old-tank", { name: "Meat shield" }), /keeps its name/);
+    assert.equal(roles.updateRole("old-tank", { color: "#223344" }).color, "#223344");
+    assert.ok(roles.listRoles().some((r) => r.official === "tank"));
+    // A role of the player's own goes as before.
+    const mine = roles.createRole("Bank alt", "#777777");
+    roles.deleteRole(mine.id);
+    assert.equal(roles.getRole(mine.id), null);
+  });
+
+  it("give a look a character's role: the official one given first, and none until one is", () => {
+    const id = (o: string) => roles.listRoles().find((r) => r.official === o)!.id;
+    const crafter = roles.createRole("Crafter", "#445566");
+    assert.equal(roles.officialRoleOf("c1"), null);
+    roles.setCharacterRole("c1", crafter.id, true);
+    assert.equal(roles.officialRoleOf("c1"), null, "a role of the player's own says nothing to a look");
+    roles.setCharacterRole("c1", id("healer"), true);
+    roles.setCharacterRole("c1", id("dd"), true);
+    assert.equal(roles.officialRoleOf("c1"), "healer");
+    roles.setCharacterRole("c1", id("healer"), false);
+    assert.equal(roles.officialRoleOf("c1"), "dd");
   });
 });
