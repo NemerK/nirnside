@@ -37,6 +37,14 @@ export const PREFERENCES = [
     fallback: true,
   },
   {
+    id: "aspectAmbient",
+    category: "look",
+    label: "Drifting effects in Aspect",
+    description:
+      "In the Aspect look, a character's page has small things that keep moving: embers, motes of light, falling leaves. Off: only the class's main picture is drawn, and the page is calmer.",
+    fallback: true,
+  },
+  {
     id: "whatsNew",
     category: "about",
     label: "Show what's new after an update",
@@ -45,7 +53,8 @@ export const PREFERENCES = [
     fallback: true,
   },
   // Which looks the Look menu offers (lib/looks.ts `looksInMenu`). The Look page draws these together, on the looks themselves.
-  { id: "menuPulsar", category: "look", row: "lookMenu", label: "Pulsar in the Look menu", description: "Offer Pulsar in every look's Look menu.", fallback: true },
+  { id: "menuAspect", category: "look", row: "lookMenu", label: "Aspect in the Look menu", description: "Offer Aspect in every look's Look menu.", fallback: true },
+  { id: "menuPulsar", category: "look", row: "lookMenu", label: "Pulsar in the Look menu", description: "Offer Pulsar in every look's Look menu.", fallback: false },
   { id: "menuMetro", category: "look", row: "lookMenu", label: "Metro in the Look menu", description: "Offer Metro in every look's Look menu.", fallback: false },
   { id: "menuAether", category: "look", row: "lookMenu", label: "Aether in the Look menu", description: "Offer Aether in every look's Look menu.", fallback: true },
   { id: "menuOrrery", category: "look", row: "lookMenu", label: "Orrery in the Look menu", description: "Offer Orrery in every look's Look menu.", fallback: true },

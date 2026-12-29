@@ -61,6 +61,33 @@ work and delete it here.
   Not done in what is built: tags; the wall's own order (only a space
   has one); a size for the tiles; nothing is stripped from a file yet
   (it matters when a picture is first shared, not before).
+- **Aspect (30 December 2026): what is built, what is not, what nobody
+  has seen.** The owner did not take to Pulsar ("not happy with this
+  theme at all") and asked for something sleek that stays with ESO, with
+  each class's own animations; then for Tank, Healer and Damage Dealer as
+  Nirnside's own roles with a picture each. He chose from a prototype and
+  said "good enough for now, let's go with that" and "we can continue
+  changing stuff after". Built: the official roles; the look's frame; a
+  character's stage with all twenty-one pictures; the first page as
+  crests. Pulsar and Metro are kept, out of the Look menu until ticked.
+  Not built, in the order he heard: the first page as a night sky of the
+  characters (he did not answer that question; it was my assumption);
+  a small sign on each account page (skyshard beam, forge sparks,
+  constellation, sunrise, campfire).
+  To hear from him: whether the pictures sit well over real pages (in
+  the prototype there were three cards under them, here there are full
+  tables); whether the sky above the hero (40 px, so wings and standards
+  are not cut by the strip) is worth the room; whether embers drifting
+  over text are a pleasure after an hour (the switch is in Settings);
+  whether "Damage Dealer" should read "DD" where room is short.
+  Not seen by anyone: the look in the app's own window on Windows; how
+  heavy the pictures are on his graphics card (they are transforms,
+  opacities and a few blurs; the headless browser here drew them without
+  trouble, which says little about his). Thin spots I know of: the
+  Sorcerer's and Warden's role pictures rest on my own reading of what
+  those roles use, not on a source; the Nightblade healer has the least
+  to show. With subclassing a character's lines may not be their
+  class's: the look goes by the class all the same.
 - **Pulsar (29 December 2026): what is not settled or not seen.** The
   owner saw Metro and said he had hoped for "a wild crazy futuristic
   sci-fi look, something like Orrery but very different". Pulsar is that,

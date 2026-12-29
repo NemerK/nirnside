@@ -18,7 +18,8 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Eight looks, one app.** *Pulsar* (a ship's console in the void: a
+- **Nine looks, one app.** *Aspect* (every character in their class's and
+  role's own light, `/aspect`), *Pulsar* (a ship's console in the void: a
   scanner over everything on a timer, `/pulsar`), *Metro* (Nirnside as a
   transit system: lines,
   stations and a departure board, light and dark, `/metro`), *Aether* (one
@@ -33,7 +34,7 @@ game works, so every page reads the same answers.
   Orrery until one has been chosen (owner, 29 December 2026: "Orrery is
   default for now"; `DEFAULT_LOOK`). **The player chooses which looks the
   Look menu offers** (same day: "which themes you want in your selection
-  tab"): Pulsar, Aether and Orrery until they say otherwise, the other five
+  tab"): Aspect, Aether and Orrery until they say otherwise, the other six
   kept in Settings, where every look can always be worn (§7, "What the
   looks share"). No look was removed for this. An earlier
   look, *Ledger* (sage paper, a teal accent), was removed in November 2026;
@@ -501,6 +502,19 @@ including a server. Database access lives in `src/lib/db/`.
   beside "Skill lines" on a character's Skills page sets it
   (`LineTickSetting`), as does Settings; the grid's legend says which rule
   is on.
+- **Three roles are Nirnside's own** (owner, 30 December 2026: "Nirnside
+  should have Tank, Healer, Damage Dealer (or DD) as official ranks that
+  cannot be deleted, and then we can create subthemes for each"). Every
+  install has them (`OFFICIAL_ROLES` in `lib/roles/types.ts`, ensured by
+  `lib/db/roles.ts`); they cannot be deleted or renamed, and their colour
+  and icon are still the player's to change. A role the player had already
+  made under one of their names (Tank; Healer; DPS, DD, Damage) became the
+  official one where it stood, with its characters, targets, colour and
+  icon kept. Roles of the player's own making stay beside them, as before.
+  **Which role a character plays is still the player's word, never the
+  game's**: no save says it. A look may draw by it (Aspect does:
+  `officialRoleOf`, the first official role given to a character), and
+  nothing reads it as the game's state.
 - **A role carries the icon its player picks** (owner, December 2026:
   an assortment befitting the game, heavy armor for a tank, dual wield
   swords for a damage dealer, and so on). Roles are the player's own
@@ -1101,6 +1115,89 @@ all three ("Mix them, go wild") and had the look started over around that.
   `toAetherHref` maps links. Checking a change to the flights takes a
   browser: nothing in `npm test` sees a card fly (`docs/notes.md`).
 
+### The Aspect look
+
+Aspect (`src/app/(aspect)/aspect`, `src/components/aspect`,
+`src/lib/aspect`, `src/app/aspect.css`, `src/app/aspect-fx.css`) shows
+every character in their class's and role's own light (owner, 30 December
+2026, having sent Pulsar back: "something futuristic, sleek, but stick to
+the ESO theme somehow … we enter Templar screen, it gives me cool Templar
+animations, suitable for ESO, likewise for other classes"). He chose it
+from a prototype, asked for each class to be true to what it does in the
+game, then for three pictures a class, one for each of Nirnside's own
+roles (§7, "Three roles are Nirnside's own").
+
+- **A character's page is a stage** (`AspectStage` in `character-bar.tsx`):
+  their emblem in a ring, their class and role, their name large, and
+  around it what that class does in that role. The character's pages are
+  tabs under it, and the page itself follows. The twenty-one pictures,
+  each after abilities players of that class and role really use:
+
+  | Class | Damage Dealer | Tank | Healer |
+  | --- | --- | --- | --- |
+  | Templar | jabs, a blazing spear, the sigil and the beam of light | a sun shield and a ring of fire about them, a rune on the ground | wide circles of light on the ground, light falling |
+  | Dragonknight | the lash of flame, a fist of stone, a standard | wings, talons from the ground, a chain | cracked earth, a shell of stone, ash |
+  | Sorcerer | lightning, bound daggers, a crystal, a pool of storm | a field of negation, a hexagon ward | a winged summon and its tethers |
+  | Nightblade | crossed strikes, a mark, a spectral bow and its arrow | a dome of shadow, smoke, an after-image | siphoning strands, a path of dark |
+  | Warden | a bear, a diving bird, a netch, a fissure of ice | frost, ice crystals, a slab of ice, sleet | a vine, a lotus, mushrooms, a grove |
+  | Necromancer | a flaming skull, a running skeleton, a colossus' hand | a scythe, bone, a totem | tethers, wisps, a hooded spirit |
+  | Arcanist | a tome and its pages, an eye, the beam, tentacles | tentacles, runes, a ward | a cascade, spinning blades of light, two gates |
+
+- **The class is the save's; the role is the player's word.** The class
+  is what the character's save names (`aspectClass`), whatever lines they
+  have subclassed into. The role is the first of Nirnside's three the
+  player gave them (`officialRoleOf`); with none, the class alone is
+  drawn. No save says what role a character plays, and the look never
+  pretends one does (principle 7).
+- **Where the pictures live.** `components/aspect/fx-data.ts` holds one
+  string of markup a class with every role's picture in groups (`data-l`
+  says which roles a group is for), and `aspect-fx.css` styles them. Both
+  were written out once from the prototype the owner chose from and are
+  edited by hand from now on. Everything is under `.afx` and every
+  animation is named `afx-…`, so nothing there can touch the app. A
+  picture is placed from the emblem's centre (`--ex`, `--ey`), which is
+  why the hero's geometry in `aspect.css` is fixed numbers.
+- **Its rules** (`lib/aspect/sheet.test.ts` and `classes.test.ts` hold the
+  stylesheets and the markup to them):
+  - **drawn for Nirnside**, after what a class does in the game: plain
+    shapes. None of the game's artwork, class icons or ability icons, and
+    the Arcanist's runes are invented marks, not the game's glyphs. The
+    markup carries no script, link or fetched picture;
+  - **the effects never take a click and never cover a window.** They are
+    a layer beside the page that takes no pointer. Most are behind the
+    page; the few marked `over` (embers, motes) pass in front of it and
+    stay under the strip, every window, every menu and Settings;
+  - **they are the first screen of a character's page and no more**, and
+    scroll away with it: a long table is read on plain night;
+  - **nothing around the page holds it**: no transform, filter,
+    containment or layer order on the frame, the stage or the page. One
+    thing is frosted, the strip, and it stands beside the page;
+  - **a class's light is that class's sign and nothing else.** It lights
+    the stage, the hero, the tabs under it and a crest on the first page.
+    The interface's own accent is starlight everywhere. The Templar's
+    light is sunlight, which is why it is kept to the picture: gold is
+    still only gold amounts and legendary items;
+  - **the entrance plays when the character or their role changes**, not
+    for every tab (the layer is keyed by both);
+  - reduced motion: every effect stands still, as drawn. The player can
+    also turn off the drifting ones (`aspectAmbient`, in Settings under
+    Look and feel).
+- **The frame is quiet on purpose**: a strip with the readouts, every
+  section in one row under it, smoked glass on a still night. Cinzel for
+  names and titles, Outfit to read (both already bundled). Dark only.
+- **The first page is the company** (`home.tsx`): every character as a
+  crest in their class's light with their role and what is ready for
+  them, then what is on a timer (`readSky`) and how every part stands
+  (`partStatus`).
+- The pages inside are Party's and Atlas's, re-exported in the Aspect
+  frame; `toAspectHref` maps links. A character's Overview hides its own
+  copy of the name there (`data-character-name`): the stage says it.
+- **Not built yet**, in the order agreed with the owner ("we can continue
+  changing stuff after"): the first page as a night sky of the
+  characters; a small sign of its own on each account page (a skyshard's
+  beam on Skill points, sparks on Craft, a constellation on the Library, a
+  sunrise on Dailies, a campfire on Companions). See `docs/notes.md`.
+
 ### The Pulsar look
 
 Pulsar (`src/app/(pulsar)/pulsar`, `src/components/pulsar`,
@@ -1401,7 +1498,7 @@ Write these once; a new look lays them out.
 | Class and alliance colors: the game's hues, which a look may replace with its own (`--class-templar`, `--alliance-pact`, …), as Inkwash does for paper | `classColor` in `src/lib/classes.ts`, `ALLIANCE_ACCENT` in `src/lib/format.ts` |
 | Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
 | The look Nirnside opens in: the one used last. Being in any look but Atlas remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn. With no cookie the front door's page asks the database; **with no look ever chosen it opens `DEFAULT_LOOK`** (Orrery, the owner's word; one constant). Atlas chosen is a choice: its cookie keeps the player on Atlas's home | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts`, `src/app/(atlas)/page.tsx` |
-| **Which looks the Look menu offers** (owner, 29 December 2026). Each look has a yes-or-no choice (`menuPref`: `menuMetro`, `menuOrrery`, …; what it is until chosen is `LOOKS_IN_MENU`: Pulsar, Aether and Orrery in, the rest out; Metro was in for a day and came out when the owner asked for Pulsar instead). One rule gives the list (`looksInMenu`): the looks chosen, **and always the look in use**, so nobody is left without their own in the menu. Every frame's switcher reads it (`LookMenu`; Party's and Atlas's own lists through `useOtherLooks`), asked once a window and again when Settings changes it (`LOOK_MENU_CHANGED`). Settings sets it ("Looks in the Look menu", under Look) and is where every look can be worn whatever the menu holds; the menu ends in a link there. **A look left out of the menu is not retired**: its pages, its addresses and a player who opens in it are untouched. A new look is a line in `LOOKS` and one in `LOOKS_IN_MENU` | `src/lib/looks.ts`, `src/components/look-links.tsx`, `src/components/settings/panes.tsx`, `src/lib/prefs/list.ts` |
+| **Which looks the Look menu offers** (owner, 29 December 2026). Each look has a yes-or-no choice (`menuPref`: `menuMetro`, `menuOrrery`, …; what it is until chosen is `LOOKS_IN_MENU`: Aspect, Aether and Orrery in, the rest out; Metro and then Pulsar each held the third place for a day and came out when the owner asked for something else). One rule gives the list (`looksInMenu`): the looks chosen, **and always the look in use**, so nobody is left without their own in the menu. Every frame's switcher reads it (`LookMenu`; Party's and Atlas's own lists through `useOtherLooks`), asked once a window and again when Settings changes it (`LOOK_MENU_CHANGED`). Settings sets it ("Looks in the Look menu", under Look) and is where every look can be worn whatever the menu holds; the menu ends in a link there. **A look left out of the menu is not retired**: its pages, its addresses and a player who opens in it are untouched. A new look is a line in `LOOKS` and one in `LOOKS_IN_MENU` | `src/lib/looks.ts`, `src/components/look-links.tsx`, `src/components/settings/panes.tsx`, `src/lib/prefs/list.ts` |
 | The frame's account and roster read | `src/lib/party/shell.ts` |
 | How every part stands, in one line each: whether it needs the player, and the one fact to say first (`partStatus`, `partsInOrder`). Metro's Service and Pulsar's Systems both read it, so they cannot disagree | `src/lib/party/part-status.ts` |
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
@@ -1539,6 +1636,8 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
+| Aspect pages, a character's stage, the class and role pictures | `src/app/(aspect)/aspect/`, `src/components/aspect/` (`shell.tsx`, `character-bar.tsx`, `home.tsx`, `fx-data.ts`), `src/lib/aspect/classes.ts`, `src/app/aspect.css`, `src/app/aspect-fx.css` |
+| Roles, and Nirnside's own three | `src/lib/roles/types.ts`, `src/lib/db/roles.ts`, `src/components/role-manager.tsx` |
 | Pulsar pages, the scope, the console's frame | `src/app/(pulsar)/pulsar/`, `src/components/pulsar/` (`shell.tsx`, `home.tsx`, `scope.tsx`), `src/lib/pulsar/scope.ts`, `src/app/pulsar.css` |
 | Metro pages, Central's boards, the network | `src/app/(metro)/metro/`, `src/components/metro/` (`shell.tsx`, `home.tsx`), `src/lib/metro/` (`network.ts`, `lines.ts`), `src/app/metro.css` |
 | Aether pages, the map, the engine that flies the cards | `src/app/(aether)/aether/`, `src/components/aether/` (`shell.tsx`, `map.tsx`, `engine.ts`, `fan.tsx`), `src/lib/aether/` (`places.ts`, `flight.ts`) |

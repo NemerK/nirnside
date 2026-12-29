@@ -1,0 +1,781 @@
+@import "tailwindcss";
+@import "./quality.css";
+@import "./crosshair.css";
+@import "./update.css";
+@import "./settings.css";
+@import "./motion.css";
+@import "./boards.css";
+@import "./aspect-fx.css";
+
+/*
+ * Aspect — every character in their class's and role's own light.
+ *
+ * Owner, 30 December 2026, having sent Pulsar back: "something
+ * futuristic, sleek, but stick to the ESO theme somehow … we enter Templar
+ * screen, it gives me cool Templar animations, suitable for ESO, likewise
+ * for other classes". He then asked for Tank, Healer and Damage Dealer as
+ * Nirnside's own roles, "and then we can create subthemes for each", and
+ * chose from a prototype of all twenty-one.
+ *
+ * So a character's page opens under what that class does in that role: a
+ * Templar healer's circles of light on the ground, a Dragonknight tank's
+ * wings and chains, a Warden damage dealer's bear. The pictures are in
+ * aspect-fx.css; this file is the look around them.
+ *
+ * What it is made of:
+ *  - night, and smoked glass on it: quiet, rounded plates, so the one
+ *    loud thing on a page is the class;
+ *  - starlight is the look's own accent (where you are, what you can act
+ *    on). **A class's light is that class's sign and nothing else**: it
+ *    lights the character's emblem, name line and effects, never a button
+ *    or a figure. The Templar's is sunlight, which is why it is kept to
+ *    the picture: gold stays for gold amounts and legendary items;
+ *  - Cinzel for names and titles (as Lorebook), Outfit to read (as
+ *    Orrery): both already bundled.
+ *
+ * What it holds to (lib/aspect/sheet.test.ts):
+ *  - **drawn for Nirnside**, after what a class does in the game: plain
+ *    shapes, none of the game's artwork, icons or glyphs;
+ *  - **the effects never take a click and never cover a window**: they are
+ *    a layer beside the page that takes no pointer, the ones behind the
+ *    page are under it and the few in front are under every window, menu
+ *    and Settings;
+ *  - **nothing around the page holds it**: no transform, filter or
+ *    containment on the frame, the stage or the page;
+ *  - the effects stand in the first screen of a character's page and
+ *    scroll away with it, so a long table is read on plain night;
+ *  - reduced motion: every effect stands still, as drawn;
+ *  - the player can turn the drifting ones off (Settings, `aspectAmbient`).
+ *
+ * Dark only: light needs the dark to be seen.
+ */
+
+html.aspect {
+  color-scheme: dark;
+  --bg: #07080d;
+  --bg-elev: #0e1018;
+  --surface: #12151f;
+  --surface-2: #1a1e2b;
+  --border: #242a3a;
+  --border-strong: #3b445c;
+  --fg: #eef0f6;
+  --fg-muted: #aeb4c6;
+  --fg-subtle: #8a92a8;
+  --accent: #a8b8ff;
+  --accent-fg: #080b1a;
+  --accent-soft: rgb(168 184 255 / 0.13);
+  --danger: #ff8090;
+  --ok: #6fe3a0;
+  --info: #8fc4ff;
+  --gold: #f0c86a;
+  --meter: #6f7890;
+  --meter-track: #1b2030;
+  --rank-mandatory: #b9a2ff;
+  --rank-extra: #7fb0ff;
+  --rank-completionist: #8b95aa;
+  --cp-craft: #6fe39a;
+  --cp-warfare: #6fb4ff;
+  --cp-fitness: #ff8088;
+  --craft-blacksmithing: #9fb1c4;
+  --craft-clothing: #c9a27e;
+  --craft-woodworking: #8fbf6e;
+  --craft-enchanting: #7f9cff;
+  --craft-alchemy: #e486ad;
+  --craft-provisioning: #ea9461;
+  --craft-jewelry: #62c9c3;
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 26px 70px rgb(0 0 0 / 0.8);
+  --art-ink: #7f8cc0;
+  --art-light: #a8b8ff;
+  --art-strength: 0.3;
+
+  /* Glass: what a plate is made of. */
+  --glass: rgb(255 255 255 / 0.045);
+  --glass-line: rgb(255 255 255 / 0.1);
+  /* A class's light, until a character's page says whose. */
+  --a: #a8b8ff;
+  --b: #e4e9ff;
+
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+  --radius-3xl: 22px;
+  --head-h: 100px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-meter: var(--meter);
+  --color-meter-track: var(--meter-track);
+  --color-gold: var(--gold);
+  --color-tier-mandatory: var(--rank-mandatory);
+  --color-tier-extra: var(--rank-extra);
+  --color-tier-completionist: var(--rank-completionist);
+  --color-cp-craft: var(--cp-craft);
+  --color-cp-warfare: var(--cp-warfare);
+  --color-cp-fitness: var(--cp-fitness);
+  --font-sans: var(--font-aspect-text);
+  --font-display: var(--font-aspect-display);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --color-q-trash: var(--q-trash);
+  --color-q-normal: var(--q-normal);
+  --color-q-fine: var(--q-fine);
+  --color-q-superior: var(--q-superior);
+  --color-q-epic: var(--q-epic);
+  --color-q-legendary: var(--q-legendary);
+  --color-q-mythic: var(--q-mythic);
+}
+
+html.aspect body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-aspect-text), system-ui, sans-serif;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+html.aspect .font-display,
+.aspect-title {
+  font-family: var(--font-aspect-display), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* ── The frame ─────────────────────────────────────────────────────────── */
+
+/* Its own layer order, so what the effects put behind the page stays above the night and below the page. It holds nothing: no transform, filter or containment. */
+.aspect-root {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  color: var(--fg);
+}
+/* The night: one far light and a still field of stars. A layer beside the page, never around it. */
+.aspect-night {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 12% 22%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 31% 68%, rgb(255 255 255 / 0.35) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 54% 14%, rgb(255 255 255 / 0.45) 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 47%, rgb(255 255 255 / 0.3) 50%, transparent 51%),
+    radial-gradient(1px 1px at 83% 26%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 91% 78%, rgb(255 255 255 / 0.3) 50%, transparent 51%),
+    radial-gradient(1px 1px at 42% 88%, rgb(255 255 255 / 0.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 81%, rgb(255 255 255 / 0.3) 50%, transparent 51%),
+    radial-gradient(90% 70% at 82% -10%, rgb(54 66 130 / 0.34), transparent 62%),
+    var(--bg);
+}
+
+.aspect-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--glass-line);
+  background: rgb(7 8 13 / 0.74);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.aspect-top {
+  display: flex;
+  min-width: 0;
+  height: 56px;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 0 40px;
+}
+.aspect-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 11px;
+  font-family: var(--font-aspect-display), Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--fg);
+}
+.aspect-readouts {
+  display: flex;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 22px;
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--fg-subtle);
+}
+.aspect-readouts b {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+.aspect-key {
+  display: inline-flex;
+  min-height: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: var(--glass);
+  padding: 0 13px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: border-color 0.14s, color 0.14s;
+}
+.aspect-key:hover,
+details[open] > .aspect-key {
+  border-color: rgb(255 255 255 / 0.3);
+  color: var(--fg);
+}
+.aspect-drop {
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-pop);
+}
+
+/* Every section, in one row under the strip. The groups are told apart by a gap and a hairline. */
+.aspect-nav {
+  display: flex;
+  height: 44px;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 0 31px;
+  scrollbar-width: none;
+}
+.aspect-nav::-webkit-scrollbar {
+  display: none;
+}
+.aspect-nav a {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 9px;
+  font-size: 14.5px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  transition: color 0.14s;
+}
+.aspect-nav a:hover {
+  color: var(--fg);
+}
+.aspect-nav a[aria-current="page"] {
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.aspect-nav i {
+  flex-shrink: 0;
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  margin: 0 7px;
+  background: var(--glass-line);
+}
+
+.aspect-main {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+.aspect-page {
+  padding: 26px 40px 60px;
+}
+
+/* ── A plate of glass ──────────────────────────────────────────────────── */
+
+.aspect-plate {
+  min-width: 0;
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  background: rgb(17 20 30 / 0.8);
+}
+.aspect-plate-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 18px 22px 10px;
+}
+.aspect-plate-head h2 {
+  font-family: var(--font-aspect-display), Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--fg);
+}
+.aspect-plate-head p {
+  font-size: 14px;
+  color: var(--fg-subtle);
+}
+.aspect-go {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-fg);
+}
+.aspect-go:hover {
+  background: #c5d0ff;
+}
+
+/* ── A character's page: the stage their class is drawn on ─────────────── */
+
+/* Full width of the page, so the picture has the whole first screen. It holds nothing. */
+.aspect-stage {
+  position: relative;
+  /* Its own block, so the hero's top margin stays inside it and the picture's origin is the stage's corner. */
+  display: flow-root;
+  margin: -26px -40px 0;
+}
+/* The class's light on the night, behind everything on the stage. */
+.aspect-glow {
+  position: absolute;
+  top: calc(-1 * var(--head-h));
+  right: 0;
+  left: 0;
+  z-index: -1;
+  height: 860px;
+  pointer-events: none;
+  background: radial-gradient(90% 70% at 18% 6%, color-mix(in srgb, var(--a) 20%, transparent), transparent 64%);
+}
+.aspect-hero {
+  display: flex;
+  height: 150px;
+  align-items: center;
+  gap: 28px;
+  /* 34 as the picture was drawn for, and 40 of sky above it for what stands over the emblem (wings, a standard, a totem). */
+  margin-top: 74px;
+  padding: 0 40px 0 90px;
+}
+.aspect-hero-ring {
+  width: 108px;
+  height: 108px;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--a) 55%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--a) 14%, transparent), transparent 70%);
+}
+.aspect-hero-ring svg {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin: 23px;
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aspect-kind {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--a);
+}
+.aspect-name {
+  margin: 2px 0 4px;
+  overflow: hidden;
+  font-family: var(--font-aspect-display), Georgia, serif;
+  /* Smaller in a narrow window, so a long name leaves the picture its side of the stage. */
+  font-size: clamp(34px, 3.2vw, 46px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+/* The words stand clear of whatever of the picture passes behind them. */
+.aspect-hero .aspect-kind,
+.aspect-hero .aspect-name,
+.aspect-hero .aspect-facts {
+  text-shadow: 0 1px 14px rgb(7 8 13 / 0.9), 0 0 3px rgb(7 8 13 / 0.7);
+}
+.aspect-facts {
+  font-size: 16px;
+  color: var(--fg-muted);
+}
+.aspect-rule {
+  height: 1px;
+  margin: 14px 40px 0;
+  background: linear-gradient(90deg, var(--a), color-mix(in srgb, var(--a) 12%, transparent) 62%, transparent);
+}
+.aspect-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
+  padding: 8px 40px 0;
+}
+.aspect-tabs {
+  display: flex;
+  max-width: 100%;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.aspect-tabs a {
+  display: inline-flex;
+  min-height: 38px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 14px;
+  font-size: 14.5px;
+  color: var(--fg-muted);
+}
+.aspect-tabs a:hover {
+  color: var(--fg);
+}
+.aspect-tabs a[aria-current="page"] {
+  background: color-mix(in srgb, var(--a) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a) 46%, transparent);
+  color: var(--fg);
+  font-weight: 600;
+}
+.aspect-step {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--fg-subtle);
+}
+.aspect-step a {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-line);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--fg-muted);
+}
+.aspect-step a:hover {
+  border-color: color-mix(in srgb, var(--a) 60%, transparent);
+  color: var(--fg);
+}
+.aspect-stage-body {
+  padding: 22px 40px 0;
+}
+/* The stage says who this is; the page under it need not say it again. */
+html.aspect .aspect-stage [data-character-name] {
+  display: none;
+}
+
+/* The effects' layer (aspect-fx.css): the first screen of the stage, reaching up behind the strip so a bolt can come from above. */
+.aspect-stage > .afx {
+  --ex: 144px;
+  --ey: 109px;
+  top: -130px;
+  height: calc(max(700px, 100dvh - var(--head-h)) + 130px);
+  overflow: clip;
+}
+.aspect-stage > .afx .fx {
+  inset: 170px 0 0;
+}
+/* Behind the page, except the few marked to pass in front of it; those stay under every window and menu, and under the strip. */
+.aspect-stage > .afx .grp > * {
+  z-index: -1;
+}
+.aspect-stage > .afx .grp > .over {
+  z-index: 2;
+}
+/* The emblem is drawn by the effects, so the ring's own copy shows only where there are none. */
+.aspect-stage.has-fx .aspect-hero-ring svg {
+  visibility: hidden;
+}
+
+/* ── The first page: the company ───────────────────────────────────────── */
+
+.aspect-home {
+  display: grid;
+  gap: 22px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+.aspect-home-title {
+  font-family: var(--font-aspect-display), Georgia, serif;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+.aspect-home-sub {
+  margin-top: 4px;
+  font-size: 16px;
+  color: var(--fg-muted);
+}
+.aspect-company {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+.aspect-crest {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--a) 15%, transparent), transparent 62%),
+    rgb(17 20 30 / 0.8);
+  padding: 14px 16px;
+  transition: border-color 0.16s, translate 0.16s;
+}
+.aspect-crest:hover {
+  border-color: color-mix(in srgb, var(--a) 60%, transparent);
+  translate: 0 -2px;
+}
+.aspect-crest .ring {
+  display: flex;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--a) 55%, transparent);
+  border-radius: 50%;
+}
+.aspect-crest .ring svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aspect-crest .who {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-aspect-display), Georgia, serif;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.aspect-crest .kind {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--a);
+}
+.aspect-crest .facts {
+  display: block;
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-subtle);
+}
+.aspect-crest .ready {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  border-radius: 999px;
+  background: rgb(111 227 160 / 0.14);
+  padding: 1px 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ok);
+}
+.aspect-crest.has-ready .who {
+  padding-right: 62px;
+}
+.aspect-home-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.aspect-rows {
+  padding: 0 10px 12px;
+}
+.aspect-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 15px;
+}
+a.aspect-row:hover {
+  background: var(--glass);
+}
+.aspect-row .what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.aspect-row .who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+.aspect-row .when {
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.aspect-row.ready .when {
+  font-weight: 600;
+  color: var(--ok);
+}
+.aspect-row .state {
+  border-radius: 999px;
+  padding: 1px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.aspect-row.good .state {
+  border: 1px solid var(--border-strong);
+  color: var(--fg-muted);
+}
+.aspect-row.attention .state {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.aspect-row.unknown .state {
+  border: 1px dashed var(--border-strong);
+  color: var(--fg-subtle);
+}
+.aspect-more {
+  padding: 0 22px 14px;
+  font-size: 14px;
+  color: var(--fg-subtle);
+}
+
+/* ── Shared boards, in this look ───────────────────────────────────────── */
+
+html.aspect :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+html.aspect ::selection {
+  background: rgb(168 184 255 / 0.3);
+}
+html.aspect .party-module {
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  background: rgb(17 20 30 / 0.8);
+}
+html.aspect a.party-module:hover {
+  border-color: rgb(255 255 255 / 0.3);
+}
+html.aspect .nirn-tip {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+}
+html.aspect .area-art {
+  opacity: 0.3;
+}
+html.aspect ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html.aspect ::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.16);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: content-box;
+}
+html.aspect ::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.32);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html.aspect ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── Motion: the hero's words rise once, with the class's entrance ─────── */
+
+@keyframes aspect-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+.aspect-hero .aspect-kind,
+.aspect-hero .aspect-name,
+.aspect-hero .aspect-facts {
+  animation: aspect-rise 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+.aspect-hero .aspect-name {
+  animation-delay: 0.08s;
+}
+.aspect-hero .aspect-facts {
+  animation-delay: 0.16s;
+}
+
+@media (max-width: 1360px) {
+  .aspect-top {
+    padding: 0 28px;
+  }
+  .aspect-nav {
+    padding: 0 19px;
+  }
+  .aspect-nav a {
+    padding: 0 7px;
+    font-size: 14px;
+  }
+  .aspect-nav i {
+    margin: 0 4px;
+  }
+  .aspect-home-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aspect-hero .aspect-kind,
+  .aspect-hero .aspect-name,
+  .aspect-hero .aspect-facts {
+    animation: none !important;
+  }
+  .aspect-crest:hover {
+    translate: none;
+  }
+}

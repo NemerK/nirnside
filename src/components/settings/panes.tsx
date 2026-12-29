@@ -115,6 +115,7 @@ const LOOK_NOTES: Partial<Record<LookId, string>> = {
   party: "Party is a night look and has no light side. Aether, Inkwash and Atlas have both.",
   orrery: "Orrery is the night sky and has no light side. Aether, Inkwash and Atlas have both.",
   lorebook: "Lorebook is torchlit and has no light side. Aether, Inkwash and Atlas have both.",
+  aspect: "Aspect is lit by each class's own light and has no light side. Aether, Inkwash and Atlas have both.",
   pulsar: "Pulsar is a console in the dark and has no light side. Aether, Inkwash and Atlas have both.",
 };
 
@@ -170,7 +171,7 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
 
   return (
     <>
-      <Row id="look" title="Look" words="Eight looks over the same account: nothing but the appearance changes, and every page has its place in each. Nirnside opens in the one you used last, and any of them can always be opened from here.">
+      <Row id="look" title="Look" words="Nine looks over the same account: nothing but the appearance changes, and every page has its place in each. Nirnside opens in the one you used last, and any of them can always be opened from here.">
         <div className="set-looks" role="radiogroup" aria-label="Look">
           {LOOKS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={l.id === look} className="set-look" disabled={!!moving} onClick={() => wear(l.id)}>
@@ -491,7 +492,7 @@ export function ProfilePane({ roles }: { roles: Role[] }) {
       <Row
         id="roles"
         title="Roles"
-        words="Your own labels for what a character does, each with a color and an icon you pick. Targets in the Planner can be set for a role."
+        words="What a character does. Tank, Healer and Damage Dealer are built in and stay; add your own beside them. Each has a color and an icon you pick, and targets in the Planner can be set for a role. The Aspect look draws a character by the built-in role you give them."
         control={
           <button
             type="button"
