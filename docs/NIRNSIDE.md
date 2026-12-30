@@ -1264,12 +1264,18 @@ roles (§7, "Three roles are Nirnside's own").
   glows with a slow heartbeat, and lets bats go: a burst with the
   entrance, then a few among the drifting effects. It is loud on purpose
   (owner, same day, of the first, a thin crescent: "not enough of an
-  indicator for vamp"). A werewolf's has a moon behind it and claw marks
-  across it (`AspectCurse` in `character-bar.tsx`, `.afx-curse` at the
+  indicator for vamp"). A werewolf's has a moon behind it with a wolf
+  howling against it, its call going out in rings, and claw marks across
+  it (owner, same day: "a howling wolf as well, rather than just claws
+  and moon"; `AspectCurse` in `character-bar.tsx`, `.afx-curse` at the
   foot of `aspect-fx.css`). The curse is also said in words beside the
   class, with a vampire's stage where the save shows one
   (`vampireWords`). The blood stops short of the rule under the hero:
-  nothing of a curse hangs over the tabs. The ring is the one place every class and role shares
+  nothing of a curse hangs over the tabs. **Every picture drawn for a
+  character works with both curses** (owner, same day: "they all should
+  work with werewolf and vampire"): whatever is drawn now or later, for a
+  class, a role or a mix of skill lines, leaves the ring and the sky at
+  its shoulder to the curse's marks. The ring is the one place every class and role shares
   and no picture fills, so the marks sit with all twenty-one. Whether a
   character is cursed is the save's answer (their Vampire or Werewolf
   line), unlike the role, which is the player's word.
