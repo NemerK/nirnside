@@ -321,8 +321,18 @@ skill's rank are kept by the game and return with the curse.
   marked `cured`. Whether the game says that for a cured character has
   not been seen in a save. If it does, a character cured before Nirnside
   ever saw the curse shows its line too, from the game itself.
-- **Not encoded.** The vampire stage (the addon asks a function the game
-  may not have, and saves 0), and which curse excludes the other.
+- **A vampire's stage** (1 to 4) is read from the save's effects, not
+  from the addon's own field. The game's API has no function for it
+  (asked of ZOS on the ESOUI forum in 2020, "New API functions
+  IsVampire() / GetVampireStage()"), so the addon's field is always 0.
+  The game shows the stage as an effect with its own ability id: 135397
+  is stage 1 and 135399 stage 2 (seen in saves, with the game's names),
+  135400 stage 3 and 135402 stage 4 (an addon author's published list in
+  the same thread; not yet seen in a save). `vampireStageOf` reads it;
+  a save with none of the four says nothing, and a page then says
+  "Vampire" with no stage. It is the stage at the save.
+- **Not encoded.** Whether a stage goes on changing while a character is
+  logged out, and which curse excludes the other.
 
 ## Styles, Mundus, food, companions
 

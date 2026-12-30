@@ -61,6 +61,30 @@ work and delete it here.
   Not done in what is built: tags; the wall's own order (only a space
   has one); a size for the tiles; nothing is stripped from a file yet
   (it matters when a picture is first shared, not before).
+- **A picture by skill line, for subclassed characters (30 December 2026):
+  an idea, not built.** The owner: "maybe we should make a version for
+  every single subclass combination just for fun?", then "we'll need to
+  divide each skill line with its own design, and at the same time make
+  sure that nothing harms the animations of another and makes coherent
+  sense". What makes it possible: the twenty-one pictures already are the
+  twenty-one class skill lines (each role's picture was drawn from one
+  line: a Warden's damage is Animal Companions, tank Winter's Embrace,
+  healer Green Balance, and so on), and a save says which three lines a
+  character has. What it needs: each line's picture cut to a part that
+  keeps to its own ground (one line leads at the emblem, the other two
+  take a side each), each in its own class's light, and rules for which
+  line leads (the role's line if the character has it). To be shown to
+  him as a prototype of a few mixed characters before anything is built,
+  as the class pictures were.
+- **The curses' marks and the vampire's stage (30 December 2026).** The
+  marks on the ring were drawn and seen here on his roster (eight
+  vampires, one werewolf); he has not seen them. The stage is read from
+  the save's effects; stages 3 and 4 rest on an addon author's published
+  ids and have not been seen in a save of his. Whether a stage goes on
+  changing while a character is logged out is not known, so a page says
+  it is as of the last save and nothing more. The addon still asks the
+  game for a stage it never gets: harmless, and to be taken out with the
+  next addon change rather than for its own sake.
 - **Prism (30 December 2026): a trial, kept apart so it can be changed
   or cancelled.** Hours after Aspect shipped the owner asked for the two
   as one: "keep Aspect's special effects for characters, on Aether's App

@@ -87,8 +87,11 @@ html.prism .aspect-stage {
   isolation: isolate;
 }
 
-/* The picture's entrance waits for the card to land. */
+/* The picture's entrance waits for the card to land, and so does a curse's on the ring. */
 html.prism .aether-root[data-flight] .aether-sheet .afx * {
+  animation-play-state: paused;
+}
+html.prism .aether-root[data-flight] .aether-sheet .afx-curse * {
   animation-play-state: paused;
 }
 

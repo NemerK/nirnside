@@ -30,6 +30,39 @@ import { useAspectFrame } from "./frame";
  * stands the same stage on one of Aether's cards and gives `go` so that a
  * step by key flies as a step by click does.
  */
+/**
+ * A curse's own marks on the emblem's ring (aspect-fx.css, `.afx-curse`): a
+ * vampire's blood crescent, drops and bats; a werewolf's moon and claw
+ * marks. On the ring because every class and role shares it and no picture
+ * fills it. Whether a character is cursed is the save's answer (their
+ * Vampire or Werewolf line, game/curses.ts), as of their last save.
+ */
+function AspectCurse({ vampire, werewolf, calm }: { vampire: boolean; werewolf: boolean; calm: boolean }) {
+  if (vampire) {
+    return (
+      <span className={`afx-curse afx-curse-vampire ${calm ? "calm" : ""}`} aria-hidden>
+        <i className="rim" />
+        <i className="drop amb" />
+        <i className="drop amb" style={{ "--x": "52%", "--w": "3.9s" } as CSSProperties} />
+        <i className="bat amb" />
+        <i className="bat amb" style={{ "--bx": "-36px", "--by": "-112px", "--w": "3.7s" } as CSSProperties} />
+        <i className="bat amb" style={{ "--bx": "78px", "--by": "-98px", "--w": "5.4s" } as CSSProperties} />
+      </span>
+    );
+  }
+  if (werewolf) {
+    return (
+      <span className={`afx-curse afx-curse-werewolf ${calm ? "calm" : ""}`} aria-hidden>
+        <i className="moon" />
+        <i className="claw" />
+        <i className="claw" style={{ "--x": "10%", "--y": "50%", "--w": "1.76s" } as CSSProperties} />
+        <i className="claw" style={{ "--x": "24%", "--y": "56%", "--w": "1.82s" } as CSSProperties} />
+      </span>
+    );
+  }
+  return null;
+}
+
 export function AspectStage({ id, root = "/aspect", go, children }: { id: string; root?: string; go?: (href: string) => void; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -81,6 +114,7 @@ export function AspectStage({ id, root = "/aspect", go, children }: { id: string
         <section className="aspect-hero" key={id}>
           <div className="aspect-hero-ring">
             <AspectEmblem cls={cls} />
+            <AspectCurse vampire={current.vampireStage > 0} werewolf={current.werewolf} calm={!ambient} />
           </div>
           <div className="min-w-0">
             <p className="aspect-kind">

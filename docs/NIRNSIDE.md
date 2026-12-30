@@ -187,6 +187,17 @@ one, never the game's state. The addon's own vampire and werewolf flags
 were never true before Snapshot 0.9.73, so the import sets them from the
 lines (`withCurseFlags`).
 
+**A vampire's stage is read from the save's effects** (30 December 2026).
+The game's API has no answer for the stage, and the addon asked for one
+all the same, so every save said stage 0 and pages showed "Vampire 0".
+The game shows the stage as an effect on the character ("Vampire Stage
+2"), and a save carries a character's effects by ability id, so the
+import reads it there (`vampireStageOf` in `game/curses.ts`, with where
+each id is from), and stored vampires were read again from their own
+saves once (`healVampireStages`). It is the stage at the save. Where a
+save shows none, a page says "Vampire" and no stage (`vampireWords`):
+never "stage 0".
+
 **What is kept belongs to one account.** Nirnside holds one account: its
 @name on one megaserver. The level-ups (`rank_gains`) and the curse
 readings (`curse_records`) are what is kept of its progress across
@@ -1196,7 +1207,7 @@ roles (§7, "Three roles are Nirnside's own").
   | Class | Damage Dealer | Tank | Healer |
   | --- | --- | --- | --- |
   | Templar | jabs, a blazing spear, the sigil and the beam of light | a sun shield and a ring of fire about them, a rune on the ground | wide circles of light on the ground, light falling |
-  | Dragonknight | the lash of flame, a fist of stone, a standard | wings, talons from the ground, a chain | cracked earth, a shell of stone, ash |
+  | Dragonknight | the lash of flame, a fist of stone, a standard planted where they stand, its ring about them | wings, talons from the ground, a chain | cracked earth, a shell of stone, ash |
   | Sorcerer | lightning, bound daggers, a crystal, a pool of storm | a field of negation, a hexagon ward | a winged summon and its tethers |
   | Nightblade | crossed strikes, a mark, a spectral bow and its arrow | a dome of shadow, smoke, an after-image | siphoning strands, a path of dark |
   | Warden | a bear, a diving bird, a netch, a fissure of ice | frost, ice crystals, a slab of ice, sleet | a vine, a lotus, mushrooms, a grove |
@@ -1246,6 +1257,16 @@ roles (§7, "Three roles are Nirnside's own").
   - reduced motion: every effect stands still, as drawn. The player can
     also turn off the drifting ones (`aspectAmbient`, in Settings under
     Look and feel).
+- **A curse has its own marks, on the emblem's ring** (owner, 30 December
+  2026: "a vamp animation and a werewolf animation somewhere as well,
+  that doesn't interfere with any of the themes"). A vampire's ring
+  carries a blood crescent, with drops and bats among the drifting
+  effects; a werewolf's has a moon behind it and claw marks across it
+  (`AspectCurse` in `character-bar.tsx`, `.afx-curse` at the foot of
+  `aspect-fx.css`). The ring is the one place every class and role shares
+  and no picture fills, so the marks sit with all twenty-one. Whether a
+  character is cursed is the save's answer (their Vampire or Werewolf
+  line), unlike the role, which is the player's word.
 - **The frame is quiet on purpose**: a strip with the readouts, every
   section in one row under it, smoked glass on a still night. Cinzel for
   names and titles, Outfit to read (both already bundled). Dark only.

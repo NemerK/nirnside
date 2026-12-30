@@ -1,4 +1,5 @@
 import type { Character, House } from "../snapshot/schema";
+import { vampireWords } from "../game/curses";
 
 /** Lines we will not invent a rank cap for. Unknown stays unknown. */
 export type LivingCap = (name: string) => number | null;
@@ -89,7 +90,7 @@ export function withGuilds(home: LivingHome, guilds: LivingGuild[]): LivingHome 
 function faceOf(character: FaceSource, cap: LivingCap): LivingFace {
   const marks: string[] = [];
   if (character.vampire.isVampire) {
-    marks.push(character.vampire.stage > 0 ? `Vampire, stage ${character.vampire.stage}` : "Vampire");
+    marks.push(vampireWords(character.vampire.stage));
   }
   if (character.werewolf.isWerewolf) marks.push("Werewolf");
   if (character.mundus?.trim()) marks.push(character.mundus.trim());

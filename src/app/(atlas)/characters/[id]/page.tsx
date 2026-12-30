@@ -42,6 +42,7 @@ import { ALLIANCE_ACCENT, formatGold, formatNumber } from "@/lib/format";
 import { formatResearchRemaining, presentMotifs, presentRecipeLists, presentResearch } from "@/lib/knowledge/present";
 import type { AbilityPlan, LineSkillView } from "@/lib/planner/line-plan";
 import { Ago } from "@/components/live-time";
+import { vampireWords } from "@/lib/game/curses";
 
 function skillLineHref(name: string, className?: string | null): string | null {
   try {
@@ -280,7 +281,7 @@ export default async function CharacterPage({ params, searchParams }: PageProps<
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {c.vampire.isVampire && (
                 <Badge tone="accent">
-                  <Droplet className="h-3 w-3" /> Vampire · Stage {c.vampire.stage}
+                  <Droplet className="h-3 w-3" /> {vampireWords(c.vampire.stage)}
                 </Badge>
               )}
               {c.werewolf.isWerewolf && (

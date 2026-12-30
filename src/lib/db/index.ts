@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { dbFile } from "../data-dir";
 import { stripVengeanceFromCharacter } from "../game/vengeance";
+import { vampireStageOf } from "../game/curses";
 import { deleteExcludedCatalogAndGoals } from "./vengeance-cleanup";
 import { skillLineCap } from "../game/skill-caps";
 
@@ -480,6 +481,7 @@ function migrate(db: Database.Database) {
   clampGoalRanks(db);
   deleteExcludedCatalogAndGoals(db);
   stripStoredVengeance(db);
+  healVampireStages(db);
 }
 
 /**
@@ -542,6 +544,33 @@ function ensureCharacterSummaryColumns(db: Database.Database) {
     `);
   } catch {
     // SQLite without JSON1: the roster falls back to parsing the JSON itself.
+  }
+}
+
+/**
+ * Every save said a vampire's stage was 0: the addon asked the game for a
+ * stage it does not answer (game/curses.ts). The stage is in the same
+ * save's effects, so stored vampires with none are read again from theirs,
+ * once; an import since then sets it itself (`withCurseFlags`). A vampire
+ * whose save shows no stage stays without one.
+ */
+function healVampireStages(db: Database.Database) {
+  let rows: { id: string; buffs: string | null }[];
+  try {
+    rows = db.prepare("SELECT id, json_extract(json, '$.buffs') AS buffs FROM characters WHERE isVampire = 1 AND vampireStage = 0").all() as typeof rows;
+  } catch {
+    return; // SQLite without JSON1: the next import sets it.
+  }
+  const update = db.prepare("UPDATE characters SET vampireStage = @stage, json = json_set(json, '$.vampire.stage', @stage) WHERE id = @id");
+  for (const row of rows) {
+    let buffs: unknown;
+    try {
+      buffs = row.buffs ? JSON.parse(row.buffs) : null;
+    } catch {
+      continue;
+    }
+    const stage = Array.isArray(buffs) ? vampireStageOf(buffs as { abilityId?: number | null }[]) : 0;
+    if (stage > 0) update.run({ id: row.id, stage });
   }
 }
 
