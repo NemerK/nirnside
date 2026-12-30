@@ -22,7 +22,12 @@
  * of blood that runs from its foot, a glow that beats like a heart, and
  * bats: loud on purpose (owner, same day, of a thin crescent alone: "not
  * enough of an indicator for vamp"). The blood stops short of the rule
- * under the hero, so nothing hangs over the tabs. They are drawn on the emblem's ring, which every
+ * under the hero, so nothing hangs over the tabs. A werewolf's are the
+ * moon behind the ring's shoulder with a wolf howling against it, its call
+ * going out in rings, and claw marks across the ring (owner, same day: "a
+ * howling wolf as well, rather than just claws and moon"). The wolf is a
+ * clipped shape, not a drawing in the ring, because the ring hides its own
+ * drawing where a picture draws the emblem. They are drawn on the emblem's ring, which every
  * class and role shares and no picture fills, so they sit with all
  * twenty-one (owner, same day: "a vamp animation and a werewolf animation
  * somewhere as well, that doesn't interfere with any of the themes").
@@ -260,8 +265,14 @@
 @keyframes afx-curse-bat{0%{opacity:0;translate:0 0;scale:.3}10%{opacity:.95}60%{opacity:.85;translate:calc(var(--bx,-95px)*.7) calc(var(--by,-70px)*.8);scale:1}100%{opacity:0;translate:var(--bx,-95px) var(--by,-70px);scale:1.05}}
 @keyframes afx-curse-flap{from{transform:scaleY(1)}to{transform:scaleY(.4)}}
 .afx-curse-werewolf{--curse:#c9d3e6;--curse-hi:#f4f7fd}
-.afx-curse-werewolf .moon{left:62%;top:-36%;width:54px;height:54px;z-index:-1;border-radius:50%;background:radial-gradient(circle at 38% 36%,var(--curse-hi),var(--curse) 58%,#8a97b3);box-shadow:0 0 24px rgb(201 211 230/.5);opacity:.92;animation:afx-curse-rise 1.5s 1s cubic-bezier(.2,.7,.1,1) both}
+.afx-curse-werewolf .moon{left:57%;top:-47%;width:68px;height:68px;z-index:-1;border-radius:50%;background:radial-gradient(circle at 38% 36%,var(--curse-hi),var(--curse) 58%,#8a97b3);box-shadow:0 0 30px rgb(201 211 230/.55);opacity:.94;animation:afx-curse-rise 1.5s 1s cubic-bezier(.2,.7,.1,1) both}
+.afx-curse-werewolf .wolf{left:calc(57% + 6px);top:calc(-47% + 16px);width:62px;height:62px;z-index:-1;transform-origin:20% 100%;-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent);filter:drop-shadow(1px 0 0 var(--curse)) drop-shadow(-1px 0 0 var(--curse)) drop-shadow(0 -1px 0 var(--curse)) drop-shadow(0 1px 0 var(--curse)) drop-shadow(0 0 5px rgb(201 211 230/.6));animation:afx-curse-wolf 1.1s 1.5s cubic-bezier(.2,.7,.1,1) both,afx-curse-howl 5.2s 3s ease-in-out infinite}
+.afx-curse-werewolf .wolf::before{content:"";position:absolute;inset:0;background:#0a0d15;clip-path:polygon(6.7% 100%,11.7% 80%,20% 63.3%,33.3% 48.3%,25% 33.3%,41.7% 38.3%,36.7% 16.7%,50% 31.7%,61.7% 18.3%,76.7% 6.7%,91.7% 0,95% 6.7%,83.3% 15%,71.7% 28.3%,88.3% 25%,83.3% 35%,73.3% 43.3%,68.3% 55%,71.7% 63.3%,65% 68.3%,68.3% 83.3%,73.3% 100%)}
+.afx-curse-werewolf .howl{left:calc(57% + 56px);top:calc(-47% + 2px);width:16px;height:16px;border:1.6px solid var(--curse-hi);border-color:var(--curse-hi) var(--curse-hi) transparent transparent;border-radius:50%;opacity:0;animation:afx-curse-call 5.2s var(--w,3.4s) ease-out infinite}
 .afx-curse-werewolf .claw{left:var(--x,-4%);top:var(--y,44%);width:6px;height:62px;rotate:34deg;transform-origin:50% 0;background:linear-gradient(var(--curse-hi),var(--curse));clip-path:polygon(50% 0,100% 42%,50% 100%,0 42%);filter:drop-shadow(0 0 4px var(--curse));opacity:.8;animation:afx-curse-slash .26s var(--w,1.7s) cubic-bezier(.5,0,.2,1) both}
 @keyframes afx-curse-rise{from{opacity:0;translate:-14px 30px}}
+@keyframes afx-curse-wolf{from{opacity:0;translate:-8px 16px}}
+@keyframes afx-curse-howl{0%,58%,100%{rotate:0deg}12%,44%{rotate:-7deg}}
+@keyframes afx-curse-call{0%,6%{opacity:0;scale:.5}14%{opacity:.9}40%,100%{opacity:0;scale:2.6}}
 @keyframes afx-curse-slash{from{opacity:0;transform:scaleY(0)}}
 @media (prefers-reduced-motion: reduce){.afx-curse *{animation:none !important}}
