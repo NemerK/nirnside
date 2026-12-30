@@ -32,6 +32,7 @@ import { getCPStars } from "@/lib/db/catalog-queries";
 import { presentResearch } from "@/lib/knowledge/present";
 import { constellationColor } from "@/lib/ui/game-colors";
 import { Ago, TimeLeft } from "@/components/live-time";
+import { vampireWords } from "@/lib/game/curses";
 
 export const dynamic = "force-dynamic";
 
@@ -141,8 +142,8 @@ export default async function CharacterSheet({ params }: PageProps<"/party/c/[id
               {known ? <span className="text-fg-subtle"> · last logout <Ago at={c.lastSeen} /></span> : null}
             </span>
             {c.vampire.isVampire ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[12px]">
-                <Droplet className="h-3 w-3 text-danger" /> Vampire {c.vampire.stage}
+              <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[12px]" title="As of this character's last save">
+                <Droplet className="h-3 w-3 text-danger" /> {vampireWords(c.vampire.stage)}
               </span>
             ) : null}
             {c.werewolf.isWerewolf ? (

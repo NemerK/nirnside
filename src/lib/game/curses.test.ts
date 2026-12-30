@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { curseActive, curseOfLine, cursesToKeep, linesWithKeptCurses, readCurses, withCurseFlags } from "./curses";
+import { curseActive, curseOfLine, cursesToKeep, linesWithKeptCurses, readCurses, vampireStageOf, vampireWords, withCurseFlags } from "./curses";
 
 const line = (name: string, rank: number, cured?: boolean) => ({ name, rank, cured });
 
@@ -52,4 +52,24 @@ test("sets the two flags from the lines, whatever the addon said", () => {
   assert.deepEqual([c.vampire, c.werewolf, c.id], [{ isVampire: true, stage: 0 }, { isWerewolf: false }, "1"]);
   const cured = withCurseFlags({ skillLines: [line("Werewolf", 10, true)], vampire: { isVampire: true }, werewolf: { isWerewolf: true } });
   assert.deepEqual([cured.vampire.isVampire, cured.werewolf.isWerewolf], [false, false]);
+});
+
+test("a vampire's stage is what the save's effects show, and nothing where they show none", () => {
+  const stage2 = [{ name: "Boon: The Thief", abilityId: 13975 }, { name: "Vampire Stage 2", abilityId: 135399 }];
+  assert.equal(vampireStageOf(stage2), 2);
+  assert.deepEqual([135397, 135399, 135400, 135402].map((id) => vampireStageOf([{ abilityId: id }])), [1, 2, 3, 4]);
+  assert.equal(vampireStageOf([{ abilityId: 13975 }, { abilityId: null }, {}]), 0);
+  assert.equal(vampireStageOf(null), 0);
+  // An import sets it on a vampire, whatever the addon's own answer was (always 0)…
+  const v = withCurseFlags({ skillLines: [line("Vampire", 10)], vampire: { isVampire: true, stage: 0 }, werewolf: { isWerewolf: false }, buffs: stage2 });
+  assert.deepEqual(v.vampire, { isVampire: true, stage: 2 });
+  // …leaves it unsaid where the effects say nothing, and gives none to somebody cured.
+  assert.equal(withCurseFlags({ skillLines: [line("Vampire", 10)], vampire: { isVampire: true, stage: 0 }, werewolf: { isWerewolf: false }, buffs: [] }).vampire.stage, 0);
+  assert.equal(withCurseFlags({ skillLines: [line("Vampire", 10, true)], vampire: { isVampire: true, stage: 0 }, werewolf: { isWerewolf: false }, buffs: stage2 }).vampire.stage, 0);
+});
+
+test("a vampire is never named 'stage 0'", () => {
+  assert.equal(vampireWords(0), "Vampire");
+  assert.equal(vampireWords(null), "Vampire");
+  assert.equal(vampireWords(3), "Vampire, stage 3");
 });

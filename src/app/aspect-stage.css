@@ -43,6 +43,8 @@
   padding: 0 var(--stage-side) 0 90px;
 }
 .aspect-hero-ring {
+  /* What a curse draws on the ring is placed from it (aspect-fx.css, .afx-curse). */
+  position: relative;
   width: 108px;
   height: 108px;
   flex-shrink: 0;

@@ -6,6 +6,7 @@ import { getCharacter } from "@/lib/db/queries";
 import { classColor } from "@/lib/classes";
 import { ALLIANCE_ACCENT, formatNumber } from "@/lib/format";
 import { Ago } from "@/components/live-time";
+import { vampireWords } from "@/lib/game/curses";
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {
@@ -41,8 +42,8 @@ export default async function LorebookCharacterLayout({ children, params }: Layo
                   <span style={{ color: ALLIANCE_ACCENT[c.alliance] }}>{c.alliance}</span>
                 </span>
                 {c.vampire.isVampire ? (
-                  <span className="inline-flex items-center gap-1 text-[14px]">
-                    · <Droplet className="h-3 w-3 text-danger" aria-hidden /> Vampire, stage {c.vampire.stage}
+                  <span className="inline-flex items-center gap-1 text-[14px]" title="As of this character's last save">
+                    · <Droplet className="h-3 w-3 text-danger" aria-hidden /> {vampireWords(c.vampire.stage)}
                   </span>
                 ) : null}
                 {c.werewolf.isWerewolf ? (
