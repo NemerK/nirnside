@@ -30,7 +30,6 @@ function safe<T>(fn: () => T, fallback: T): T {
   }
 }
 
-const page = (id: string) => `/aether/c/${encodeURIComponent(id)}`;
 const NAV = new Map(PARTY_NAV.flatMap((g) => g.items).map((i) => [i.id, i] as const));
 /** Where each part's tile stands on the map (aether.css `.aether-tiles`). */
 const AREA: Record<string, string> = {
@@ -77,10 +76,10 @@ function Line({ name, value, done }: { name: React.ReactNode; value: React.React
  * Lines that do not fit a small window are left out whole, never cut
  * (aether.css `.aether-lines`). The whole tile opens the part.
  */
-function Tile({ id, off, className = "", glance, children }: { id: string; off: Set<string>; className?: string; glance?: React.ReactNode; children?: React.ReactNode }) {
+function Tile({ id, off, root, className = "", glance, children }: { id: string; off: Set<string>; root: string; className?: string; glance?: React.ReactNode; children?: React.ReactNode }) {
   const item = NAV.get(id);
   if (!item || !navItemVisible(item, off)) return null;
-  const href = `/aether${item.href.slice("/party".length)}`;
+  const href = `${root}${item.href.slice("/party".length)}`;
   return (
     <Link href={href} data-place={href} className={`aether-tile aether-app-${id} ${className}`} style={{ gridArea: AREA[id] }}>
       <TileArt href={href} />
@@ -121,7 +120,12 @@ function Moment({ e }: { e: OrreryEvent }) {
  * Everything is as of each character's last save; what counts time counts
  * it live.
  */
-export function AetherMap() {
+/**
+ * `root` is the first address of the look the map is drawn in: Aether's
+ * own unless another look that is this space says so (Prism, "/prism").
+ */
+export function AetherMap({ root = "/aether" }: { root?: string } = {}) {
+  const page = (id: string) => `${root}/c/${encodeURIComponent(id)}`;
   const a = account();
   const characters = roster();
   if (!a || characters.length === 0) {
@@ -131,7 +135,7 @@ export function AetherMap() {
         <p className="mt-3 text-[15px] leading-relaxed text-fg-muted">
           {a ? "Log a character out in game with the Nirnside Snapshot addon on, and it appears here." : "Nirnside hasn't read your account yet. Settings finds your ESO folder and installs the addons."}
         </p>
-        <Link href="/aether/setup" className="mt-6 inline-flex min-h-[40px] items-center self-start rounded-[12px] bg-accent px-5 text-[15px] font-semibold text-accent-fg hover:brightness-110">
+        <Link href={`${root}/setup`} className="mt-6 inline-flex min-h-[40px] items-center self-start rounded-[12px] bg-accent px-5 text-[15px] font-semibold text-accent-fg hover:brightness-110">
           Open Settings
         </Link>
       </div>
@@ -191,7 +195,7 @@ export function AetherMap() {
       <h1 className="sr-only">{a.displayName || "Your account"}: the map</h1>
 
       <section className="aether-tile aether-app-home" style={{ gridArea: "now" }} aria-label="Waiting for you">
-        <TileArt href="/aether" />
+        <TileArt href={root} />
         <p className="aether-tile-head">
           <PartChip id="home" icon="home" />
           {waiting === 0 ? "All clear" : "Waiting for you"}
@@ -201,13 +205,13 @@ export function AetherMap() {
         ) : (
           <div className="mt-1 min-h-0 flex-1 overflow-hidden">
             {idle > 0 ? (
-              <Link href="/aether/knowledge" className="aether-row" data-step>
+              <Link href={`${root}/knowledge`} className="aether-row" data-step>
                 <span className="text-fg">Research slots with nothing in them</span>
                 <span className="text-[13px] text-fg-muted">{idle}</span>
               </Link>
             ) : null}
             {dailiesLeft > 0 ? (
-              <Link href="/aether/dailies" className="aether-row" data-step>
+              <Link href={`${root}/dailies`} className="aether-row" data-step>
                 <span className="text-fg">Tracked dailies left today</span>
                 <span className="text-[13px] text-fg-muted">{dailiesLeft}</span>
               </Link>
@@ -221,9 +225,9 @@ export function AetherMap() {
       </section>
 
       {NAV.has("characters") ? (
-        <section className="aether-tile aether-app-characters" data-place="/aether/characters" style={{ gridArea: AREA.characters }} aria-label="Roster">
-          <TileArt href="/aether/characters" />
-          <Link href="/aether/characters" className="aether-tile-head" data-step>
+        <section className="aether-tile aether-app-characters" data-place={`${root}/characters`} style={{ gridArea: AREA.characters }} aria-label="Roster">
+          <TileArt href={`${root}/characters`} />
+          <Link href={`${root}/characters`} className="aether-tile-head" data-step>
             <PartChip id="characters" icon="users" />
             Roster
             <span className="ml-auto text-[13px] font-normal text-fg-subtle">all {members.length}</span>
@@ -241,7 +245,7 @@ export function AetherMap() {
         </section>
       ) : null}
 
-      <Tile
+      <Tile root={root}
         id="dailies"
         off={off}
         glance={
@@ -262,7 +266,7 @@ export function AetherMap() {
         </span>
       </Tile>
 
-      <Tile
+      <Tile root={root}
         id="gallery"
         off={off}
         glance={
@@ -290,7 +294,7 @@ export function AetherMap() {
         ) : null}
       </Tile>
 
-      <Tile
+      <Tile root={root}
         id="inventory"
         off={off}
         glance={
@@ -307,7 +311,7 @@ export function AetherMap() {
         </span>
       </Tile>
 
-      <Tile
+      <Tile root={root}
         id="collections"
         off={off}
         glance={
@@ -328,7 +332,7 @@ export function AetherMap() {
         </span>
       </Tile>
 
-      <Tile
+      <Tile root={root}
         id="planner"
         off={off}
         glance={
@@ -356,7 +360,7 @@ export function AetherMap() {
         </span>
       </Tile>
 
-      <Tile
+      <Tile root={root}
         id="knowledge"
         off={off}
         glance={
@@ -377,7 +381,7 @@ export function AetherMap() {
         </span>
       </Tile>
 
-      <Tile
+      <Tile root={root}
         id="encyclopedia"
         off={off}
         glance={
@@ -395,7 +399,7 @@ export function AetherMap() {
         </span>
       </Tile>
 
-      <Tile
+      <Tile root={root}
         id="achievements"
         off={off}
         glance={
@@ -417,7 +421,7 @@ export function AetherMap() {
         </span>
       </Tile>
 
-      <Tile
+      <Tile root={root}
         id="raids"
         off={off}
         glance={
@@ -440,10 +444,10 @@ export function AetherMap() {
         </span>
       </Tile>
 
-      <Tile id="companions" off={off} className="slim" glance={<span className="aether-tile-note">{companions.length} unlocked{companions.length > 0 ? `, ${companions.filter((c) => c.maxed).length} at their highest` : ""}</span>} />
-      <Tile id="skill-points" off={off} className="slim" glance={<span className="aether-tile-note">{shards > 0 ? `${formatNumber(shards)} skyshards absorbed` : "Skyshards, quests and dungeons"}</span>} />
-      <Tile id="builds" off={off} className="slim" glance={<span className="aether-tile-note">Gear, as planned</span>} />
-      <Tile id="setup" off={off} className="slim" glance={<span className="aether-tile-note">Looks, the game, updates</span>} />
+      <Tile root={root} id="companions" off={off} className="slim" glance={<span className="aether-tile-note">{companions.length} unlocked{companions.length > 0 ? `, ${companions.filter((c) => c.maxed).length} at their highest` : ""}</span>} />
+      <Tile root={root} id="skill-points" off={off} className="slim" glance={<span className="aether-tile-note">{shards > 0 ? `${formatNumber(shards)} skyshards absorbed` : "Skyshards, quests and dungeons"}</span>} />
+      <Tile root={root} id="builds" off={off} className="slim" glance={<span className="aether-tile-note">Gear, as planned</span>} />
+      <Tile root={root} id="setup" off={off} className="slim" glance={<span className="aether-tile-note">Looks, the game, updates</span>} />
     </div>
   );
 }

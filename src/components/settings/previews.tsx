@@ -119,6 +119,7 @@ const LOOK_INK: Record<LookId, { bg: string; panel: string; line: string; ink: s
   metro: { bg: "#e8ebf2", panel: "#fdfdfe", line: "#d5dae4", ink: "#161920", accent: "#2f4fe0" },
   pulsar: { bg: "#03060b", panel: "#0a1220", line: "#17293d", ink: "#e4f6ff", accent: "#47e3ff" },
   aspect: { bg: "#07080d", panel: "#12151f", line: "#242a3a", ink: "#eef0f6", accent: "#a8b8ff" },
+  prism: { bg: "#12141a", panel: "#1c1f28", line: "#353a48", ink: "#eceef4", accent: "#8fa3ff" },
   atlas: { bg: "#14161c", panel: "#20242d", line: "#323846", ink: "#d8dbe3", accent: "#8aa0e8" },
 };
 
@@ -179,6 +180,38 @@ export function LookWindow({ look }: { look: LookId }) {
         {panel(29, 62, 64, 26)}
         {text(33, 70, 40)}
         {text(33, 78, 30)}
+      </>
+    );
+  } else if (look === "prism") {
+    // Aether's field and strip, and on it one card: a character's stage in their class's light (here a Dragonknight's), with the map's tiles behind.
+    const light = "#ff6a2b";
+    body = (
+      <>
+        <i style={at(0, 0, 100, 100, { background: `radial-gradient(60% 60% at 14% 16%, ${light}38, transparent 70%), radial-gradient(50% 50% at 88% 90%, ${light}22, transparent 70%)` })} />
+        {text(4, 3.4, 10, true)}
+        {text(78, 3.4, 8)}
+        {text(89, 3.4, 7)}
+        {panel(2, 16, 12, 30, { borderRadius: 6, opacity: 0.35 })}
+        {panel(86, 16, 12, 30, { borderRadius: 6, opacity: 0.35 })}
+        {panel(2, 52, 12, 40, { borderRadius: 6, opacity: 0.35 })}
+        {panel(86, 52, 12, 40, { borderRadius: 6, opacity: 0.35 })}
+        {text(9, 10.5, 7)}
+        {text(18, 10.5, 9, true)}
+        <i style={at(8, 15, 84, 80, { background: "#0d0f15", boxShadow: `0 0 0 1px ${c.line}, 0 10px 30px rgb(0 0 0 / 0.5)`, borderRadius: 9 })} />
+        <i style={at(8, 15, 84, 46, { background: `radial-gradient(80% 90% at 14% 0%, ${light}40, transparent 66%)`, borderRadius: 9 })} />
+        <i style={{ left: "13%", top: "27%", width: "12%", aspectRatio: "1", borderRadius: "50%", border: `1px solid ${light}`, background: `radial-gradient(circle, ${light}40, transparent 70%)` }} />
+        <i style={{ left: "17.4%", top: "34%", width: "3.2%", aspectRatio: "0.8", borderRadius: "50% 50% 50% 50% / 62% 62% 38% 38%", background: light }} />
+        {text(29, 30, 8)}
+        <i style={at(29, 36, 27, 6, { background: c.ink, opacity: 0.9, borderRadius: 2 })} />
+        {text(29, 46, 20)}
+        <i style={at(11, 56, 78, 0.8, { background: `linear-gradient(90deg, ${light}, transparent 70%)` })} />
+        <i style={at(62, 24, 22, 24, { border: `1px solid ${light}`, background: `${light}1f`, borderRadius: "8% 60% 8% 60%", rotate: "-8deg" })} />
+        {[[58, 50], [70, 53], [80, 49]].map(([l, t], i) => (
+          <i key={i} style={{ left: `${l}%`, top: `${t}%`, width: 0, height: 0, borderLeft: "3px solid transparent", borderRight: "3px solid transparent", borderBottom: `9px solid ${light}`, opacity: 0.85 }} />
+        ))}
+        {panel(11, 63, 24, 26, { borderRadius: 6 })}
+        {panel(38, 63, 24, 26, { borderRadius: 6 })}
+        {panel(65, 63, 24, 26, { borderRadius: 6 })}
       </>
     );
   } else if (look === "aspect") {

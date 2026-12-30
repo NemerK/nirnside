@@ -3,7 +3,7 @@
  * look opens this look's page for the same thing, so a click never drops
  * the reader into a different look.
  *
- * Orrery, Lorebook, Inkwash and Aether keep Party's address layout under
+ * Orrery, Lorebook, Inkwash, Aether and the looks after them keep Party's address layout under
  * their own root, so an Atlas address goes through Party's map first and a Party
  * address only changes prefix.
  */
@@ -11,6 +11,7 @@ import { toPartyHref } from "@/lib/party/links";
 
 /** Every look's switcher lists these. */
 export const LOOKS = [
+  { id: "prism", label: "Prism", href: "/prism", blurb: "Aether's map and flying cards, with each character in their class's and role's own light" },
   { id: "aspect", label: "Aspect", href: "/aspect", blurb: "Each character in their class's and role's own light" },
   { id: "pulsar", label: "Pulsar", href: "/pulsar", blurb: "A ship's console in the void: a scanner over everything on a timer" },
   { id: "metro", label: "Metro", href: "/metro", blurb: "Nirnside as a transit system: lines, stations, departures; light and dark" },
@@ -38,13 +39,15 @@ export const DEFAULT_LOOK: LookId = "orrery";
  * Which looks the Look menu offers (owner, 29 December 2026: the player
  * picks "which themes you want in your selection tab"; Orrery and Aether
  * by default, the older ones kept in Settings; Aspect is the third since
- * 30 December 2026, in the place Pulsar had for a day). Each is one of the
+ * 30 December 2026, in the place Pulsar had for a day, and Prism, the two
+ * of them as one, the fourth: "as a fourth thingy, rather than replacing
+ * any, so we have leeway to change or cancel"). Each is one of the
  * player's yes-or-no choices (`lib/prefs/list.ts`), named by `menuPref`.
  * The look in use is always in its own menu, and every look can always be
  * opened from Settings, so none can be lost.
  */
 export const menuPref = (id: LookId) => `menu${id[0].toUpperCase()}${id.slice(1)}`;
-export const LOOKS_IN_MENU: Record<LookId, boolean> = { aspect: true, pulsar: false, aether: true, orrery: true, metro: false, inkwash: false, lorebook: false, party: false, atlas: false };
+export const LOOKS_IN_MENU: Record<LookId, boolean> = { prism: true, aspect: true, pulsar: false, aether: true, orrery: true, metro: false, inkwash: false, lorebook: false, party: false, atlas: false };
 
 /** The looks a menu shows: those chosen (the defaults until the choices are known), and always the one in use. */
 export function looksInMenu(current: LookId, prefs: Readonly<Record<string, boolean>> | null): (typeof LOOKS)[number][] {

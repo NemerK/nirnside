@@ -1,0 +1,100 @@
+@import "./aether.css";
+@import "./aspect-fx.css";
+@import "./aspect-stage.css";
+
+/*
+ * Prism — Aether's way of moving, Aspect's characters.
+ *
+ * Owner, 30 December 2026, with both in front of him: "we should
+ * hybridize the Aether with the Aspect. Where we keep Aspect's special
+ * effects for characters, on Aether's App like experience … make it as a
+ * fourth thingy, rather than replacing any, so we have leeway to change
+ * or cancel."
+ *
+ * So Prism has almost nothing of its own, on purpose. It is:
+ *  - **Aether, whole**: the map under everything, the cards, the flights,
+ *    the trail and the fan. The same frame and the same engine, at Prism's
+ *    addresses (lib/aether/places.ts `SPACE_ROOTS`); the document carries
+ *    both names, so every rule of aether.css holds here;
+ *  - **Aspect's stage on a character's card**: the same component and the
+ *    same pictures (aspect-stage.css, aspect-fx.css), with this frame's
+ *    measures.
+ * This file is only where the two meet. To cancel Prism, take out its
+ * folder, this file and its line in lib/looks.ts: Aether and Aspect lose
+ * nothing.
+ *
+ * Where they meet:
+ *  - a character's card is darker than Aether's other cards, because a
+ *    class's light needs the dark to be seen; the field behind it takes
+ *    the class's light (the shell's `lights`), where Aether's takes the
+ *    Roster's colour;
+ *  - the stage is its own layer order here (`isolation`), so what the
+ *    picture puts behind the page is above the card's own ground. That
+ *    holds nothing: it is no transform, filter or containment, and a
+ *    window, a menu or Settings stands where it would in Aether;
+ *  - **the picture waits for the card to land**: while a flight is on, its
+ *    entrance is paused, so it plays where it can be seen. A card in
+ *    flight or in the fan is a still (aether.css stills every animation
+ *    in one), which shows the picture as drawn;
+ *  - one more typeface than Aether, for one thing: Cinzel for the name on
+ *    the stage, as in Aspect.
+ *
+ * Dark only, as Aspect: Aether's night, with no switch. The rules of both
+ * looks apply as they stand (docs/NIRNSIDE.md, "The Aether look", "The
+ * Aspect look"); lib/prism/sheet.test.ts holds this file to the above.
+ */
+
+html.prism {
+  /* The stage's measures on a card (aspect-stage.css): the card's own padding, and its height as the first screen. */
+  --stage-top: 26px;
+  --stage-side: 30px;
+  --stage-above: 0px;
+  --stage-screen: max(600px, 100dvh - var(--status-h) - 52px);
+  /* A character's ground, and a class's light until a card says whose. */
+  --stage-ground: #0d0f15;
+  --a: #8fa3ff;
+  --b: #dfe5ff;
+}
+
+/* A character's card: darker, and without the part's scene, which would stand where the picture does. */
+html.prism .aether-sheet:has(.aspect-stage) {
+  background: var(--stage-ground);
+}
+html.prism .aether-sheet:has(.aspect-stage) > .area-art {
+  display: none;
+}
+
+/* A character's card in flight, before its page has come: the stage's ground, their light, and their name where the stage will say it. */
+html.prism .aether-face[data-own] {
+  background:
+    radial-gradient(90% 70% at 18% 6%, color-mix(in srgb, var(--tint-a) 20%, transparent), transparent 64%),
+    var(--stage-ground);
+}
+html.prism .aether-face[data-own] b {
+  margin: 97px 0 0 196px;
+  font-family: var(--font-aspect-display), Georgia, serif;
+  font-size: clamp(34px, 3.2vw, 46px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+}
+html.prism .aether-face[data-own]::after {
+  margin-left: 196px;
+}
+
+/* Its own layer order, so the picture's far side is above the card's ground and under the page. */
+html.prism .aspect-stage {
+  isolation: isolate;
+}
+
+/* The picture's entrance waits for the card to land. */
+html.prism .aether-root[data-flight] .aether-sheet .afx * {
+  animation-play-state: paused;
+}
+
+/* The words on the stage are read on this ground. */
+html.prism .aspect-hero .aspect-kind,
+html.prism .aspect-hero .aspect-name,
+html.prism .aspect-hero .aspect-facts {
+  text-shadow: 0 1px 14px rgb(13 15 21 / 0.9), 0 0 3px rgb(13 15 21 / 0.7);
+}

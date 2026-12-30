@@ -1,0 +1,211 @@
+/*
+ * A character's stage: who this is, large, under what their class does in
+ * the role the player gave them (docs/NIRNSIDE.md, "The Aspect look"). The
+ * component is components/aspect/character-bar.tsx, the pictures are in
+ * aspect-fx.css, and this is how the two stand on a page.
+ *
+ * Two looks carry it, each in its own frame: Aspect, on the open night,
+ * and Prism, on one of Aether's cards. So a frame's own measures come in as
+ * variables, set by the look's stylesheet:
+ *   --stage-top, --stage-side  the page's padding, which the stage reaches across
+ *   --stage-above              how far the class's glow reaches up behind the frame
+ *   --stage-screen             what counts as the first screen: the picture ends there
+ * The hero's own numbers are fixed (see `.aspect-hero`): the picture is
+ * drawn from the emblem's centre.
+ */
+
+/* Full width of the page, so the picture has the whole first screen. It holds nothing. */
+.aspect-stage {
+  position: relative;
+  /* Its own block, so the hero's top margin stays inside it and the picture's origin is the stage's corner. */
+  display: flow-root;
+  margin: calc(-1 * var(--stage-top)) calc(-1 * var(--stage-side)) 0;
+}
+/* The class's light on the night, behind everything on the stage. */
+.aspect-glow {
+  position: absolute;
+  top: calc(-1 * var(--stage-above));
+  right: 0;
+  left: 0;
+  z-index: -1;
+  height: 860px;
+  pointer-events: none;
+  background: radial-gradient(90% 70% at 18% 6%, color-mix(in srgb, var(--a) 20%, transparent), transparent 64%);
+}
+.aspect-hero {
+  display: flex;
+  height: 150px;
+  align-items: center;
+  gap: 28px;
+  /* 34 as the picture was drawn for, and 40 of sky above it for what stands over the emblem (wings, a standard, a totem). */
+  margin-top: 74px;
+  /* 90 on the left whatever the frame: the emblem's centre is 144 from the stage's edge, where the picture is drawn from. */
+  padding: 0 var(--stage-side) 0 90px;
+}
+.aspect-hero-ring {
+  width: 108px;
+  height: 108px;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--a) 55%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--a) 14%, transparent), transparent 70%);
+}
+.aspect-hero-ring svg {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin: 23px;
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aspect-kind {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--a);
+}
+.aspect-name {
+  margin: 2px 0 4px;
+  overflow: hidden;
+  font-family: var(--font-aspect-display), Georgia, serif;
+  /* Smaller in a narrow window, so a long name leaves the picture its side of the stage. */
+  font-size: clamp(34px, 3.2vw, 46px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+/* The words stand clear of whatever of the picture passes behind them. */
+.aspect-hero .aspect-kind,
+.aspect-hero .aspect-name,
+.aspect-hero .aspect-facts {
+  text-shadow: 0 1px 14px rgb(7 8 13 / 0.9), 0 0 3px rgb(7 8 13 / 0.7);
+}
+.aspect-facts {
+  font-size: 16px;
+  color: var(--fg-muted);
+}
+.aspect-rule {
+  height: 1px;
+  margin: 14px var(--stage-side) 0;
+  background: linear-gradient(90deg, var(--a), color-mix(in srgb, var(--a) 12%, transparent) 62%, transparent);
+}
+.aspect-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
+  padding: 8px var(--stage-side) 0;
+}
+.aspect-tabs {
+  display: flex;
+  max-width: 100%;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.aspect-tabs a {
+  display: inline-flex;
+  min-height: 38px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 14px;
+  font-size: 14.5px;
+  color: var(--fg-muted);
+}
+.aspect-tabs a:hover {
+  color: var(--fg);
+}
+.aspect-tabs a[aria-current="page"] {
+  background: color-mix(in srgb, var(--a) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a) 46%, transparent);
+  color: var(--fg);
+  font-weight: 600;
+}
+.aspect-step {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--fg-subtle);
+}
+.aspect-step a {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-line);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--fg-muted);
+}
+.aspect-step a:hover {
+  border-color: color-mix(in srgb, var(--a) 60%, transparent);
+  color: var(--fg);
+}
+.aspect-stage-body {
+  padding: 22px var(--stage-side) 0;
+}
+/* The stage says who this is; the page under it need not say it again. */
+.aspect-stage [data-character-name] {
+  display: none;
+}
+
+/* The effects' layer (aspect-fx.css): the first screen of the stage, reaching up behind the strip so a bolt can come from above. */
+.aspect-stage > .afx {
+  --ex: 144px;
+  --ey: 109px;
+  top: -130px;
+  height: calc(var(--stage-screen) + 130px);
+  overflow: clip;
+}
+.aspect-stage > .afx .fx {
+  inset: 170px 0 0;
+}
+/* Behind the page, except the few marked to pass in front of it; those stay under every window and menu, and under the strip. */
+.aspect-stage > .afx .grp > * {
+  z-index: -1;
+}
+.aspect-stage > .afx .grp > .over {
+  z-index: 2;
+}
+/* The emblem is drawn by the effects, so the ring's own copy shows only where there are none. */
+.aspect-stage.has-fx .aspect-hero-ring svg {
+  visibility: hidden;
+}
+
+/* The hero's words rise once, with the class's entrance. */
+
+@keyframes aspect-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+.aspect-hero .aspect-kind,
+.aspect-hero .aspect-name,
+.aspect-hero .aspect-facts {
+  animation: aspect-rise 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+.aspect-hero .aspect-name {
+  animation-delay: 0.08s;
+}
+.aspect-hero .aspect-facts {
+  animation-delay: 0.16s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aspect-hero .aspect-kind,
+  .aspect-hero .aspect-name,
+  .aspect-hero .aspect-facts {
+    animation: none !important;
+  }
+}
