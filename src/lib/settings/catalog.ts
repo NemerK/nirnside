@@ -41,6 +41,7 @@ const PLACED: SettingEntry[] = [
   { id: "look", category: "look", label: "Look", words: "theme style appearance party orrery lorebook inkwash aether map cards metro transit pulsar scope console sci-fi aspect class role templar prism hybrid atlas skin" },
   { id: "lookMenu", category: "look", label: "Looks in the Look menu", words: "themes retire hide show which looks selection switcher menu" },
   { id: "mode", category: "look", label: "Light or dark", words: "theme dark mode light mode night day auto" },
+  { id: "borrowedLines", category: "look", label: "Borrowed skill lines", words: "subclassing subclass mixed lines aspect prism class picture design signs icons effects off character stage" },
   { id: "modules", category: "sections", label: "Sections in the menu", words: "modules hide show sidebar menu pages" },
   { id: "tracking", category: "dailies", label: "Dailies to track", words: "writs pledges world bosses riding lesson random dungeon today" },
   { id: "pictures", category: "profile", label: "Profile picture and banner", words: "avatar photo image banner" },

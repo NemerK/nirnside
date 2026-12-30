@@ -37,6 +37,33 @@ work and delete it here.
 
 ## Open questions
 
+- **Borrowed skill lines on the stage (30 December 2026): what is built,
+  and what is not.** Aspect and Prism draw a character who plays borrowed
+  lines in one of three ways, the player's choice (NIRNSIDE.md, "The
+  Aspect look"). Still open:
+  - *Seen only here.* Every design was checked by script (all 3,591 sets,
+    four roles each, against the prototype's generator), and looked at for
+    nine characters in Aspect and Prism at 1440 and 1180 wide. Nobody has
+    seen it in the app's own window on Windows, and nobody has looked at
+    all 3,591.
+  - *Only one real lineup.* The owner's save has one character who
+    subclasses (an Arcanist with the Warden's Animal Companions). The
+    other eight looked at were made up on a copy of his database.
+  - *A damage dealer and "no role" stand the same when still* for several
+    lines: what differs is the throw, every eight seconds.
+  - *Names in another language.* A line is known by its English name, as
+    a class already is in this look. A save written by a client in another
+    language gets the class's picture. The catalog's own line names could
+    bridge that; not done.
+  - *`classLineup` and a line the save does not list.* With the addon's
+    flags, a swapped-out own line is simply absent from the save, and
+    `classLineup` then still calls all three own lines native
+    (`equippedClassLines` was added beside it rather than changing it).
+    Pages that say "swapped out" could use the plainer answer.
+  - *The prototype* is the canvas "Nirnside: mixed skill lines"; its
+    generator is not in the repository. The app's recipes were held to it
+    once, string for string, and are edited by hand from now on.
+
 - **The gallery (29 December 2026): what is built, and what comes next.**
   Built: the library (one picture, many places), the wall, each
   character's and house's space, captions, stars, covers, the wall

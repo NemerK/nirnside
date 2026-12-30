@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { dbFile } from "../data-dir";
 import { stripVengeanceFromCharacter } from "../game/vengeance";
 import { vampireStageOf } from "../game/curses";
+import { equippedClassLines } from "../game/classes";
 import { deleteExcludedCatalogAndGoals } from "./vengeance-cleanup";
 import { skillLineCap } from "../game/skill-caps";
 
@@ -482,6 +483,7 @@ function migrate(db: Database.Database) {
   deleteExcludedCatalogAndGoals(db);
   stripStoredVengeance(db);
   healVampireStages(db);
+  healClassLines(db);
 }
 
 /**
@@ -499,6 +501,8 @@ const SUMMARY_COLUMNS: [string, string][] = [
   ["gender", "TEXT"],
   ["mundus", "TEXT"],
   ["lines", "TEXT"],
+  // The class lines the save shows equipped (game/classes.ts `equippedClassLines`), as JSON; the text `null` where the save does not say.
+  ["classLines", "TEXT"],
 ];
 
 /** Where each item belongs (game/item-category.ts itemPlace), added after the index shipped. */
@@ -571,6 +575,30 @@ function healVampireStages(db: Database.Database) {
     }
     const stage = Array.isArray(buffs) ? vampireStageOf(buffs as { abilityId?: number | null }[]) : 0;
     if (stage > 0) update.run({ id: row.id, stage });
+  }
+}
+
+/**
+ * Which class lines a character has equipped is kept beside the roster's
+ * other small fields since the looks began to draw borrowed lines (December
+ * 2026). A character stored before that is read from their own save, once;
+ * an import writes it itself. The rule is the game model's, not SQL's.
+ */
+function healClassLines(db: Database.Database) {
+  const ids = (db.prepare("SELECT id FROM characters WHERE classLines IS NULL").all() as { id: string }[]).map((r) => r.id);
+  if (ids.length === 0) return;
+  const read = db.prepare("SELECT json_extract(json, '$.skillLines') AS lines FROM characters WHERE id = ?");
+  const update = db.prepare("UPDATE characters SET classLines = ? WHERE id = ?");
+  for (const id of ids) {
+    let lines: unknown = null;
+    try {
+      // One character at a time: a save that cannot be read says nothing, and stops nobody else's being read.
+      const row = read.get(id) as { lines: string | null } | undefined;
+      lines = row?.lines ? JSON.parse(row.lines) : null;
+    } catch {
+      // Also SQLite without JSON1: the next import writes it.
+    }
+    update.run(JSON.stringify(Array.isArray(lines) ? equippedClassLines(lines as Parameters<typeof equippedClassLines>[0]) : null), id);
   }
 }
 

@@ -10,6 +10,7 @@ import { rankGains } from "../progress/gains";
 import { previousLineRanks, recordRankGains } from "./gains";
 import { keepCurses } from "./curses";
 import { withCurseFlags } from "../game/curses";
+import { equippedClassLines } from "../game/classes";
 import { sameAccount } from "../snapshot/same-account";
 import { fileItem, itemsFromSnapshot } from "../game/item-index";
 import { syncItems } from "./game-items";
@@ -107,10 +108,10 @@ export function importSnapshot(
       INSERT INTO characters
         (id, name, class, race, alliance, level, championPoints,
          isVampire, vampireStage, isWerewolf, lastSeen, sortOrder, json,
-         archivedAt, gold, telVar, alliancePoints, classMastery, gender, mundus, lines)
+         archivedAt, gold, telVar, alliancePoints, classMastery, gender, mundus, lines, classLines)
       VALUES (@id, @name, @class, @race, @alliance, @level, @championPoints,
               @isVampire, @vampireStage, @isWerewolf, @lastSeen, @sortOrder, @json,
-              @archivedAt, @gold, @telVar, @alliancePoints, @classMastery, @gender, @mundus, @lines)
+              @archivedAt, @gold, @telVar, @alliancePoints, @classMastery, @gender, @mundus, @lines, @classLines)
     `);
     // Whether a curse is on is read from the lines: the addon's own flags were never right (game/curses.ts).
     const allChars = snap.characters.map((c) => withCurseFlags(stripVengeanceFromCharacter({ ...c, archivedAt: null })));
@@ -154,6 +155,8 @@ export function importSnapshot(
             ...(l.xp ? { xp: l.xp } : {}),
           })),
         ),
+        // Which class lines the save shows equipped, for the looks that draw borrowed ones; `null` where it does not say.
+        classLines: JSON.stringify(equippedClassLines(c.skillLines)),
       });
     });
 

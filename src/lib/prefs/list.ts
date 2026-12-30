@@ -8,8 +8,9 @@
  * with a category shows there as a switch with no more work, and gets an
  * example beside it when one is drawn for it (`components/settings/`).
  * A choice with a `row` is one of several that a row of Settings draws
- * together (the looks in the Look menu): it is found under that row, and
- * is not listed as a switch of its own.
+ * together (the looks in the Look menu; the two that make "Borrowed skill
+ * lines"): it is found under that row, and is not listed as a switch of
+ * its own.
  */
 export const PREFERENCES = [
   {
@@ -43,6 +44,24 @@ export const PREFERENCES = [
     description:
       "In the Aspect look, a character's page has small things that keep moving: embers, motes of light, falling leaves. Off: only the class's main picture is drawn, and the page is calmer.",
     fallback: true,
+  },
+  // How a character who plays borrowed skill lines is drawn in Aspect and Prism (lib/aspect/lines.ts `linesShown`): the
+  // Look page draws these two together, as one choice of three. Both off is the class's picture alone, as it always was.
+  {
+    id: "linesSigns",
+    category: "look",
+    row: "borrowedLines",
+    label: "Signs for borrowed skill lines",
+    description: "Keep the class's picture, and name the three lines a character plays with small signs under their name.",
+    fallback: false,
+  },
+  {
+    id: "linesDesign",
+    category: "look",
+    row: "borrowedLines",
+    label: "One design for borrowed skill lines",
+    description: "Draw the three lines a character plays as one picture, in place of the class's.",
+    fallback: false,
   },
   {
     id: "whatsNew",

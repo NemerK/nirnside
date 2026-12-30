@@ -119,6 +119,24 @@ export function classLineup(
   return { native, swappedOut, borrowed, subclassing: borrowed.length > 0, problems };
 }
 
+/**
+ * The class lines a save shows equipped right now: the character's own, and
+ * those borrowed, each as the save lists them. Null where the save does not
+ * say: an older addon wrote no flags, and which own line a borrowed one
+ * replaced is then not known. (A save with flags lists an own line only
+ * while it is equipped; `classLineup` still names all three as native for
+ * a line the save does not list at all, so this is what to ask for "which
+ * three are they playing".)
+ */
+export function equippedClassLines(lines: readonly CharacterLine[]): { own: string[]; borrowed: string[] } | null {
+  const classLines = lines.filter((l) => !l.classMastery && (l.ownClass != null || l.subclassed));
+  if (!classLines.some((l) => l.ownClass != null)) return null;
+  return {
+    own: classLines.filter((l) => l.ownClass === true && !l.subclassed && l.active === true).map((l) => l.name),
+    borrowed: classLines.filter((l) => l.subclassed || (l.ownClass === false && l.active === true)).map((l) => l.name),
+  };
+}
+
 /** Class Mastery applies only while all three native lines are equipped. */
 export function classMasteryAvailable(lineup: ClassLineup): boolean {
   return !lineup.subclassing && lineup.swappedOut.length === 0;

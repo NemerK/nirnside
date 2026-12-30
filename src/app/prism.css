@@ -50,6 +50,8 @@ html.prism {
   --stage-side: 30px;
   --stage-above: 0px;
   --stage-screen: max(600px, 100dvh - var(--status-h) - 52px);
+  /* A card stands 34 in from each side of the window. */
+  --stage-wide: calc(100vw - 68px);
   /* A character's ground, and a class's light until a card says whose. */
   --stage-ground: #0d0f15;
   --a: #8fa3ff;

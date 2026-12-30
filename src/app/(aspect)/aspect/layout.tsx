@@ -7,6 +7,7 @@ import { resetClock } from "@/lib/db/game-knowledge";
 import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily-reset";
 import { Live } from "@/components/live";
 import { officialRoles } from "@/lib/db/roles";
+import { linesShown } from "@/lib/aspect/lines";
 import { getPreferences } from "@/lib/prefs/store";
 
 // Bundled, not fetched: Nirnside has to work with no network at all.
@@ -42,11 +43,13 @@ export default function AspectLayout({ children }: { children: React.ReactNode }
   const clock = safe(() => resetClock(account?.region === "NA" ? "NA" : "EU"), "EU" as const);
   const reset = account ? { at: nextEsoResetAt(currentUnix(), clock), hourUtc: dailyResetHourUtc(clock) } : null;
   const roles = safe(() => officialRoles(), {});
-  const ambient = safe(() => getPreferences().aspectAmbient, true);
+  const prefs = safe(() => getPreferences(), null);
+  const ambient = prefs?.aspectAmbient ?? true;
+  const lines = prefs ? linesShown(prefs) : "class";
   return (
     <html lang="en" className={`aspect ${text.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <AspectShell account={account} members={members} roles={roles} ambient={ambient} disabled={disabled} reset={reset}>
+        <AspectShell account={account} members={members} roles={roles} ambient={ambient} lines={lines} disabled={disabled} reset={reset}>
           {children}
         </AspectShell>
         <Live />

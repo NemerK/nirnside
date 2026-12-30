@@ -10,6 +10,7 @@
  *   --stage-top, --stage-side  the page's padding, which the stage reaches across
  *   --stage-above              how far the class's glow reaches up behind the frame
  *   --stage-screen             what counts as the first screen: the picture ends there
+ *   --stage-wide               how wide the stage is (the window, unless the frame says less)
  * The hero's own numbers are fixed (see `.aspect-hero`): the picture is
  * drawn from the emblem's centre.
  */
@@ -98,6 +99,58 @@
   font-size: 16px;
   color: var(--fg-muted);
 }
+/*
+ * The three lines of a character who plays borrowed ones, as signs under their name (owner, 30 December 2026: "just
+ * having icons to represent the skill lines"), where the player chose that. Each is in the light of the class its line
+ * comes from (--c): a line's sign, as a class's light is that class's. The row hangs under the facts and takes no room,
+ * so the hero stands exactly as it does without it.
+ */
+.aspect-hero-words {
+  position: relative;
+}
+.aspect-signs {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  display: flex;
+  gap: 18px;
+  white-space: nowrap;
+}
+.aspect-signs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--fg-muted);
+  text-shadow: 0 1px 8px rgb(7 8 13 / 0.9);
+  animation: aspect-rise 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  animation-delay: calc(var(--i, 0) * 130ms + 0.5s);
+}
+.aspect-signs i {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 1.5px solid var(--c);
+  border-radius: 50%;
+  background: rgb(9 10 16 / 0.84);
+  box-shadow: 0 0 11px -2px var(--c), inset 0 0 8px -3px var(--c);
+}
+.aspect-signs svg {
+  width: 17px;
+  height: 17px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aspect-signs svg .f {
+  fill: var(--c);
+  stroke: none;
+}
 .aspect-rule {
   height: 1px;
   margin: 14px var(--stage-side) 0;
@@ -172,6 +225,8 @@
 .aspect-stage > .afx {
   --ex: 144px;
   --ey: 109px;
+  /* The single design for borrowed lines lands further right in a wide frame, clear of a long name: nothing at 1100 wide, 300 at most. */
+  --sx: clamp(0px, var(--stage-wide, 100vw) - 1100px, 300px);
   top: -130px;
   height: calc(var(--stage-screen) + 130px);
   overflow: clip;
@@ -185,6 +240,18 @@
 }
 .aspect-stage > .afx .grp > .over {
   z-index: 2;
+}
+/*
+ * The single design for borrowed lines (aspect-fx.css, at its foot): its own drawings stand behind the page like the rest,
+ * a carried layer is one layer, and what stands where the strike lands keeps under what is drawn after it.
+ */
+.aspect-stage > .afx .one-crest,
+.aspect-stage > .afx .one-flash,
+.aspect-stage > .afx .one-beam,
+.aspect-stage > .afx .one-sparks,
+.aspect-stage > .afx .lay.mv,
+.aspect-stage > .afx .lay.at .grp > .over {
+  z-index: -1;
 }
 /* The emblem is drawn by the effects, so the ring's own copy shows only where there are none. */
 .aspect-stage.has-fx .aspect-hero-ring svg {
@@ -214,7 +281,8 @@
 @media (prefers-reduced-motion: reduce) {
   .aspect-hero .aspect-kind,
   .aspect-hero .aspect-name,
-  .aspect-hero .aspect-facts {
+  .aspect-hero .aspect-facts,
+  .aspect-signs li {
     animation: none !important;
   }
 }

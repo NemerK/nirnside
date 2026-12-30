@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useKeptView } from "@/components/keep-view";
 import { Ago } from "@/components/live-time";
 import { ASPECT_LIGHT, ROLE_WORDS, aspectClass, aspectRoleClass } from "@/lib/aspect/classes";
+import { LINES, lineDesign } from "@/lib/aspect/lines";
 import { formatNumber } from "@/lib/format";
 import { vampireWords } from "@/lib/game/curses";
 import { CHARACTER_SECTIONS } from "@/lib/party/sections";
 import { AspectEmblem } from "./emblem";
 import { ASPECT_FX } from "./fx-data";
 import { useAspectFrame } from "./frame";
+import { LineSigns } from "./line-signs";
+import { designMarkup } from "./one";
 
 /**
  * A character's page in Aspect: the stage. Who this is, large, under what
@@ -22,6 +25,15 @@ import { useAspectFrame } from "./frame";
  * The class is the save's; the role is the player's own word (one of
  * Nirnside's three, lib/db/roles.ts) and is never read as the game's
  * state. With no role set the class alone is drawn.
+ *
+ * A character who plays borrowed skill lines (subclassing) is drawn as
+ * the player chose in Settings (owner, 30 December 2026: "we should have
+ * both options to select from", and then a third): their class's picture
+ * as everyone has it, which is what nobody choosing gives; that picture
+ * with their three lines as signs under their name; or the three lines as
+ * one design in the picture's place (one.ts). Which three is the save's
+ * answer, as of their last save; a character playing their own three, or
+ * whose save does not say, always has their class's picture.
  *
  * The effects are keyed by character and role, so they make their entrance
  * when either changes and not again for every tab. Stepping keeps the page
@@ -115,7 +127,7 @@ function AspectCurse({ vampire, werewolf, calm }: { vampire: boolean; werewolf: 
 export function AspectStage({ id, root = "/aspect", go, children }: { id: string; root?: string; go?: (href: string) => void; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { members, roles, ambient } = useAspectFrame();
+  const { members, roles, ambient, lines } = useAspectFrame();
   const base = `${root}/c/${encodeURIComponent(id)}`;
   const rest = pathname.startsWith(base) ? pathname.slice(base.length) : "";
   const section = rest.replace(/^\//, "").split("/")[0] ?? "";
@@ -145,11 +157,27 @@ export function AspectStage({ id, root = "/aspect", go, children }: { id: string
   const role = roles[id] ?? null;
   const light = cls ? ASPECT_LIGHT[cls] : null;
   const style = light ? ({ "--a": light.a, "--b": light.b } as CSSProperties) : undefined;
+  // Their three lines as a design, where the player asked for more than the class's picture and the save shows borrowed lines.
+  const own = current?.classLines?.own.join("|") ?? "";
+  const borrowed = current?.classLines?.borrowed.join("|") ?? "";
+  const design = useMemo(
+    () => (lines === "class" || !borrowed ? null : lineDesign(cls, { own: own.split("|"), borrowed: borrowed.split("|") }, role)),
+    [lines, cls, own, borrowed, role],
+  );
+  const one = useMemo(() => (design && lines === "design" ? designMarkup(design, role) : null), [design, lines, role]);
 
   return (
     <div className={`aspect-stage ${cls ? "has-fx" : ""}`} style={style}>
       <div className="aspect-glow" aria-hidden />
-      {cls ? (
+      {cls && one ? (
+        <div
+          key={`${id}:${role ?? "none"}:one`}
+          className={`afx c-${cls} ${ambient ? "" : "calm"}`}
+          aria-hidden
+          // Nirnside's own fixed drawing (one.ts, from fx-data.ts and one-data.ts): nothing of the player's and nothing read from anywhere.
+          dangerouslySetInnerHTML={{ __html: one }}
+        />
+      ) : cls ? (
         <div
           key={`${id}:${role ?? "none"}`}
           className={`afx c-${cls} ${aspectRoleClass(role)} ${ambient ? "" : "calm"}`}
@@ -165,7 +193,7 @@ export function AspectStage({ id, root = "/aspect", go, children }: { id: string
             <AspectEmblem cls={cls} />
             <AspectCurse vampire={current.vampireStage > 0} werewolf={current.werewolf} calm={!ambient} />
           </div>
-          <div className="min-w-0">
+          <div className="aspect-hero-words min-w-0">
             <p className="aspect-kind">
               {current.className}
               {role ? ` · ${ROLE_WORDS[role]}` : ""}
@@ -187,6 +215,8 @@ export function AspectStage({ id, root = "/aspect", go, children }: { id: string
                 " · not read from the game yet"
               )}
             </p>
+            {design && cls && lines === "signs" ? <LineSigns lines={design.lines} own={cls} /> : null}
+            {design && lines === "design" ? <p className="sr-only">Plays {design.lines.map((k) => LINES[k].name).join(", ")}.</p> : null}
           </div>
         </section>
       ) : null}

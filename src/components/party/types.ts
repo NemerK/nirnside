@@ -22,6 +22,12 @@ export interface PartyMember {
   werewolf: boolean;
   /** In-game class crest texture path, when known. */
   crest: string | null;
+  /**
+   * The class lines their save shows equipped, for a character who plays borrowed ones (subclassing;
+   * game/classes.ts `equippedClassLines`): their own and the borrowed, by the game's names. Absent for a
+   * character playing their own three, and where the save does not say.
+   */
+  classLines?: { own: string[]; borrowed: string[] };
 }
 
 export interface PartyAccount {

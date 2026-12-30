@@ -278,6 +278,15 @@ Wizard's Wardrobe (owner, December 2026).
   the game's flags (`IsPlayerClassSkillLine`, `IsActive`). Subclassing
   rules (since Update 46): up to two lines replaced, at least one kept, one
   per other class. Class Mastery only while all three own lines are in.
+  `equippedClassLines` is the save's plain answer to "which class lines
+  are they playing": own lines flagged own and active, and the borrowed
+  ones; null for a save without the flags (an older addon). A save with
+  flags lists an own line only while it is equipped (seen on the owner's
+  own save, Snapshot 0.9.73: an Arcanist with Herald of the Tome, Curative
+  Runeforms and a borrowed Animal Companions, and no Soldier of Apocrypha
+  line at all). `classLineup` does not use that yet: for such a save it
+  still names all three own lines as native and none as swapped out
+  (`docs/notes.md`).
 - **Champion Points.** Craft (green), Warfare (blue), Fitness (red); 3600
   spendable, 1200 each, earned in turn; slottable stars work only on the
   bar, four slots per constellation.

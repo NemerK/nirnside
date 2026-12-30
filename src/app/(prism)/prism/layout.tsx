@@ -11,6 +11,7 @@ import { resetClock } from "@/lib/db/game-knowledge";
 import { officialRoles } from "@/lib/db/roles";
 import { currentUnix, dailyResetHourUtc, nextEsoResetAt } from "@/lib/game/daily-reset";
 import { shellFrame } from "@/lib/party/shell";
+import { linesShown } from "@/lib/aspect/lines";
 import { getPreferences } from "@/lib/prefs/store";
 import { PRISM_ROOT } from "@/lib/prism/links";
 
@@ -62,7 +63,9 @@ export default function PrismLayout({ children }: { children: React.ReactNode })
   const clock = safe(() => resetClock(account?.region === "NA" ? "NA" : "EU"), "EU" as const);
   const reset = account ? { at: nextEsoResetAt(currentUnix(), clock), hourUtc: dailyResetHourUtc(clock) } : null;
   const roles = safe(() => officialRoles(), {});
-  const ambient = safe(() => getPreferences().aspectAmbient, true);
+  const prefs = safe(() => getPreferences(), null);
+  const ambient = prefs?.aspectAmbient ?? true;
+  const lines = prefs ? linesShown(prefs) : "class";
   const lights: Record<string, { a: string; b: string }> = {};
   for (const m of members) {
     const cls = aspectClass(m.className);
@@ -72,7 +75,7 @@ export default function PrismLayout({ children }: { children: React.ReactNode })
     <html lang="en" className={`aether prism ${display.variable} ${text.variable} ${cinzel.variable} h-full antialiased`} data-mode="dark" style={{ colorScheme: "dark" } as CSSProperties}>
       <body className="min-h-full">
         <AetherShell account={account} members={members} disabled={disabled} reset={reset} mode={null} look="prism" lights={lights} map={<AetherMap root={PRISM_ROOT} />}>
-          <AspectFrameProvider members={members} roles={roles} ambient={ambient}>
+          <AspectFrameProvider members={members} roles={roles} ambient={ambient} lines={lines}>
             {children}
           </AspectFrameProvider>
         </AetherShell>

@@ -28,6 +28,7 @@ import {
 import { LOOKS, menuPref, type LookId } from "@/lib/looks";
 import { PREFERENCES, preferenceRow, type PreferenceId, type Preferences } from "@/lib/prefs/list";
 import type { SettingCategoryId } from "@/lib/settings/catalog";
+import { linesShown, type LinesShown } from "@/lib/aspect/lines";
 import { DEFAULT_TRACKED } from "@/lib/party/daily-tracking";
 import type { AetherMode } from "@/lib/aether/mode";
 import type { MetroMode } from "@/lib/metro/mode";
@@ -52,6 +53,7 @@ import { Ago } from "@/components/live-time";
 import { askToNotify, notifyPermission, showTestNotification, type NotifyPermission } from "@/components/raids/notifier";
 import { Chip, Facts, Row, Segmented, Switch, useSettings } from "./parts";
 import { KeepSkillExample, LookWindow, MenuExample, ModeExample, SoundExample, TickExample, TodayExample, ToastExample } from "./previews";
+import { LinesExample } from "./lines-example";
 import type { SettingsData } from "./data";
 
 /**
@@ -129,6 +131,18 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
   const [metro, setMetro] = useState<MetroMode>(data.metroMode);
   const [menuBusy, setMenuBusy] = useState<string | null>(null);
   const { theme, setTheme } = useTheme();
+  const shown = linesShown(prefs);
+
+  /** One choice of three, kept as two switches (prefs/list.ts): both off is the class's picture alone. */
+  async function showLines(next: LinesShown) {
+    const before = { linesSigns: prefs.linesSigns, linesDesign: prefs.linesDesign };
+    const change = { linesSigns: next === "signs", linesDesign: next === "design" };
+    setPrefs((p) => ({ ...p, ...change }));
+    const ok = await send("/api/preferences", "POST", change);
+    if (!ok) setPrefs((p) => ({ ...p, ...before }));
+    // The stage reads the choice from its look's frame: drawn again in place, where Settings is open in Aspect or Prism.
+    else router.refresh();
+  }
   const prefersDark = useSyncExternalStore(
     (changed) => {
       const q = window.matchMedia("(prefers-color-scheme: dark)");
@@ -276,6 +290,31 @@ export function LookPane({ data, prefs, setPrefs }: { data: SettingsData; prefs:
         show={look === "inkwash" || look === "aether" || look === "metro" || look === "atlas" ? <ModeExample look={look} dark={dark} /> : undefined}
         showCaption={dark ? "In use: light text on a dark page." : "In use: dark text on a light page."}
       />
+
+      <Row
+        id="borrowedLines"
+        title="Borrowed skill lines"
+        words="In Aspect and Prism, how a character who plays skill lines from other classes is drawn. A character playing their own three lines always has their class's picture."
+        show={<LinesExample shown={shown} />}
+        showCaption={
+          shown === "design"
+            ? "A made-up Templar who plays Aedric Spear, Dawn's Wrath and the Nightblade's Assassination: the three as one design."
+            : shown === "signs"
+              ? "The same made-up Templar: their class's picture, and the three lines as signs under the name."
+              : "A made-up Templar who plays a Nightblade's line: their class's picture, as it has always been."
+        }
+      >
+        <Segmented
+          label="Borrowed skill lines"
+          value={shown}
+          options={[
+            { value: "class" as const, label: "Class picture", title: "Their class and role, whatever lines they play: as it has always been" },
+            { value: "signs" as const, label: "With line signs", title: "The class's picture, and their three lines as small signs under their name" },
+            { value: "design" as const, label: "One design", title: "Their three lines drawn together as one picture, in place of the class's" },
+          ]}
+          onChange={showLines}
+        />
+      </Row>
 
       <Choices category="look" prefs={prefs} setPrefs={setPrefs} />
       <p className="set-note">Motion follows this computer: where Windows is set to show fewer animations, Nirnside shows none of its own.</p>
