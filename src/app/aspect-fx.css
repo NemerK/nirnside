@@ -36,6 +36,9 @@
  * twenty-one (owner, same day: "a vamp animation and a werewolf animation
  * somewhere as well, that doesn't interfere with any of the themes").
  * Whether a character is cursed is the save's answer, not the player's.
+ *
+ * After the curses, the single design for a character who plays borrowed
+ * skill lines (`.lay`, `.one-…`, `.o-…`), with its own note.
  */
 .afx{--a:#ffd27a;--b:#fff4d6;--ex:144px;--ey:109px;position:absolute;top:0;right:0;left:0;height:820px;pointer-events:none}
 .afx.c-dk{--a:#ff6a2b;--b:#ffc15a}
@@ -281,3 +284,147 @@
 @keyframes afx-curse-call{0%,6%{opacity:0;scale:.5}14%{opacity:.9}40%,100%{opacity:0;scale:2.6}}
 @keyframes afx-curse-slash{from{opacity:0;transform:scaleY(0)}}
 @media (prefers-reduced-motion: reduce){.afx-curse *{animation:none !important}}
+
+/*
+ * Borrowed skill lines as one picture (components/aspect/one.ts puts the
+ * markup together; docs/NIRNSIDE.md, "The Aspect look"). Drawn only where
+ * the player chose the whole design, for a character who plays borrowed
+ * lines; everyone else has the pictures above, untouched.
+ *
+ * A `.lay` is a layer holding pieces of one class's picture above, in that
+ * class's light. Pieces keep the place their picture gives them, unless
+ * the layer is carried (`mv`: laid out 1440 wide, as the picture was
+ * drawn, then shifted) or stands where the strike lands (`at`: --ex and
+ * --ey are set to it). Nirnside's own drawings for this (one-data.ts) are
+ * the `.one-crest` drawings, centred on the strike: 708 to the right of
+ * the emblem and 23 above it, and further right by --sx in a wide window
+ * (the stage sets it), so a long name stands clear of it; a drawing about
+ * the emblem itself is marked `home` and stays. Everything is placed from
+ * the emblem, as above, and every animation here is named afx-o-… or
+ * afx-d-….
+ *
+ * The strike repeats every eight seconds: the flash, the blades' glint,
+ * what a damage dealer throws. With the drifting effects off (`calm`) it
+ * lands once and the picture stands.
+ */
+.afx .lay{inset:0}
+.afx .lay.c-templar{--a:#ffd27a;--b:#fff4d6}
+.afx .lay.c-dk{--a:#ff6a2b;--b:#ffc15a}
+.afx .lay.c-sorc{--a:#9a7bff;--b:#c4ebff}
+.afx .lay.c-nb{--a:#f0405c;--b:#4a0a1c}
+.afx .lay.c-warden{--a:#6fdc8c;--b:#c4ecff}
+.afx .lay.c-necro{--a:#7fd8e8;--b:#d2c6ff}
+.afx .lay.c-arc{--a:#4dff88;--b:#b8ffd4}
+.afx .lay.mv{right:auto;width:1440px}
+.afx .one-sparks{inset:0}
+.afx .one-beam{left:var(--ex);top:var(--ey);width:calc(708px + var(--sx,0px));border-radius:7px;transform-origin:0 50%;rotate:-1.86deg;background:linear-gradient(90deg,color-mix(in srgb,var(--b) 90%,transparent),color-mix(in srgb,var(--b) 20%,transparent) 12%,color-mix(in srgb,var(--b) 25%,transparent) 72%,var(--b) 86%)}
+.afx .one-beam.core{height:5px;margin-top:-2.5px;filter:drop-shadow(0 0 8px var(--a));animation:afx-o-beamin .5s 1.7s cubic-bezier(.3,0,.2,1) both,afx-o-beam 1.6s 2.3s ease-in-out infinite alternate}
+.afx .one-beam.heal{height:14px;margin-top:-7px;opacity:.5;filter:blur(5px);animation:afx-o-beamin .7s 1.7s cubic-bezier(.3,0,.2,1) both,afx-o-beam 2.4s 2.5s ease-in-out infinite alternate}
+@keyframes afx-o-beamin{from{transform:scaleX(0)}}
+@keyframes afx-o-beam{from{opacity:1}to{opacity:.5}}
+.afx .one-crest{position:absolute;pointer-events:none;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;left:calc(var(--ex) + 448px + var(--sx,0px));top:calc(var(--ey) - 223px);width:520px;height:400px}
+.afx .one-crest.home{left:calc(var(--ex) + 448px)}
+.afx .oc-templar{--a:#ffd27a;--b:#fff4d6}.afx .oc-dk{--a:#ff6a2b;--b:#ffc15a}.afx .oc-sorc{--a:#9a7bff;--b:#c4ebff}.afx .oc-nb{--a:#f0405c;--b:#ff9aac}.afx .oc-warden{--a:#6fdc8c;--b:#c4ecff}.afx .oc-necro{--a:#7fd8e8;--b:#d2c6ff}.afx .oc-arc{--a:#4dff88;--b:#b8ffd4}
+.afx .one-flash{left:calc(var(--ex) + 358px + var(--sx,0px));top:calc(var(--ey) - 373px);width:700px;height:700px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,var(--b) 0,color-mix(in srgb,var(--a) 55%,transparent) 22%,transparent 62%);opacity:0;animation:afx-o-flash 8s 1.55s ease-out infinite}
+.afx .one-s .beamray{animation:afx-ray2 2.4s 1.7s cubic-bezier(.3,0,.2,1) both,afx-o-ray 1.6s 4.1s ease-in-out infinite alternate}
+.afx .one-s .skyspear{opacity:.95}
+.afx .one-s .slash{height:3px;animation:afx-o-reslash 8s var(--w) cubic-bezier(.6,0,.1,1) infinite}
+.afx .one-s .burst{animation:afx-o-reburst 8s 1.2s cubic-bezier(.2,.7,.1,1) infinite}
+.afx .one-s .sun{opacity:.4}
+.afx .o-back{stroke:var(--a);stroke-width:1.6}
+.afx .o-back .lit{stroke:var(--b)}
+.afx .o-back .fl{fill:color-mix(in srgb,var(--a) 24%,#0a0c12)}
+.afx .o-back .fillw{fill:color-mix(in srgb,var(--a) 13%,transparent)}
+.afx .o-back .hot{fill:color-mix(in srgb,var(--a) 58%,transparent);stroke:var(--b)}
+.afx .o-back .sol{fill:var(--a);stroke:none}
+.afx .o-back .sol.lit{fill:var(--b)}
+.afx .o-back .soft{filter:blur(5px)}
+.afx .o-glow{fill:var(--a);stroke:none;opacity:.32;filter:blur(22px);animation:afx-d-fade .8s .5s both}
+.afx .o-disc{fill:color-mix(in srgb,var(--a) 17%,#0b0a0c);stroke:none;opacity:.9;animation:afx-d-fade .8s .5s both}
+.afx .o-ring{stroke-width:2;filter:drop-shadow(0 0 10px var(--a));animation:afx-d-fade .8s .5s both}
+.afx .o-flare{fill:var(--b);stroke:none;opacity:0;filter:blur(16px);animation:afx-o-flare 1.6s 2.2s ease-in-out infinite alternate}
+.afx .o-in{animation:afx-d-fade .8s .6s both}
+.afx .o-spin{transform-origin:0 0;animation:afx-charge 1.5s .6s cubic-bezier(.4,0,.2,1) both,afx-d-spin var(--t,40s) 2.1s linear infinite}
+.afx .o-spin.rev{animation-direction:normal,reverse}
+.afx .o-pulse{transform-box:fill-box;transform-origin:center;animation:afx-d-fade .8s .7s both,afx-o-breathe 2.2s 1.5s ease-in-out infinite alternate}
+.afx .o-flick{transform-box:fill-box;transform-origin:50% 100%;animation:afx-d-fade .8s .7s both,afx-d-flick .8s 1.5s ease-in-out infinite alternate}
+.afx .o-unfurl{transform-origin:0 24px;animation:afx-o-unfurl 1.1s .5s cubic-bezier(.2,.8,.1,1) both,afx-o-flap 3.2s 1.6s ease-in-out infinite alternate}
+.afx .o-grow{stroke-dasharray:1;animation:afx-d-grow .9s .9s cubic-bezier(.3,0,.2,1) both}
+.afx .o-zap{animation:afx-d-zap var(--every,2.3s) var(--w,2s) linear infinite both}
+.afx .o-flowin{stroke-dasharray:.12 .1;animation:afx-d-fade .8s .7s both,afx-d-flow 1.4s linear infinite}
+.afx .o-sway{transform-origin:0 90px;animation:afx-d-fade .8s .6s both,afx-d-sway 5s ease-in-out infinite alternate}
+.afx .o-blink{transform-box:fill-box;transform-origin:center;animation:afx-blink 7s 3s infinite}
+.afx .o-lock{transform-origin:0 0;animation:afx-lockon .8s .6s cubic-bezier(.2,.8,.1,1) both}
+.afx .o-x .steel{fill:color-mix(in srgb,var(--a) 34%,#0c0a10);fill-opacity:.72;stroke:var(--a);stroke-width:1.1;filter:drop-shadow(0 0 5px var(--a))}
+.afx .o-x .thin{fill-opacity:.3}
+.afx .o-x .ray.thin{fill:color-mix(in srgb,var(--b) 24%,transparent)}
+.afx .o-x .edge{fill:none;stroke:var(--b);stroke-width:.7;opacity:.85}
+.afx .o-x .line{fill:none;stroke:var(--a);stroke-width:2.2;filter:drop-shadow(0 0 5px var(--a))}
+.afx .o-x .line.lit{stroke:var(--b)}
+.afx .o-x .ray{fill:color-mix(in srgb,var(--b) 46%,transparent);stroke:var(--a);stroke-width:.9;filter:drop-shadow(0 0 7px var(--a))}
+.afx .o-x .ice{fill:color-mix(in srgb,var(--b) 28%,#0a1a22);stroke:var(--b);stroke-width:1;filter:drop-shadow(0 0 5px var(--b))}
+.afx .o-x .dim{fill:#060308}
+.afx .o-x .ghostb{fill:none;stroke:var(--a);stroke-width:1;opacity:.5}
+.afx .o-x .flowr{stroke-dasharray:.1 .05;animation:afx-d-flow 1.6s linear infinite}
+.afx .o-blade{transform-origin:0 0;animation:afx-o-slash .32s var(--w) cubic-bezier(.3,.9,.3,1) both}
+.afx .o-shing{stroke:#fff;stroke-width:2.2;stroke-dasharray:.16 1.2;opacity:0;filter:drop-shadow(0 0 4px var(--b));animation:afx-o-shing 8s var(--w) linear infinite}
+.afx .o-trail{stroke:var(--b);stroke-width:2.4;stroke-dasharray:1;opacity:0;filter:drop-shadow(0 0 5px var(--a));animation:afx-o-trail .7s var(--w) ease-out both}
+.afx .o-glint{stroke:#fff;stroke-width:2.4;filter:drop-shadow(0 0 8px var(--a));transform-origin:0 0;animation:afx-d-pop .5s 2.2s both,afx-o-glint 1.6s 2.8s ease-in-out infinite alternate}
+.afx .o-kit{stroke:var(--a)}
+.afx .o-col{fill:var(--b);stroke:none;opacity:.22;filter:blur(9px);animation:afx-o-col .5s 1.2s cubic-bezier(.3,0,.2,1) both,afx-o-colb 2.2s 1.8s ease-in-out infinite alternate}
+.afx .o-col.down{transform-origin:0 -330px}
+.afx .o-col.up{transform-origin:0 114px}
+.afx .o-nova{stroke-width:1.2;fill:color-mix(in srgb,var(--a) 28%,transparent);animation:afx-d-fade .4s 1.6s both,afx-breath 1.3s 2s ease-in-out infinite alternate}
+.afx .o-shock{stroke:var(--b);stroke-width:2;opacity:0;transform-origin:0 114px;animation:afx-o-reburst 8s 1.6s cubic-bezier(.2,.7,.1,1) infinite}
+.afx .o-fallorb{animation:afx-fall .42s 1.2s cubic-bezier(.6,0,.9,.4) both}
+.afx .o-orb{fill:#fff;stroke:none;filter:drop-shadow(0 0 14px var(--a))}
+.afx .o-orbglow{fill:var(--a);stroke:none;opacity:.55;filter:blur(10px);animation:afx-o-flare 1.2s 1.7s ease-in-out infinite alternate}
+.afx .o-bigplus{stroke:var(--b);stroke-width:6;filter:drop-shadow(0 0 12px var(--a));transform-origin:0 0;animation:afx-d-pop .5s 1.2s both,afx-o-glint 2s 1.8s ease-in-out infinite alternate}
+.afx .o-up{transform-origin:0 114px;animation:afx-o-up .6s 1.2s cubic-bezier(.2,.9,.2,1.1) both}
+.afx .o-bolt{fill:var(--b);stroke:var(--a);stroke-width:1;filter:drop-shadow(0 0 12px var(--a))}
+.afx .o-xt{fill:color-mix(in srgb,var(--a) 34%,#100a26);stroke:var(--a);stroke-width:1.6;filter:drop-shadow(0 0 12px var(--a))}
+.afx .o-shade{fill:#050308;stroke:var(--a);stroke-width:1.4;stroke-dasharray:7 5;filter:drop-shadow(0 0 10px var(--a))}
+.afx .o-echo{fill:none;stroke:var(--a);stroke-width:1;opacity:0;animation:afx-mirage 2.7s var(--w,2s) ease-out infinite}
+.afx .o-smoke{fill:#000;stroke:none;opacity:.6;filter:blur(12px)}
+.afx .o-tent{fill:color-mix(in srgb,var(--a) 20%,#04130a);stroke:var(--a);stroke-width:1.6;filter:drop-shadow(0 0 8px var(--a))}
+.afx .o-swayk{transform-origin:0 114px;animation:afx-o-up .7s 1.2s cubic-bezier(.2,.9,.2,1.1) both,afx-d-sway 5s 2s ease-in-out infinite alternate}
+.afx .o-riser{stroke:var(--b);stroke-width:2.4;animation:afx-o-rise var(--t,3.4s) var(--w,2s) ease-out infinite both}
+.afx .one-crest .f{fill:var(--a);stroke:none}
+.afx .o-wearg .fl{fill:color-mix(in srgb,var(--a) 20%,#0a0c12)}
+.afx .o-layr{stroke:var(--b);stroke-width:1.500;animation:afx-o-rise2 var(--t,3.400s) var(--w,2s) ease-out infinite both}
+.afx .o-layr .f{fill:var(--b)}
+.afx .o-throw{stroke:var(--b);stroke-width:1.700;opacity:0;filter:drop-shadow(0 0 7px var(--a));animation:afx-o-throw 8s .95s linear infinite both}
+.afx .o-throw .f{fill:var(--b)}
+.afx .o-streak{fill:var(--a);stroke:none;opacity:.75}
+.afx .one-sparks i{left:calc(var(--ex) + 708px + var(--sx,0px));top:calc(var(--ey) - 23px);width:5px;height:5px;margin:-2px;border-radius:50%;background:var(--c);box-shadow:0 0 10px 2px var(--c);opacity:0;animation:afx-cauter var(--t,2.6s) var(--w) ease-out infinite}
+@keyframes afx-o-slash{from{opacity:0;transform:rotate(var(--from)) scale(1.25)}}
+@keyframes afx-o-trail{0%{opacity:1;stroke-dashoffset:1}45%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
+@keyframes afx-o-ray{from{opacity:.14}to{opacity:.36}}
+@keyframes afx-o-flare{to{opacity:.4}}
+@keyframes afx-o-breathe{to{opacity:.6;transform:scale(1.06)}}
+@keyframes afx-o-glint{to{opacity:.4;transform:scale(.72) rotate(45deg)}}
+@keyframes afx-o-flash{0%{opacity:0;transform:scale(.3)}2.5%{opacity:.8}12%,100%{opacity:0;transform:scale(1)}}
+@keyframes afx-o-reslash{0%{opacity:0;transform:rotate(var(--r)) scaleX(0)}3.5%{opacity:1;transform:rotate(var(--r)) scaleX(1)}9%,100%{opacity:0;transform:rotate(var(--r)) scaleX(1.06)}}
+@keyframes afx-o-reburst{0%{opacity:.9;transform:scale(.05)}11%,100%{opacity:0;transform:scale(1)}}
+@keyframes afx-o-shing{0%{opacity:0;stroke-dashoffset:.2}1%{opacity:1}7%{opacity:1;stroke-dashoffset:-1.1}8%,100%{opacity:0;stroke-dashoffset:-1.1}}
+@keyframes afx-o-unfurl{from{opacity:0;transform:scaleX(.12) scaleY(.7)}}
+@keyframes afx-o-flap{to{transform:scaleY(.93) scaleX(1.02)}}
+@keyframes afx-o-col{from{opacity:0;transform:scaleY(0)}}
+@keyframes afx-o-colb{to{opacity:.34}}
+@keyframes afx-o-up{from{opacity:0;transform:scaleY(0)}}
+@keyframes afx-o-rise{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(-190px)}}
+@keyframes afx-o-rise2{0%{opacity:0;transform:translateY(0)}18%{opacity:1}100%{opacity:0;transform:translateY(-104px)}}
+@keyframes afx-o-throw{0%{opacity:0;transform:translate(calc(-708px - var(--sx,0px)),23px) scale(.7)}1%{opacity:1}7%{opacity:1}7.600%{opacity:1;transform:translate(0,0) scale(1.150)}8.600%,100%{opacity:0;transform:translate(0,0) scale(1.900)}}
+@keyframes afx-d-fade{from{opacity:0}}
+@keyframes afx-d-flick{to{opacity:.45;transform:scale(.9,1.12)}}
+@keyframes afx-d-flow{to{stroke-dashoffset:-.12}}
+@keyframes afx-d-grow{from{stroke-dashoffset:1}}
+@keyframes afx-d-pop{from{opacity:0;transform:scale(.2)}}
+@keyframes afx-d-spin{to{transform:rotate(360deg)}}
+@keyframes afx-d-sway{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+@keyframes afx-d-zap{0%{opacity:0}1%{opacity:1}3%{opacity:.25}5%{opacity:1}9%{opacity:.7}13%,100%{opacity:0}}
+@keyframes afx-d-jabs{0%{opacity:0;transform:rotate(var(--r)) scaleX(.1)}3.5%{opacity:1}9%,100%{opacity:0;transform:rotate(var(--r)) scaleX(1)}}
+.afx .jabs .jab{animation:afx-d-jabs 4.6s var(--w) infinite}
+.afx.calm .lay.ambl,.afx.calm .one-sparks,.afx.calm .one-flash,.afx.calm .o-riser,.afx.calm .o-layr,.afx.calm .o-throw{display:none}
+.afx.calm .jabs .jab,.afx.calm .one-s .slash,.afx.calm .one-s .burst,.afx.calm .o-shing,.afx.calm .o-shock{animation-iteration-count:1}
+@media (prefers-reduced-motion: reduce){.afx .one-flash,.afx .one-sparks,.afx .o-riser,.afx .o-layr,.afx .o-throw{display:none}}

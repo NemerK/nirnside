@@ -4,6 +4,7 @@
  * empty database gives an empty frame.
  */
 import type { PartyAccount, PartyMember } from "@/components/party/types";
+import { getBorrowedClassLines } from "@/lib/db/class-lines";
 import { getAccount, getCharacters } from "@/lib/db/queries";
 import { classIcon } from "@/lib/classes";
 import { applyRosterOrder, getRosterOrder } from "@/lib/roster/order";
@@ -22,6 +23,7 @@ export function shellFrame(): { account: PartyAccount | null; members: PartyMemb
   const account: PartyAccount | null = a
     ? { displayName: a.displayName, region: a.region, esoPlus: a.esoPlus, lastSnapshot: a.lastSnapshot }
     : null;
+  const borrowed = a ? safe(() => getBorrowedClassLines(), new Map<string, { own: string[]; borrowed: string[] }>()) : new Map<string, { own: string[]; borrowed: string[] }>();
   const members: PartyMember[] = a
     ? safe(
         () =>
@@ -37,6 +39,7 @@ export function shellFrame(): { account: PartyAccount | null; members: PartyMemb
             vampireStage: c.vampire.isVampire ? c.vampire.stage || 1 : 0,
             werewolf: c.werewolf.isWerewolf,
             crest: classIcon(c.class) ?? null,
+            classLines: borrowed.get(c.id),
           })),
         [],
       )

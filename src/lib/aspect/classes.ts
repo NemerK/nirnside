@@ -42,4 +42,7 @@ export const ASPECT_LIGHT: Record<AspectClass, { a: string; b: string }> = {
   arc: { a: "#4dff88", b: "#b8ffd4" },
 };
 
+/** A class as the game names it, for words about a line borrowed from it. */
+export const ASPECT_CLASS_WORDS: Record<AspectClass, string> = { templar: "Templar", dk: "Dragonknight", sorc: "Sorcerer", nb: "Nightblade", warden: "Warden", necro: "Necromancer", arc: "Arcanist" };
+
 export const ROLE_WORDS: Record<OfficialRoleId, string> = { dd: "Damage Dealer", tank: "Tank", healer: "Healer" };

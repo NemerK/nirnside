@@ -369,7 +369,7 @@ The full map, with sources, is in `docs/game-model.md`. In short:
 | Research | `research.ts` | Traits per piece, can a character craft it, idle slots |
 | Motifs | `motifs.ts` | Chapters and pieces, styles a character can craft, motif and outfit link |
 | Characters | `character.ts` | Races, alliances, Any Race Any Alliance, racial lines |
-| Classes | `classes.ts` | Class lines, own, borrowed and swapped-out lines, subclassing rules, Class Mastery |
+| Classes | `classes.ts` | Class lines, own, borrowed and swapped-out lines, which class lines a save shows equipped, subclassing rules, Class Mastery |
 | Champion Points | `champion.ts` | Constellations, cap, slots, unslotted slottables |
 | Weapons and armor lines | `weapon-lines.ts` | What each bar's weapons make, which abilities work there |
 | Curses | `curses.ts` | Vampire and Werewolf: which line is a curse, whether a save says it is on, what to keep of it, and what a character shows once cured |
@@ -1281,6 +1281,65 @@ roles (§7, "Three roles are Nirnside's own").
   and no picture fills, so the marks sit with all twenty-one. Whether a
   character is cursed is the save's answer (their Vampire or Werewolf
   line), unlike the role, which is the player's word.
+- **A character who plays borrowed skill lines is drawn as the player
+  chooses** (owner, 30 December 2026: "we should have both options to
+  select from. Original (which is current version, absolutely fantastic),
+  and the new one"; then a third, "just having icons to represent the
+  skill lines", and "most importantly … a setting to turn this effect
+  off"). Settings has it as one choice of three ("Borrowed skill lines",
+  under Look and feel; two switches underneath, `linesSigns` and
+  `linesDesign`, read by `linesShown`):
+  - *Class picture*: their class and role as above, whatever lines they
+    play. This is what nobody choosing gives, and it is "off".
+  - *With line signs*: the class's picture untouched, and their three
+    lines named under their name by small signs (`LineSigns`), the leading
+    line first, each in the light of the class its line comes from. The
+    row hangs under the facts and takes no room: the hero stands exactly
+    as it does without it.
+  - *One design*: the three lines as one picture in place of the class's
+    (`components/aspect/one.ts`). The leading line is the **spine**: what
+    the character plants where the strike lands. One partner stands
+    **behind** it and the other **crosses** it. About the emblem is what
+    they do with the leading line in their role: a damage dealer casts or
+    throws it at the strike, a tank wears it, a healer lays it down; with
+    no role, the line's plain aura. The strike lands again every eight
+    seconds. All 3,591 sets of three the game allows are drawn, each in
+    four ways.
+
+  Its rules (`lib/aspect/lines.ts`, `lines.test.ts`, `one.test.ts`):
+  - **which three is the save's answer**, as of their last save
+    (`equippedClassLines` in `game/classes.ts`, kept by the importer in
+    the roster's `classLines` column). A character playing their own
+    three, one whose save does not say (an older addon wrote no flags),
+    and one whose line names are not known here (a new line, a save in
+    another language) always have their class's picture. Nothing is
+    guessed;
+  - **the leading line is one of their own**, because the emblem is their
+    class. With two of their own equipped, the one that serves the role
+    the player gave them leads (a line's `role` in `LINES`: Nirnside's own
+    reading of the builds players run, used for this alone, and never the
+    game's state); with no role, or no such line, the first as the save
+    lists them. Which partner stands behind and which crosses is each
+    line's own wish (`PLACE`, `places`);
+  - **only the lines they have are drawn.** A role never brings in a line
+    the character does not play: about the emblem are the leading line's
+    own pieces alone, and each partner brings only its own;
+  - **the class pictures are not copied.** The design takes pieces of
+    `fx-data.ts` by their place there, so a piece changed there changes
+    here; `one.test.ts` names every place, and says what to look at when
+    a piece is added or moved. The drawings made for it (a sign and two
+    forms for each of the twenty-one lines, eight spines) are in
+    `one-data.ts`, written out once from the prototype the owner chose
+    from and edited by hand from now on: Nirnside's own, none of them the
+    game's icon;
+  - **nothing of the stage's UI changes** (owner: "please do not change
+    the existing UI, it's great"): the hero, the rule and the tabs stand
+    where they did, and the design works with both curses, as every
+    picture must;
+  - **the strike lands clear of the name**: 708 to the right of the
+    emblem in a narrow frame, and up to 300 further in a wide one (`--sx`
+    in `aspect-stage.css`, from the frame's `--stage-wide`). The owner's
+    characters have long names, and the prototype's had short ones.
 - **The frame is quiet on purpose**: a strip with the readouts, every
   section in one row under it, smoked glass on a still night. Cinzel for
   names and titles, Outfit to read (both already bundled). Dark only.
@@ -1736,6 +1795,7 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
 | Aspect pages, a character's stage, the class and role pictures | `src/app/(aspect)/aspect/`, `src/components/aspect/` (`shell.tsx`, `character-bar.tsx`, `frame.tsx`, `home.tsx`, `fx-data.ts`), `src/lib/aspect/classes.ts`, `src/app/aspect.css`, `src/app/aspect-stage.css`, `src/app/aspect-fx.css` |
+| Borrowed skill lines on the stage: the lines and their rules, the single design, the signs, the choice | `src/lib/aspect/lines.ts`, `src/components/aspect/` (`one.ts`, `one-data.ts`, `line-signs.tsx`), `src/lib/db/class-lines.ts`, `equippedClassLines` in `src/lib/game/classes.ts`, the foot of `src/app/aspect-fx.css`, `src/components/settings/lines-example.tsx` |
 | Prism: where Aether's frame and Aspect's stage meet | `src/app/(prism)/prism/`, `src/components/prism/stage.tsx`, `src/lib/prism/`, `src/app/prism.css`; the frame is `src/components/aether/`, the stage `src/components/aspect/` |
 | Roles, and Nirnside's own three | `src/lib/roles/types.ts`, `src/lib/db/roles.ts`, `src/components/role-manager.tsx` |
 | Pulsar pages, the scope, the console's frame | `src/app/(pulsar)/pulsar/`, `src/components/pulsar/` (`shell.tsx`, `home.tsx`, `scope.tsx`), `src/lib/pulsar/scope.ts`, `src/app/pulsar.css` |

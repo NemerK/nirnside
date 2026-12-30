@@ -26,6 +26,11 @@ test("a change is laid over what was chosen before", () => {
   assert.equal(cleanPreferences({ keepSkill: true }, before).keepSkill, true);
 });
 
+test("a character who plays borrowed lines has their class's picture until the player asks for more", () => {
+  assert.equal(DEFAULT_PREFERENCES.linesSigns, false);
+  assert.equal(DEFAULT_PREFERENCES.linesDesign, false);
+});
+
 test("every choice has words for Setup", () => {
   for (const p of PREFERENCES) {
     assert.ok(p.label.length > 8 && p.description.length > 20, p.id);

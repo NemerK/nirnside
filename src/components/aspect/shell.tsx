@@ -14,6 +14,7 @@ import { PARTY_NAV, navItemActive, navItemVisible } from "@/components/party/are
 import { CommandPalette } from "@/components/party/command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
 import { toAspectHref } from "@/lib/aspect/links";
+import type { LinesShown } from "@/lib/aspect/lines";
 import { AspectFrameProvider } from "./frame";
 import type { OfficialRoleId } from "@/lib/roles/types";
 
@@ -31,6 +32,7 @@ export function AspectShell({
   members,
   roles,
   ambient,
+  lines,
   disabled,
   reset,
   children,
@@ -39,6 +41,7 @@ export function AspectShell({
   members: PartyMember[];
   roles: Record<string, OfficialRoleId>;
   ambient: boolean;
+  lines: LinesShown;
   disabled: string[];
   reset: { at: number; hourUtc: number } | null;
   children: ReactNode;
@@ -123,7 +126,7 @@ export function AspectShell({
         </nav>
       </header>
 
-      <AspectFrameProvider members={members} roles={roles} ambient={ambient}>
+      <AspectFrameProvider members={members} roles={roles} ambient={ambient} lines={lines}>
         <main className="aspect-main">
           <div className="aspect-page" data-arrive>
             {children}
