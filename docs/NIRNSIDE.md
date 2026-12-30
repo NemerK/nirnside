@@ -1266,8 +1266,10 @@ roles (§7, "Three roles are Nirnside's own").
   (owner, same day, of the first, a thin crescent: "not enough of an
   indicator for vamp"). A werewolf's has a moon behind it with a wolf
   howling against it, its call going out in rings, and claw marks across
-  it (owner, same day: "a howling wolf as well, rather than just claws
-  and moon"; `AspectCurse` in `character-bar.tsx`, `.afx-curse` at the
+  it. He asked for a wolf as well as claws and moon, and sent back the
+  first ("it looks like it has an ant eater"), so it was drawn again as a
+  head should be: a thick muzzle with a fang, the jaw open, an ear up, a
+  lit eye, a mane. It is Nirnside's own drawing (`AspectCurse` in `character-bar.tsx`, `.afx-curse` at the
   foot of `aspect-fx.css`). The curse is also said in words beside the
   class, with a vampire's stage where the save shows one
   (`vampireWords`). The blood stops short of the rule under the hero:

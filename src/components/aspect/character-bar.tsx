@@ -35,8 +35,9 @@ import { useAspectFrame } from "./frame";
  * A curse's own marks on the emblem's ring (aspect-fx.css, `.afx-curse`): a
  * vampire's fangs, a ring of blood that runs from its foot, a glow that
  * beats, and bats; a werewolf's moon with a wolf howling against it, and
- * claw marks (owner, 30 December 2026: "a howling wolf as well, rather
- * than just claws and moon"). On the ring because
+ * claw marks. The first wolf was sent back the same day ("it looks like
+ * it has an ant eater"); this one was drawn again from the head out: a
+ * thick muzzle with a fang, the jaw open, an ear up, a lit eye, a mane. On the ring because
  * every class and role shares it and no picture fills it. Whether a
  * character is cursed is the save's answer (their Vampire or Werewolf
  * line, game/curses.ts), as of their last save.
@@ -96,7 +97,9 @@ function AspectCurse({ vampire, werewolf, calm }: { vampire: boolean; werewolf: 
     return (
       <span className={`afx-curse afx-curse-werewolf ${calm ? "calm" : ""}`} aria-hidden>
         <i className="moon" />
-        <i className="wolf" />
+        <i className="wolf">
+          <i className="eye" />
+        </i>
         <i className="howl amb" />
         <i className="howl amb" style={vars({ "--w": "3.75s" })} />
         <i className="howl amb" style={vars({ "--w": "4.1s" })} />
