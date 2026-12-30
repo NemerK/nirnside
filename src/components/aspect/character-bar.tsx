@@ -8,6 +8,7 @@ import { useKeptView } from "@/components/keep-view";
 import { Ago } from "@/components/live-time";
 import { ASPECT_LIGHT, ROLE_WORDS, aspectClass, aspectRoleClass } from "@/lib/aspect/classes";
 import { formatNumber } from "@/lib/format";
+import { vampireWords } from "@/lib/game/curses";
 import { CHARACTER_SECTIONS } from "@/lib/party/sections";
 import { AspectEmblem } from "./emblem";
 import { ASPECT_FX } from "./fx-data";
@@ -32,21 +33,60 @@ import { useAspectFrame } from "./frame";
  */
 /**
  * A curse's own marks on the emblem's ring (aspect-fx.css, `.afx-curse`): a
- * vampire's blood crescent, drops and bats; a werewolf's moon and claw
- * marks. On the ring because every class and role shares it and no picture
- * fills it. Whether a character is cursed is the save's answer (their
- * Vampire or Werewolf line, game/curses.ts), as of their last save.
+ * vampire's fangs, a ring of blood that runs from its foot, a glow that
+ * beats, and bats; a werewolf's moon and claw marks. On the ring because
+ * every class and role shares it and no picture fills it. Whether a
+ * character is cursed is the save's answer (their Vampire or Werewolf
+ * line, game/curses.ts), as of their last save.
+ *
+ * The vampire's were made loud on purpose (owner, 30 December 2026, of the
+ * first, a thin crescent: "not enough of an indicator for vamp"), and the
+ * curse is said in words beside the class as well.
  */
+const vars = (v: Record<string, string>) => v as CSSProperties;
+/** Blood running from the ring's foot: where each run starts from the ring's centre, and how long it is. */
+const DRIPS = [
+  { "--x": "-36px", "--y": "49px", "--h": "14px", "--w": "1.5s" },
+  { "--x": "-19px", "--y": "59px", "--h": "24px", "--w": "1.7s" },
+  { "--x": "-2px", "--y": "62px", "--h": "13px", "--w": "1.6s" },
+  { "--x": "16px", "--y": "59px", "--h": "19px", "--w": "1.9s" },
+];
+/** The bats that leave once, with the entrance: where each ends, from the emblem. */
+const BURST = [
+  { "--bx": "-150px", "--by": "-96px", "--w": "1.3s" },
+  { "--bx": "-70px", "--by": "-128px", "--w": "1.38s" },
+  { "--bx": "40px", "--by": "-132px", "--w": "1.34s" },
+  { "--bx": "150px", "--by": "-104px", "--w": "1.44s" },
+  { "--bx": "-176px", "--by": "-30px", "--w": "1.5s" },
+];
+/** And the ones that keep leaving, among the drifting effects. */
+const BATS = [
+  { "--bx": "-128px", "--by": "-92px", "--w": "3s", "--t": "7s" },
+  { "--bx": "-40px", "--by": "-126px", "--w": "4.6s", "--t": "6.2s" },
+  { "--bx": "96px", "--by": "-112px", "--w": "6.1s", "--t": "7.6s" },
+  { "--bx": "-168px", "--by": "-24px", "--w": "7.9s", "--t": "6.8s" },
+];
+
 function AspectCurse({ vampire, werewolf, calm }: { vampire: boolean; werewolf: boolean; calm: boolean }) {
   if (vampire) {
     return (
       <span className={`afx-curse afx-curse-vampire ${calm ? "calm" : ""}`} aria-hidden>
+        <i className="halo" />
         <i className="rim" />
-        <i className="drop amb" />
-        <i className="drop amb" style={{ "--x": "52%", "--w": "3.9s" } as CSSProperties} />
-        <i className="bat amb" />
-        <i className="bat amb" style={{ "--bx": "-36px", "--by": "-112px", "--w": "3.7s" } as CSSProperties} />
-        <i className="bat amb" style={{ "--bx": "78px", "--by": "-98px", "--w": "5.4s" } as CSSProperties} />
+        <i className="line" />
+        <i className="fang" />
+        <i className="fang r" />
+        {DRIPS.map((d) => (
+          <i key={d["--x"]} className="drip" style={vars(d)} />
+        ))}
+        <i className="drop amb" style={vars({ "--x": "-36px", "--y": "67px", "--w": "3.2s" })} />
+        <i className="drop amb" style={vars({ "--x": "-2px", "--y": "79px", "--w": "5s" })} />
+        {BURST.map((b) => (
+          <i key={b["--bx"]} className="bat burst" style={vars(b)} />
+        ))}
+        {BATS.map((b) => (
+          <i key={b["--bx"]} className="bat amb" style={vars(b)} />
+        ))}
       </span>
     );
   }
@@ -120,6 +160,11 @@ export function AspectStage({ id, root = "/aspect", go, children }: { id: string
             <p className="aspect-kind">
               {current.className}
               {role ? ` · ${ROLE_WORDS[role]}` : ""}
+              {current.vampireStage > 0 ? (
+                <span className="aspect-curse-word vampire">{` · ${vampireWords(current.vampireStage)}`}</span>
+              ) : current.werewolf ? (
+                <span className="aspect-curse-word werewolf"> · Werewolf</span>
+              ) : null}
             </p>
             <h1 className="aspect-name">{current.name}</h1>
             <p className="aspect-facts">

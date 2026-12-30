@@ -52,6 +52,13 @@
   border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--a) 14%, transparent), transparent 70%);
 }
+/* A curse said in words beside the class, in the curse's own colour (the marks are in aspect-fx.css). */
+.aspect-curse-word.vampire {
+  color: #ff8296;
+}
+.aspect-curse-word.werewolf {
+  color: #c9d3e6;
+}
 .aspect-hero-ring svg {
   display: block;
   width: 60px;
