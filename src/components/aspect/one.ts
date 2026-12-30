@@ -121,12 +121,12 @@ const crossed = (line: LineKey) => crest(`<g class="o-x">${arm(CROSS_ARM[line], 
 const atEmblem = (inner: string, cls: AspectClass) => crest(`<g class="o-back" transform="translate(-708 23)">${inner}</g>`, `oc-${cls} home`);
 const sign = (line: LineKey, scale: number, art?: string, turn = 0) => `<g transform="${turn ? `rotate(${turn}) ` : ""}scale(${scale}) translate(-12 -12)">${art ?? LINE_SIGN[line]}</g>`;
 
-/** A tank wears the line: its sign, circling them as a ward. */
+/** A tank wears the line: its sign, circling them as a ward. Kept inside 84 of the emblem's centre, so it stands clear of the name beside it. */
 function wear(line: LineKey): string {
   return atEmblem(
-    '<circle class="o-in" r="68" stroke-dasharray="2 7"></circle><circle class="o-in lit" r="96" stroke-width=".8" opacity=".55"></circle>' +
+    '<circle class="o-in" r="60" stroke-dasharray="2 7"></circle><circle class="o-in lit" r="84" stroke-width=".8" opacity=".55"></circle>' +
       '<g class="o-spin o-wearg" style="--t:38s">' +
-      turned(6, `<g transform="translate(0 -82)"><circle class="fl" r="13.500" stroke-width="1.200"></circle>${sign(line, 0.8)}</g>`) +
+      turned(6, `<g transform="translate(0 -72)"><circle class="fl" r="11.500" stroke-width="1.200"></circle>${sign(line, 0.68)}</g>`) +
       "</g>",
     LINES[line].cls,
   );
