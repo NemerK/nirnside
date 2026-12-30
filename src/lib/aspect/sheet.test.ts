@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ASPECT_LIGHT } from "./classes";
 
-const css = readFileSync(join(process.cwd(), "src", "app", "aspect.css"), "utf8");
+// The look's own sheet, and the stage's, which it shares with Prism (aspect-stage.css).
+const css = ["aspect.css", "aspect-stage.css"].map((f) => readFileSync(join(process.cwd(), "src", "app", f), "utf8")).join("\n");
 /** The stylesheet without its comments: what the browser reads. */
 const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
 

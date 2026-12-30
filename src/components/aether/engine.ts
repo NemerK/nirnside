@@ -37,12 +37,13 @@
  *    way in (docs/NIRNSIDE.md §7).
  */
 import { ARRIVE_MS, dived, FLIGHT_MS, GLIDE_MS, growFrames, middleOf, SETTLE_MS, springOr, type Box, type Dive } from "@/lib/aether/flight";
-import { glideSide, MAP, moveBetween, placeOf, placeWord, SETTINGS, withCard, type Move, type Place } from "@/lib/aether/places";
+import { glideSide, isSettings, MAP, mapOf, moveBetween, placeOf, placeWord, withCard, type Move, type Place } from "@/lib/aether/places";
 
 /** A page with more elements than this in view is flown as its face, not as a copy. */
 export const STILL_LIMIT = 4000;
 const GIVE_UP_MS = 8000;
-const STORE = "nirnside:aether-cards";
+/** The cards of each look that is this space are kept apart (Aether's under the name they always had). */
+const storeOf = (key: string) => `nirnside:${mapOf(key).slice(1)}-cards`;
 
 /** What the shell hands the engine: the stage, and what only the shell knows. */
 export interface Stage {
@@ -58,6 +59,8 @@ export interface Stage {
   name(key: string): string | null;
   /** The part a place belongs to, as its colour's id (aether.css `.aether-app-…`). */
   tint(key: string): string;
+  /** A place's own light, where it has one beside its part's (a character's class, in Prism). */
+  light?(key: string): { a: string; b: string } | null;
 }
 
 interface Still {
@@ -125,7 +128,7 @@ class Engine {
     this.here = placeOf(pathname);
     this.ease = springOr(typeof CSS !== "undefined" && CSS.supports("transition-timing-function", "linear(0, 1)"));
     try {
-      const kept = JSON.parse(sessionStorage.getItem(STORE) ?? "[]") as [string, string][];
+      const kept = JSON.parse(sessionStorage.getItem(storeOf(this.here.key)) ?? "[]") as [string, string][];
       this.cards = kept.map(([k]) => k);
       for (const [k, n] of kept) if (n) this.names.set(k, n);
     } catch {
@@ -157,7 +160,7 @@ class Engine {
   private publish(): void {
     this.shown = this.cards.map((key) => ({ key, name: this.nameOf(key), tint: this.stage?.tint(key) ?? "home" }));
     try {
-      sessionStorage.setItem(STORE, JSON.stringify(this.cards.map((k) => [k, this.names.get(k) ?? ""])));
+      sessionStorage.setItem(storeOf(this.here.key), JSON.stringify(this.cards.map((k) => [k, this.names.get(k) ?? ""])));
     } catch {
       /* no storage */
     }
@@ -171,7 +174,7 @@ class Engine {
   }
   /** Before the fan opens: the page that is there, as its card will show it. */
   stillNow(): void {
-    if (!this.stage || this.here.depth === 0 || this.here.key === SETTINGS) return;
+    if (!this.stage || this.here.depth === 0 || isSettings(this.here.key)) return;
     this.capture();
   }
   /** A card's picture for the fan: the still at the card's own size, or the place's face. */
@@ -292,6 +295,12 @@ class Engine {
   private face(key: string): HTMLElement {
     const face = document.createElement("div");
     face.className = `aether-face aether-app-${this.stage?.tint(key) ?? "home"}`;
+    const light = this.stage?.light?.(key);
+    if (light) {
+      face.dataset.own = "";
+      face.style.setProperty("--tint-a", light.a);
+      face.style.setProperty("--tint-b", light.b);
+    }
     const name = document.createElement("b");
     name.textContent = this.nameOf(key);
     face.appendChild(name);
@@ -337,7 +346,7 @@ class Engine {
     const to = placeOf(path);
     const from = this.here;
     const move: Move = moveBetween(from, to);
-    if (move === "stay" || to.key === SETTINGS || from.key === SETTINGS) return;
+    if (move === "stay" || isSettings(to.key) || isSettings(from.key)) return;
     this.clear();
 
     const card = boxOf(s.sheet);
@@ -499,7 +508,7 @@ class Engine {
     this.clear();
     if (move === "stay") return false;
     s.sheet.scrollTop = 0;
-    if (to.key === SETTINGS || from.key === SETTINGS || reduced()) return true;
+    if (isSettings(to.key) || isSettings(from.key) || reduced()) return true;
 
     const opts = { duration: ARRIVE_MS, easing: this.ease };
     if (move === "close") {

@@ -18,8 +18,9 @@ game works, so every page reads the same answers.
 - **Local first.** It runs on the player's own computer: a Next.js app over
   a SQLite database, started by the Windows launcher `Nirnside.exe`. No
   account data leaves the device.
-- **Nine looks, one app.** *Aspect* (every character in their class's and
-  role's own light, `/aspect`), *Pulsar* (a ship's console in the void: a
+- **Ten looks, one app.** *Prism* (Aether's map and flying cards, with
+  Aspect's characters, `/prism`), *Aspect* (every character in their
+  class's and role's own light, `/aspect`), *Pulsar* (a ship's console in the void: a
   scanner over everything on a timer, `/pulsar`), *Metro* (Nirnside as a
   transit system: lines,
   stations and a departure board, light and dark, `/metro`), *Aether* (one
@@ -34,8 +35,8 @@ game works, so every page reads the same answers.
   Orrery until one has been chosen (owner, 29 December 2026: "Orrery is
   default for now"; `DEFAULT_LOOK`). **The player chooses which looks the
   Look menu offers** (same day: "which themes you want in your selection
-  tab"): Aspect, Aether and Orrery until they say otherwise, the other six
-  kept in Settings, where every look can always be worn (§7, "What the
+  tab"): Prism, Aspect, Aether and Orrery until they say otherwise, the
+  other six kept in Settings, where every look can always be worn (§7, "What the
   looks share"). No look was removed for this. An earlier
   look, *Ledger* (sage paper, a teal accent), was removed in November 2026;
   its `/ledger` addresses redirect to Party's. Do not bring it back under
@@ -1111,9 +1112,68 @@ all three ("Mix them, go wild") and had the look started over around that.
   player picks (`AetherModeSwitch`, a cookie, `lib/aether/mode.ts`), drawn
   by the server. `sheet.test.ts` holds every text colour to 4.5:1 on every
   ground in both.
+- **The frame serves two looks**: Aether, and Prism ("The Prism look"),
+  which is this frame at its own addresses with Aspect's stage on a
+  character's card. With nothing said, the shell, the map and the engine
+  are Aether's, exactly as they were.
 - The pages inside the cards are Party's and Atlas's, re-exported;
   `toAetherHref` maps links. Checking a change to the flights takes a
   browser: nothing in `npm test` sees a card fly (`docs/notes.md`).
+
+### The Prism look
+
+Prism (`src/app/(prism)/prism`, `src/components/prism`, `src/lib/prism`,
+`src/app/prism.css`) is Aether and Aspect as one (owner, 30 December 2026,
+with both in front of him: "we should hybridize the Aether with the
+Aspect. Where we keep Aspect's special effects for characters, on Aether's
+App like experience … make it as a fourth thingy, rather than replacing
+any, so we have leeway to change or cancel").
+
+- **It has almost nothing of its own, on purpose.** Prism is:
+  - *Aether, whole*: the map under everything, the cards, the flights,
+    the trail and the fan. The same shell, map and engine, told which look
+    they are in (`look="prism"`, `AetherMap root`); a place's key carries
+    its look's first address, so one set of rules serves both
+    (`SPACE_ROOTS`, `mapOf`, `isSettings` in `lib/aether/places.ts`). The
+    document carries both names (`aether prism`), so every rule of
+    `aether.css` holds;
+  - *Aspect's stage on a character's card*: the same component
+    (`AspectStage`, given Prism's root by `components/prism/stage.tsx`),
+    the same pictures (`aspect-fx.css`) and the same stage sheet
+    (`aspect-stage.css`, which takes each frame's measures as variables:
+    `--stage-top`, `--stage-side`, `--stage-above`, `--stage-screen`).
+    What the stage needs from the look around it comes through one
+    provider (`AspectFrameProvider` in `components/aspect/frame.tsx`).
+
+  `prism.css` is only where the two meet, and every rule in it is under
+  `html.prism`. **To cancel Prism**, take out its three folders, that
+  file, and its lines in `lib/looks.ts`, `lib/prefs/list.ts`,
+  `next.config.ts` and Settings' small window: Aether and Aspect lose
+  nothing. **A change to Aether's frame or engine, or to Aspect's stage,
+  is a change to Prism too**, and is checked in both.
+- **Where they meet:**
+  - a character's card is darker than Aether's other cards
+    (`--stage-ground`): a class's light needs the dark. The part's scene
+    stands back there, where the picture is;
+  - the field behind a character's card, and that card's face in flight,
+    take the class's light (the shell's `lights`, the engine's optional
+    `light`), where Aether's take the Roster's colour;
+  - the stage is its own layer order on a card (`isolation`), so what the
+    picture puts behind the page is above the card's ground. That holds
+    nothing: no transform, filter or containment;
+  - **the picture waits for the card to land**: while a flight is on its
+    entrance is paused, so it plays where it can be seen. A card in flight
+    or in the fan is a still, and Aether stills every animation in one, so
+    it shows the picture as drawn;
+  - one typeface more than Aether, for one thing: Cinzel for the name on
+    the stage.
+- **Dark only**, as Aspect: Aether's night, with no light and dark
+  switch. Its cards are remembered apart from Aether's
+  (`nirnside:prism-cards`).
+- The rules of both looks apply as they stand ("The Aether look", "The
+  Aspect look"). `lib/prism/sheet.test.ts` holds the meeting to the
+  above, and holds Aether to being as it was with nothing new asked of it.
+  Checking it takes a browser, as for Aether's flights.
 
 ### The Aspect look
 
@@ -1149,6 +1209,10 @@ roles (§7, "Three roles are Nirnside's own").
   player gave them (`officialRoleOf`); with none, the class alone is
   drawn. No save says what role a character plays, and the look never
   pretends one does (principle 7).
+- **The stage stands in two frames**: here on the open night, and in
+  Prism on one of Aether's cards ("The Prism look"). So its sheet is its
+  own file (`aspect-stage.css`), with each frame's measures as variables,
+  and what it needs from the frame comes through `AspectFrameProvider`.
 - **Where the pictures live.** `components/aspect/fx-data.ts` holds one
   string of markup a class with every role's picture in groups (`data-l`
   says which roles a group is for), and `aspect-fx.css` styles them. Both
@@ -1498,7 +1562,7 @@ Write these once; a new look lays them out.
 | Class and alliance colors: the game's hues, which a look may replace with its own (`--class-templar`, `--alliance-pact`, …), as Inkwash does for paper | `classColor` in `src/lib/classes.ts`, `ALLIANCE_ACCENT` in `src/lib/format.ts` |
 | Link interception, search keys, the look switcher | `src/components/look-links.tsx` |
 | The look Nirnside opens in: the one used last. Being in any look but Atlas remembers it (`useRememberLook`); Atlas is remembered when it is chosen from a switcher (a `data-look` link saves first, then opens). The answer is kept in `meta['look']` and in a cookie, and the front door (`/`, which the launcher opens) redirects on the cookie in `next.config.ts` before anything is drawn. With no cookie the front door's page asks the database; **with no look ever chosen it opens `DEFAULT_LOOK`** (Orrery, the owner's word; one constant). Atlas chosen is a choice: its cookie keeps the player on Atlas's home | `src/lib/looks.ts`, `src/lib/db/look.ts`, `src/app/api/look`, `next.config.ts`, `src/app/(atlas)/page.tsx` |
-| **Which looks the Look menu offers** (owner, 29 December 2026). Each look has a yes-or-no choice (`menuPref`: `menuMetro`, `menuOrrery`, …; what it is until chosen is `LOOKS_IN_MENU`: Aspect, Aether and Orrery in, the rest out; Metro and then Pulsar each held the third place for a day and came out when the owner asked for something else). One rule gives the list (`looksInMenu`): the looks chosen, **and always the look in use**, so nobody is left without their own in the menu. Every frame's switcher reads it (`LookMenu`; Party's and Atlas's own lists through `useOtherLooks`), asked once a window and again when Settings changes it (`LOOK_MENU_CHANGED`). Settings sets it ("Looks in the Look menu", under Look) and is where every look can be worn whatever the menu holds; the menu ends in a link there. **A look left out of the menu is not retired**: its pages, its addresses and a player who opens in it are untouched. A new look is a line in `LOOKS` and one in `LOOKS_IN_MENU` | `src/lib/looks.ts`, `src/components/look-links.tsx`, `src/components/settings/panes.tsx`, `src/lib/prefs/list.ts` |
+| **Which looks the Look menu offers** (owner, 29 December 2026). Each look has a yes-or-no choice (`menuPref`: `menuMetro`, `menuOrrery`, …; what it is until chosen is `LOOKS_IN_MENU`: Prism, Aspect, Aether and Orrery in, the rest out; Metro and then Pulsar each held the third place for a day and came out when the owner asked for something else). One rule gives the list (`looksInMenu`): the looks chosen, **and always the look in use**, so nobody is left without their own in the menu. Every frame's switcher reads it (`LookMenu`; Party's and Atlas's own lists through `useOtherLooks`), asked once a window and again when Settings changes it (`LOOK_MENU_CHANGED`). Settings sets it ("Looks in the Look menu", under Look) and is where every look can be worn whatever the menu holds; the menu ends in a link there. **A look left out of the menu is not retired**: its pages, its addresses and a player who opens in it are untouched. A new look is a line in `LOOKS` and one in `LOOKS_IN_MENU` | `src/lib/looks.ts`, `src/components/look-links.tsx`, `src/components/settings/panes.tsx`, `src/lib/prefs/list.ts` |
 | The frame's account and roster read | `src/lib/party/shell.ts` |
 | How every part stands, in one line each: whether it needs the player, and the one fact to say first (`partStatus`, `partsInOrder`). Metro's Service and Pulsar's Systems both read it, so they cannot disagree | `src/lib/party/part-status.ts` |
 | A character's overview, read once (`characterOverview`) | `src/lib/party/character.ts` |
@@ -1636,7 +1700,8 @@ mechanical. Keep it that way: no logic in SQL that the model should own.
 | Orrery pages | `src/app/(orrery)/orrery/`, `src/components/orrery/`, `src/lib/orrery/` |
 | Lorebook pages | `src/app/(lorebook)/lorebook/`, `src/components/lorebook/` |
 | Inkwash pages | `src/app/(inkwash)/inkwash/`, `src/components/inkwash/`, `src/lib/inkwash/` |
-| Aspect pages, a character's stage, the class and role pictures | `src/app/(aspect)/aspect/`, `src/components/aspect/` (`shell.tsx`, `character-bar.tsx`, `home.tsx`, `fx-data.ts`), `src/lib/aspect/classes.ts`, `src/app/aspect.css`, `src/app/aspect-fx.css` |
+| Aspect pages, a character's stage, the class and role pictures | `src/app/(aspect)/aspect/`, `src/components/aspect/` (`shell.tsx`, `character-bar.tsx`, `frame.tsx`, `home.tsx`, `fx-data.ts`), `src/lib/aspect/classes.ts`, `src/app/aspect.css`, `src/app/aspect-stage.css`, `src/app/aspect-fx.css` |
+| Prism: where Aether's frame and Aspect's stage meet | `src/app/(prism)/prism/`, `src/components/prism/stage.tsx`, `src/lib/prism/`, `src/app/prism.css`; the frame is `src/components/aether/`, the stage `src/components/aspect/` |
 | Roles, and Nirnside's own three | `src/lib/roles/types.ts`, `src/lib/db/roles.ts`, `src/components/role-manager.tsx` |
 | Pulsar pages, the scope, the console's frame | `src/app/(pulsar)/pulsar/`, `src/components/pulsar/` (`shell.tsx`, `home.tsx`, `scope.tsx`), `src/lib/pulsar/scope.ts`, `src/app/pulsar.css` |
 | Metro pages, Central's boards, the network | `src/app/(metro)/metro/`, `src/components/metro/` (`shell.tsx`, `home.tsx`), `src/lib/metro/` (`network.ts`, `lines.ts`), `src/app/metro.css` |

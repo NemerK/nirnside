@@ -26,7 +26,7 @@ test("Settings has no colour of its own", () => {
 });
 
 test("each look's small window is in that look's own colours", () => {
-  const sheets = { party: "party.css", orrery: "orrery.css", lorebook: "lorebook.css", inkwash: "inkwash.css", aether: "aether.css", metro: "metro.css", pulsar: "pulsar.css", aspect: "aspect.css", atlas: "globals.css" };
+  const sheets = { party: "party.css", orrery: "orrery.css", lorebook: "lorebook.css", inkwash: "inkwash.css", aether: "aether.css", metro: "metro.css", pulsar: "pulsar.css", aspect: "aspect.css", prism: "aether.css", atlas: "globals.css" };
   const table = previews.slice(previews.indexOf("const LOOK_INK"), previews.indexOf("const at ="));
   for (const [look, file] of Object.entries(sheets)) {
     const line = table.split("\n").find((l) => l.trim().startsWith(`${look}:`));

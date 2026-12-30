@@ -11,7 +11,7 @@ import { formatNumber } from "@/lib/format";
 import { CHARACTER_SECTIONS } from "@/lib/party/sections";
 import { AspectEmblem } from "./emblem";
 import { ASPECT_FX } from "./fx-data";
-import { useAspectFrame } from "./shell";
+import { useAspectFrame } from "./frame";
 
 /**
  * A character's page in Aspect: the stage. Who this is, large, under what
@@ -25,12 +25,16 @@ import { useAspectFrame } from "./shell";
  * The effects are keyed by character and role, so they make their entrance
  * when either changes and not again for every tab. Stepping keeps the page
  * you are on ([ and ] do the same).
+ *
+ * `root` is the look's first address: Aspect's own, or Prism's, which
+ * stands the same stage on one of Aether's cards and gives `go` so that a
+ * step by key flies as a step by click does.
  */
-export function AspectStage({ id, children }: { id: string; children: ReactNode }) {
+export function AspectStage({ id, root = "/aspect", go, children }: { id: string; root?: string; go?: (href: string) => void; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { members, roles, ambient } = useAspectFrame();
-  const base = `/aspect/c/${encodeURIComponent(id)}`;
+  const base = `${root}/c/${encodeURIComponent(id)}`;
   const rest = pathname.startsWith(base) ? pathname.slice(base.length) : "";
   const section = rest.replace(/^\//, "").split("/")[0] ?? "";
   const index = members.findIndex((m) => m.id === id);
@@ -39,8 +43,8 @@ export function AspectStage({ id, children }: { id: string; children: ReactNode 
   const prev = step(-1);
   const next = step(1);
   const view = useKeptView();
-  const prevHref = prev ? `/aspect/c/${encodeURIComponent(prev.id)}${rest}${view}` : null;
-  const nextHref = next ? `/aspect/c/${encodeURIComponent(next.id)}${rest}${view}` : null;
+  const prevHref = prev ? `${root}/c/${encodeURIComponent(prev.id)}${rest}${view}` : null;
+  const nextHref = next ? `${root}/c/${encodeURIComponent(next.id)}${rest}${view}` : null;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -48,11 +52,12 @@ export function AspectStage({ id, children }: { id: string; children: ReactNode 
       if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       const to = e.key === "[" ? prevHref : e.key === "]" ? nextHref : null;
       if (!to) return;
-      router.push(to);
+      if (go) go(to);
+      else router.push(to);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router, prevHref, nextHref]);
+  }, [router, go, prevHref, nextHref]);
 
   const cls = aspectClass(current?.className);
   const role = roles[id] ?? null;

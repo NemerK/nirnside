@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import {
   Backpack,
   BookOpen,
@@ -36,9 +36,9 @@ import { NirnsideMark } from "@/components/nirnside-mark";
 import { PARTY_NAV, navItemVisible, type PartyIcon } from "@/components/party/areas";
 import { CommandPalette } from "@/components/party/command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
-import { toAetherHref } from "@/lib/aether/links";
+import { lookHref } from "@/lib/looks";
 import type { AetherMode } from "@/lib/aether/mode";
-import { ancestors, MAP, neighbours, placeOf, SETTINGS } from "@/lib/aether/places";
+import { ancestors, isSettings, neighbours, placeOf, type SpaceRoot } from "@/lib/aether/places";
 import { aether, type Card } from "./engine";
 import { AetherFan } from "./fan";
 import { AetherModeSwitch } from "./mode-switch";
@@ -67,11 +67,12 @@ export function useAetherMembers(): PartyMember[] {
   return useContext(MembersContext);
 }
 
-/** Party's navigation, at Aether's addresses: the parts of Nirnside, in the order they stand side by side. */
-export function aetherParts(off: Set<string>) {
+/** Party's navigation, at the look's own addresses: the parts of Nirnside, in the order they stand side by side. */
+export function aetherParts(off: Set<string>, look: SpaceRoot = "aether") {
+  const toHref = lookHref(`/${look}`);
   return PARTY_NAV.flatMap((g) => g.items)
     .filter((i) => i.id !== "home" && navItemVisible(i, off))
-    .map((i) => ({ id: i.id, label: i.label, icon: i.icon, href: toAetherHref(i.href), key: placeOf(toAetherHref(i.href)).key }));
+    .map((i) => ({ id: i.id, label: i.label, icon: i.icon, href: toHref(i.href), key: placeOf(toHref(i.href)).key }));
 }
 
 /** A part's sign: a rounded chip in the part's own colour (aether.css). */
@@ -112,6 +113,10 @@ function covered(): boolean {
  * it; a neighbour glides in from its side; and the cards opened lately fan
  * out to choose from. The moving is the engine's (engine.ts); this draws
  * the stage and listens for what the player asks.
+ *
+ * Two looks are this frame (lib/aether/places.ts `SPACE_ROOTS`): Aether,
+ * and Prism, which gives `look` and `lights`. With neither given it is
+ * Aether, exactly as it was.
  */
 export function AetherShell({
   account,
@@ -120,13 +125,20 @@ export function AetherShell({
   reset,
   mode,
   map,
+  look = "aether",
+  lights,
   children,
 }: {
+  /** Which of the looks that are this space the window is in. */
+  look?: SpaceRoot;
+  /** characterId → that character's own light, for the field behind their card and their card's face (Prism: their class's). */
+  lights?: Record<string, { a: string; b: string }>;
   account: PartyAccount | null;
   members: PartyMember[];
   disabled: string[];
   reset: { at: number; hourUtc: number } | null;
-  mode: AetherMode;
+  /** Light, dark or the computer's own; null for a look that is dark only (Prism), which shows no switch. */
+  mode: AetherMode | null;
   /** The map, drawn by the server (map.tsx). It stays mounted under every card. */
   map: ReactNode;
   children: ReactNode;
@@ -137,15 +149,17 @@ export function AetherShell({
   const [palette, setPalette] = useState(false);
   const [fan, setFan] = useState(false);
   const off = useMemo(() => new Set(disabled), [disabled]);
-  const parts = useMemo(() => aetherParts(off), [off]);
+  const MAP = `/${look}`;
+  const toHref = useMemo(() => lookHref(`/${look}`), [look]);
+  const parts = useMemo(() => aetherParts(off, look), [off, look]);
   const here = useMemo(() => placeOf(pathname), [pathname]);
   const part = parts.find((p) => p.key === here.root) ?? null;
 
   const togglePalette = useCallback(() => setPalette((v) => !v), []);
   const openPalette = useCallback(() => setPalette(true), []);
   useSearchKeys(togglePalette, openPalette);
-  useLookLinks(toAetherHref);
-  useRememberLook("aether");
+  useLookLinks(toHref);
+  useRememberLook(look);
 
   const pages = useMemo<PartyLink[]>(() => parts.map((p) => ({ id: p.id, label: p.label, href: p.href, blurb: "Open" })), [parts]);
   const cards = useSyncExternalStore(aether.subscribe, aether.list, () => NO_CARDS);
@@ -156,20 +170,27 @@ export function AetherShell({
       if (key === MAP) return "Map";
       const p = parts.find((x) => x.key === key);
       if (p) return p.label;
-      const who = /^\/aether\/c\/([^/]+)$/.exec(key);
-      if (who) return members.find((m) => encodeURIComponent(m.id) === who[1] || m.id === who[1])?.name ?? null;
+      const who = whoOf(key);
+      if (who) return members.find((m) => encodeURIComponent(m.id) === who || m.id === who)?.name ?? null;
       return null;
     },
-    [parts, members],
+    [parts, members, MAP],
+  );
+  const lightOf = useCallback(
+    (key: string) => {
+      const who = lights ? whoOf(key) : null;
+      return who ? (lights?.[who] ?? lights?.[decodeURIComponent(who)] ?? null) : null;
+    },
+    [lights],
   );
   const tintOf = useCallback((key: string) => parts.find((p) => p.key === placeOf(key).root)?.id ?? "home", [parts]);
   const orderOf = useCallback(
     (parent: string | null): string[] => {
-      if (parent === MAP) return parts.map((p) => p.key).filter((k) => k !== SETTINGS);
-      if (parent === "/aether/characters") return members.map((m) => `/aether/c/${encodeURIComponent(m.id)}`);
+      if (parent === MAP) return parts.map((p) => p.key).filter((k) => !isSettings(k));
+      if (parent === `${MAP}/characters`) return members.map((m) => `${MAP}/c/${encodeURIComponent(m.id)}`);
       return [];
     },
-    [parts, members],
+    [parts, members, MAP],
   );
 
   const root = useRef<HTMLDivElement>(null);
@@ -177,9 +198,9 @@ export function AetherShell({
   const sheet = useRef<HTMLElement>(null);
   const flights = useRef<HTMLDivElement>(null);
   const arriving = useRef<HTMLDivElement>(null);
-  const names = useRef({ nameOf, tintOf, orderOf });
+  const names = useRef({ nameOf, tintOf, orderOf, lightOf });
   useLayoutEffect(() => {
-    names.current = { nameOf, tintOf, orderOf };
+    names.current = { nameOf, tintOf, orderOf, lightOf };
   });
 
   // The stage, once. The first page is simply there.
@@ -192,14 +213,15 @@ export function AetherShell({
         map: mapRef.current,
         sheet: sheet.current,
         flights: flights.current,
-        toHref: toAetherHref,
+        toHref,
         order: (p) => names.current.orderOf(p),
         name: (k) => names.current.nameOf(k),
         tint: (k) => names.current.tintOf(k),
+        light: (k) => names.current.lightOf(k),
       },
       first.current,
     );
-  }, []);
+  }, [toHref]);
 
   // A page has been drawn: land the flight that waited for it (or let it arrive by itself).
   const before = useRef(pathname);
@@ -234,13 +256,13 @@ export function AetherShell({
       if (a.closest("[data-no-flight]")) return;
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin) return;
-      const to = toAetherHref(url.pathname);
-      if (!to.startsWith("/aether")) return;
+      const to = toHref(url.pathname);
+      if (!to.startsWith(MAP)) return;
       aether.begin(to, a);
     }
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, []);
+  }, [toHref, MAP]);
 
   // The keys: Escape comes back out one level, M is the map, ` fans the cards, Ctrl with an arrow glides to a neighbour.
   const side = useMemo(() => neighbours(here.key, orderOf(here.parent)), [here, orderOf]);
@@ -278,7 +300,7 @@ export function AetherShell({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [fan, palette, here, side, go, openFan]);
+  }, [fan, palette, here, side, go, openFan, MAP]);
 
   // On the map a tile leans towards the pointer and the light on it follows.
   useEffect(() => {
@@ -314,7 +336,9 @@ export function AetherShell({
   }, []);
 
   // The field keeps the last place's light under this one's, so the new one can fade in over it.
-  const tint = part?.id ?? "home";
+  // A place with a light of its own (a character's class, in Prism) lights the field with it; any other takes its part's colour.
+  const own = lightOf(here.key);
+  const tint = own ? `${part?.id ?? "home"} ${own.a} ${own.b}` : (part?.id ?? "home");
   const [fields, setFields] = useState<string[]>([tint]);
   if (fields[fields.length - 1] !== tint) setFields([fields[fields.length - 1], tint]);
 
@@ -326,9 +350,10 @@ export function AetherShell({
   return (
     <div ref={root} className="aether-root" data-view={view} data-fan={fan ? "" : undefined}>
       {/* The light of the place before, and over it the light of this one, fading in (aether.css). */}
-      {fields.map((id, i) => (
-        <div key={id} className={`aether-field aether-app-${id}`} data-over={i > 0 ? "" : undefined} aria-hidden />
-      ))}
+      {fields.map((field, i) => {
+        const [id, a, b] = field.split(" ");
+        return <div key={field} className={`aether-field aether-app-${id}`} style={a && b ? ({ "--tint-a": a, "--tint-b": b } as CSSProperties) : undefined} data-over={i > 0 ? "" : undefined} aria-hidden />;
+      })}
 
       <header className="aether-status">
         <button type="button" className="aether-status-item" onClick={() => (here.depth > 0 ? go(MAP) : undefined)} title="The map: every part of Nirnside at once (M)" aria-label="The map" aria-pressed={here.depth === 0}>
@@ -367,9 +392,9 @@ export function AetherShell({
           <button type="button" className="aether-status-item" onClick={openPalette} title="Search (Ctrl K)" aria-label="Search">
             <Search className="h-4 w-4" aria-hidden />
           </button>
-          <AetherModeSwitch initial={mode} />
+          {mode ? <AetherModeSwitch initial={mode} /> : null}
           <LookMenu
-            current="aether"
+            current={look}
             summaryClassName="aether-status-item cursor-pointer"
             panelClassName="rounded-[16px] border border-border bg-bg-elev p-1.5 shadow-[var(--shadow-pop)]"
             itemClassName="rounded-[10px]"
@@ -436,9 +461,14 @@ export function AetherShell({
         />
       ) : null}
 
-      <CommandPalette open={palette} onClose={() => setPalette(false)} pages={pages} characters={members} toHref={toAetherHref} />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} pages={pages} characters={members} toHref={toHref} />
     </div>
   );
+}
+
+/** The character a place is, by the id in its address; null for any other place. */
+function whoOf(key: string): string | null {
+  return /^\/[^/]+\/c\/([^/]+)$/.exec(key)?.[1] ?? null;
 }
 
 /** On the map the arrows step from tile to tile, to the nearest one that way. */

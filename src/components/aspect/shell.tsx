@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, Fragment, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useMemo, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { UpdateButton } from "@/components/app-update";
 import { Countdown } from "@/components/countdown";
@@ -14,23 +14,11 @@ import { PARTY_NAV, navItemActive, navItemVisible } from "@/components/party/are
 import { CommandPalette } from "@/components/party/command-palette";
 import type { PartyAccount, PartyLink, PartyMember } from "@/components/party/types";
 import { toAspectHref } from "@/lib/aspect/links";
+import { AspectFrameProvider } from "./frame";
 import type { OfficialRoleId } from "@/lib/roles/types";
 
 /** The first page is the company: everyone, each under their class. Every other page keeps its own name. */
 const RELABEL: Record<string, string> = { home: "Home" };
-
-export interface AspectFrame {
-  members: PartyMember[];
-  /** characterId → which of Nirnside's own roles the player gave them first (lib/db/roles.ts). */
-  roles: Record<string, OfficialRoleId>;
-  /** The drifting effects, as the player set them (Settings, `aspectAmbient`). */
-  ambient: boolean;
-}
-const FrameContext = createContext<AspectFrame>({ members: [], roles: {}, ambient: true });
-/** The roster, each character's role and the effects' setting, for a character's page. Read once by the Aspect layout. */
-export function useAspectFrame(): AspectFrame {
-  return useContext(FrameContext);
-}
 
 /**
  * Aspect's frame (aspect.css says what the look is): a strip across the
@@ -76,7 +64,6 @@ export function AspectShell({
     () => groups.flatMap((g) => g.items).map((i) => ({ id: i.id, label: RELABEL[i.id] ?? i.label, href: toAspectHref(i.href), blurb: "Open" })),
     [groups],
   );
-  const frame = useMemo<AspectFrame>(() => ({ members, roles, ambient }), [members, roles, ambient]);
 
   return (
     <div className="aspect-root">
@@ -136,13 +123,13 @@ export function AspectShell({
         </nav>
       </header>
 
-      <FrameContext.Provider value={frame}>
+      <AspectFrameProvider members={members} roles={roles} ambient={ambient}>
         <main className="aspect-main">
           <div className="aspect-page" data-arrive>
             {children}
           </div>
         </main>
-      </FrameContext.Provider>
+      </AspectFrameProvider>
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} pages={pages} characters={members} toHref={toAspectHref} />
     </div>

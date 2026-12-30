@@ -21,6 +21,30 @@
 
 export const MAP = "/aether";
 
+/**
+ * The looks that are this one space: Aether, and Prism, which is Aether's
+ * way of moving with Aspect's pictures on a character's card (owner, 30
+ * December 2026). Each lives under its own first address and never mixes
+ * with the other: a place's key carries its look's root, so the same code
+ * serves both. An address under neither is the map of Aether, as before.
+ */
+export const SPACE_ROOTS = ["aether", "prism"] as const;
+export type SpaceRoot = (typeof SPACE_ROOTS)[number];
+function spaceOf(first: string | undefined): SpaceRoot | null {
+  return (SPACE_ROOTS as readonly string[]).includes(first ?? "") ? (first as SpaceRoot) : null;
+}
+/** The map of the look a key or an address is in. */
+export function mapOf(key: string): string {
+  return `/${spaceOf(key.split("/").filter(Boolean)[0]) ?? "aether"}`;
+}
+export function isMap(key: string): boolean {
+  return key === mapOf(key);
+}
+/** Settings, in whichever of the looks: its own space with its own way in. */
+export function isSettings(key: string): boolean {
+  return key === `${mapOf(key)}/setup`;
+}
+
 export interface Place {
   /** The place's own address: tabs and views inside it share it. */
   key: string;
@@ -37,15 +61,18 @@ export const SETTINGS = "/aether/setup";
 export function placeOf(pathname: string): Place {
   const clean = (pathname.split(/[?#]/)[0] || "").replace(/\/+$/, "");
   const parts = clean.split("/").filter(Boolean);
-  if (parts[0] !== "aether" || parts.length === 1) return { key: MAP, depth: 0, parent: null, root: null };
+  const space = spaceOf(parts[0]);
+  if (!space) return { key: MAP, depth: 0, parent: null, root: null };
+  const map = `/${space}`;
+  if (parts.length === 1) return { key: map, depth: 0, parent: null, root: null };
   // A character is one place whatever tab of theirs is open, and stands on the roster.
-  if (parts[1] === "c" && parts[2]) return { key: `/aether/c/${parts[2]}`, depth: 2, parent: "/aether/characters", root: "/aether/characters" };
+  if (parts[1] === "c" && parts[2]) return { key: `${map}/c/${parts[2]}`, depth: 2, parent: `${map}/characters`, root: `${map}/characters` };
   const depth = parts.length - 1;
   return {
     key: `/${parts.join("/")}`,
     depth,
-    parent: depth === 1 ? MAP : `/${parts.slice(0, -1).join("/")}`,
-    root: `/aether/${parts[1]}`,
+    parent: depth === 1 ? map : `/${parts.slice(0, -1).join("/")}`,
+    root: `${map}/${parts[1]}`,
   };
 }
 
@@ -114,7 +141,7 @@ export const CARDS_KEPT = 8;
  * not a card (it is what the cards lie on), and neither is Settings.
  */
 export function withCard(cards: readonly string[], key: string): string[] {
-  if (key === MAP || key === SETTINGS) return [...cards];
+  if (isMap(key) || isSettings(key)) return [...cards];
   return [...cards.filter((k) => k !== key), key].slice(-CARDS_KEPT);
 }
 

@@ -6,6 +6,7 @@
 @import "./motion.css";
 @import "./boards.css";
 @import "./aspect-fx.css";
+@import "./aspect-stage.css";
 
 /*
  * Aspect — every character in their class's and role's own light.
@@ -102,6 +103,11 @@ html.aspect {
   --radius-2xl: 18px;
   --radius-3xl: 22px;
   --head-h: 100px;
+  /* The stage's measures in this frame (aspect-stage.css): the page's own padding, which the stage reaches across, and what counts as its first screen. */
+  --stage-top: 26px;
+  --stage-side: 40px;
+  --stage-above: var(--head-h);
+  --stage-screen: max(700px, 100dvh - var(--head-h));
 }
 
 @theme inline {
@@ -348,175 +354,6 @@ details[open] > .aspect-key {
   background: #c5d0ff;
 }
 
-/* ── A character's page: the stage their class is drawn on ─────────────── */
-
-/* Full width of the page, so the picture has the whole first screen. It holds nothing. */
-.aspect-stage {
-  position: relative;
-  /* Its own block, so the hero's top margin stays inside it and the picture's origin is the stage's corner. */
-  display: flow-root;
-  margin: -26px -40px 0;
-}
-/* The class's light on the night, behind everything on the stage. */
-.aspect-glow {
-  position: absolute;
-  top: calc(-1 * var(--head-h));
-  right: 0;
-  left: 0;
-  z-index: -1;
-  height: 860px;
-  pointer-events: none;
-  background: radial-gradient(90% 70% at 18% 6%, color-mix(in srgb, var(--a) 20%, transparent), transparent 64%);
-}
-.aspect-hero {
-  display: flex;
-  height: 150px;
-  align-items: center;
-  gap: 28px;
-  /* 34 as the picture was drawn for, and 40 of sky above it for what stands over the emblem (wings, a standard, a totem). */
-  margin-top: 74px;
-  padding: 0 40px 0 90px;
-}
-.aspect-hero-ring {
-  width: 108px;
-  height: 108px;
-  flex-shrink: 0;
-  border: 1px solid color-mix(in srgb, var(--a) 55%, transparent);
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--a) 14%, transparent), transparent 70%);
-}
-.aspect-hero-ring svg {
-  display: block;
-  width: 60px;
-  height: 60px;
-  margin: 23px;
-  fill: none;
-  stroke: var(--a);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.aspect-kind {
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  color: var(--a);
-}
-.aspect-name {
-  margin: 2px 0 4px;
-  overflow: hidden;
-  font-family: var(--font-aspect-display), Georgia, serif;
-  /* Smaller in a narrow window, so a long name leaves the picture its side of the stage. */
-  font-size: clamp(34px, 3.2vw, 46px);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: 0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg);
-}
-/* The words stand clear of whatever of the picture passes behind them. */
-.aspect-hero .aspect-kind,
-.aspect-hero .aspect-name,
-.aspect-hero .aspect-facts {
-  text-shadow: 0 1px 14px rgb(7 8 13 / 0.9), 0 0 3px rgb(7 8 13 / 0.7);
-}
-.aspect-facts {
-  font-size: 16px;
-  color: var(--fg-muted);
-}
-.aspect-rule {
-  height: 1px;
-  margin: 14px 40px 0;
-  background: linear-gradient(90deg, var(--a), color-mix(in srgb, var(--a) 12%, transparent) 62%, transparent);
-}
-.aspect-under {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 20px;
-  padding: 8px 40px 0;
-}
-.aspect-tabs {
-  display: flex;
-  max-width: 100%;
-  gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.aspect-tabs a {
-  display: inline-flex;
-  min-height: 38px;
-  flex-shrink: 0;
-  align-items: center;
-  border-radius: 999px;
-  padding: 0 14px;
-  font-size: 14.5px;
-  color: var(--fg-muted);
-}
-.aspect-tabs a:hover {
-  color: var(--fg);
-}
-.aspect-tabs a[aria-current="page"] {
-  background: color-mix(in srgb, var(--a) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a) 46%, transparent);
-  color: var(--fg);
-  font-weight: 600;
-}
-.aspect-step {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  color: var(--fg-subtle);
-}
-.aspect-step a {
-  display: inline-flex;
-  width: 34px;
-  height: 34px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--glass-line);
-  border-radius: 50%;
-  background: var(--glass);
-  color: var(--fg-muted);
-}
-.aspect-step a:hover {
-  border-color: color-mix(in srgb, var(--a) 60%, transparent);
-  color: var(--fg);
-}
-.aspect-stage-body {
-  padding: 22px 40px 0;
-}
-/* The stage says who this is; the page under it need not say it again. */
-html.aspect .aspect-stage [data-character-name] {
-  display: none;
-}
-
-/* The effects' layer (aspect-fx.css): the first screen of the stage, reaching up behind the strip so a bolt can come from above. */
-.aspect-stage > .afx {
-  --ex: 144px;
-  --ey: 109px;
-  top: -130px;
-  height: calc(max(700px, 100dvh - var(--head-h)) + 130px);
-  overflow: clip;
-}
-.aspect-stage > .afx .fx {
-  inset: 170px 0 0;
-}
-/* Behind the page, except the few marked to pass in front of it; those stay under every window and menu, and under the strip. */
-.aspect-stage > .afx .grp > * {
-  z-index: -1;
-}
-.aspect-stage > .afx .grp > .over {
-  z-index: 2;
-}
-/* The emblem is drawn by the effects, so the ring's own copy shows only where there are none. */
-.aspect-stage.has-fx .aspect-hero-ring svg {
-  visibility: hidden;
-}
-
 /* ── The first page: the company ───────────────────────────────────────── */
 
 .aspect-home {
@@ -731,26 +568,6 @@ html.aspect ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* ── Motion: the hero's words rise once, with the class's entrance ─────── */
-
-@keyframes aspect-rise {
-  from {
-    opacity: 0;
-    translate: 0 14px;
-  }
-}
-.aspect-hero .aspect-kind,
-.aspect-hero .aspect-name,
-.aspect-hero .aspect-facts {
-  animation: aspect-rise 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both;
-}
-.aspect-hero .aspect-name {
-  animation-delay: 0.08s;
-}
-.aspect-hero .aspect-facts {
-  animation-delay: 0.16s;
-}
-
 @media (max-width: 1360px) {
   .aspect-top {
     padding: 0 28px;
@@ -770,11 +587,6 @@ html.aspect ::-webkit-scrollbar-track {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aspect-hero .aspect-kind,
-  .aspect-hero .aspect-name,
-  .aspect-hero .aspect-facts {
-    animation: none !important;
-  }
   .aspect-crest:hover {
     translate: none;
   }

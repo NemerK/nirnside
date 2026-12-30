@@ -61,6 +61,26 @@ work and delete it here.
   Not done in what is built: tags; the wall's own order (only a space
   has one); a size for the tiles; nothing is stripped from a file yet
   (it matters when a picture is first shared, not before).
+- **Prism (30 December 2026): a trial, kept apart so it can be changed
+  or cancelled.** Hours after Aspect shipped the owner asked for the two
+  as one: "keep Aspect's special effects for characters, on Aether's App
+  like experience", "as a fourth thingy, rather than replacing any, so we
+  have leeway to change or cancel". Built that way: Prism is Aether's own
+  shell, map and engine at `/prism` and Aspect's own stage on a
+  character's card, with one small file where they meet. The Look menu
+  now offers four: Prism, Aspect, Aether, Orrery.
+  Decided by me, for him to overrule: the name; dark only (Aether's
+  night, no switch), because the pictures are light on dark; a
+  character's card darker than the other cards; the field behind it in
+  the class's light; Cinzel for the name on the stage and Aether's faces
+  for everything else; the map left exactly as Aether's.
+  To hear from him: which of the three he keeps, once he has used them
+  (if Prism wins, Aspect's own frame and first page may go, or Aspect may
+  stay as the calmer one); whether the map should show the classes too
+  (crests in their class's light); whether the entrance, which waits for
+  the card to land, feels right after a flight or one motion too many.
+  Not seen by anyone: on Windows in the app's own window; a flight into a
+  character's card on a real graphics card.
 - **Aspect (30 December 2026): what is built, what is not, what nobody
   has seen.** The owner did not take to Pulsar ("not happy with this
   theme at all") and asked for something sleek that stays with ESO, with
