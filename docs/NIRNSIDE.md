@@ -1260,10 +1260,16 @@ roles (§7, "Three roles are Nirnside's own").
 - **A curse has its own marks, on the emblem's ring** (owner, 30 December
   2026: "a vamp animation and a werewolf animation somewhere as well,
   that doesn't interfere with any of the themes"). A vampire's ring
-  carries a blood crescent, with drops and bats among the drifting
-  effects; a werewolf's has a moon behind it and claw marks across it
-  (`AspectCurse` in `character-bar.tsx`, `.afx-curse` at the foot of
-  `aspect-fx.css`). The ring is the one place every class and role shares
+  has fangs at its head, is ringed in blood that runs from its foot,
+  glows with a slow heartbeat, and lets bats go: a burst with the
+  entrance, then a few among the drifting effects. It is loud on purpose
+  (owner, same day, of the first, a thin crescent: "not enough of an
+  indicator for vamp"). A werewolf's has a moon behind it and claw marks
+  across it (`AspectCurse` in `character-bar.tsx`, `.afx-curse` at the
+  foot of `aspect-fx.css`). The curse is also said in words beside the
+  class, with a vampire's stage where the save shows one
+  (`vampireWords`). The blood stops short of the rule under the hero:
+  nothing of a curse hangs over the tabs. The ring is the one place every class and role shares
   and no picture fills, so the marks sit with all twenty-one. Whether a
   character is cursed is the save's answer (their Vampire or Werewolf
   line), unlike the role, which is the player's word.
